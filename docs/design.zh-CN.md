@@ -1439,7 +1439,7 @@ M8 确定（#267）。M1 到 M7 做出了模拟器；M8 把它变成别人可以
 - 一个包 `ocpp-mimic`（npm 上这个名字还没人用），提供 `ocpp-mimic` 命令。它把 core、engine 和 cli 打包成一个 ESM 入口，并带上构建好的 Web UI、内置 persona、OCA schema 和示例（persona、示例场景、压测计划、导入映射）。运行时依赖（ws、yaml、ajv）仍是 npm 依赖；没有原生模块，因为 SQLite 用的是 `node:sqlite`。workspace 里的包继续保持私有。
 - `engines.node` 为 `>=24`，命令启动时先检查 Node 版本并说出需要的版本，而不是因为缺少某个导出而报错。
 - 内置文件从包里解析，绝不从工作目录解析。`ocpp-mimic samples <目录>` 把示例复制到一个目录里，供阅读、修改，以及传给 `--personas`、`run` 和 `load`。
-- 存在 `NPM_TOKEN` secret 时，发布工作流带 npm provenance 发布这个包；npm 账号归仓库所有者。在那之前，每次发布都附上 tarball，可以用 `npm install -g <url>` 安装。
+- 发布工作流带 provenance 把这个包发布到 npm：第一个版本用 `NPM_TOKEN` secret，之后用 trusted publishing，不保存任何 token；npm 账号归仓库所有者。在第一个版本之前，每次发布都附上 tarball，可以用 `npm install -g <url>` 安装。
 - 已实现（T116）：`tools/pack.mjs`（`pnpm pack:release`）用 rolldown（已通过 Vite 在 lockfile 里）把 `packages/cli/dist/bin.js` 打包成 `dist/ocpp-mimic.js` 和一个 chunk，npm 依赖和 Node 内置模块保留为 import；把 Web UI 复制到 `web/`，引擎的 `personas/`、`oca-schemas/` 和 `test-pki/` 放在 `dist/` 旁边（引擎本来就按自身代码的相对位置查找），示例放到 `samples/`，再加上 LICENSE、THIRD_PARTY_NOTICES.md、CHANGELOG.md 和 README.md；写入清单（版本取自 `VERSION`、`license: BUSL-1.1`、`engines.node >=24`、引擎的依赖）后运行 `npm pack`：约 450 个文件、485 kB。入口先检查 Node.js 版本，再导入其余部分，所以在 Node 16 上会说明需要的版本，而不是报导入错误。CLI 先在包里找 Web UI 和示例，找不到再到 monorepo 里找（`paths.ts`）。`ocpp-mimic samples <目录>` 复制 persona、示例场景、压测计划、导入映射和日志，不覆盖已有文件。`tools/smoke-package.sh` 把 tarball 装进临时前缀，检查版本、示例、一个示例场景、CSMS、引擎及其 Web UI、通过 API 的一次会话，以及 30 秒的冒烟压测；CI 在 `package` job 里运行它，并把 tarball 存为 artifact。
 
 **Docker 镜像**
@@ -1459,6 +1459,7 @@ M8 确定（#267）。M1 到 M7 做出了模拟器；M8 把它变成别人可以
 - `.github/workflows/release.yml` 在 `v*` tag 上运行：检查 tag 与版本号一致、变更日志里有对应章节；运行 CI 的各个 job；构建 tarball 和镜像；用变更日志的这一节创建 GitHub Release 并附上 tarball；把镜像推到 GHCR 并附带 provenance 证明；有令牌时发布到 npm。
 - 改动打包相关文件的 PR 上运行 `release-check` job：构建 tarball 和镜像，并用它们跑冒烟测试，让打包问题在打 tag 之前就暴露出来。
 - 已实现（T119）：`.github/workflows/release.yml` 先调用 `ci.yml`（现在也是可复用的工作流），再由 `tools/release-notes.mjs` 核对 tag 与 `VERSION`，并输出变更日志中对应的一节。package job 打包并对 tarball 跑冒烟测试。image job 用 Buildx 和 QEMU 构建 linux/amd64 和 linux/arm64（只有最终的安装阶段需要模拟），推送 `<版本>` 和 `latest` 标签，附带 BuildKit provenance 和 SBOM，并添加 GitHub 构建证明。`image-smoke` 在 `ubuntu-latest` 和 `ubuntu-24.04-arm` 上拉取推送的 digest 并运行 `tools/smoke-image.sh`。这些都通过后，`github-release` 才用发布说明、安装命令和 tarball 创建 Release；设置了 `NPM_TOKEN` 时 `npm` job 带 provenance 发布，否则只留一条提示。改动打包相关文件的 PR 和手动运行走 `release-check` 路径。`tools/prepare-release.mjs <版本>` 统一设置版本号并开出变更日志的一节；`CONTRIBUTING.md` 列出了发布步骤。
+- 已实现（#331）：`tools/npm-publish.mjs` 负责发布 tarball：设置了 `NPM_TOKEN` 就用它；否则包已在 npm 上时用 trusted publishing（npm 11.5.1 及以上把 job 的 OIDC 身份换成短期 token）；两者都没有时不发布，只留一条提示。npm 上已有的版本会跳过，所以发布可以重跑；预发布版本打 `next` dist-tag，比 `latest` 旧的版本打 `previous`。npm 用脚本自己的 userconfig，里面只写 `${NPM_TOKEN}` 这个变量名而不存 token 本身，`setup-node` 也不再写入 userconfig，所以 trusted publishing 不会碰到占位 token。测试时发现：npm 会把 `release/ocpp-mimic-<版本>.tgz` 当成 GitHub 仓库，所以旧的 job 即使有 token 也会失败；脚本改用 `./release/...` 指明文件。`release-check` 运行脚本的测试，并对 npm 仓库做一次 dry run；`CONTRIBUTING.md` 列出了所有者要做的步骤。
 
 **使用手册**
 

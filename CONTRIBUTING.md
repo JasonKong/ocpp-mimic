@@ -32,7 +32,19 @@ Releases are cut from `main` by the owner:
 2. Merge that change through a pull request as usual.
 3. Tag the merge commit on `main` with `v<version>` and push the tag.
 
-The `release` workflow then runs the CI checks, checks the tag against the version and the changelog, packs and smoke-tests the npm package, builds the image for linux/amd64 and linux/arm64, pushes it to `ghcr.io/jasonkong/ocpp-mimic` with provenance and smoke-tests it on both architectures, and creates the GitHub Release with the changelog section and the tarball. It publishes to npm only when the repository has an `NPM_TOKEN` secret. Pull requests that touch packaging run the same package and image checks without publishing anything.
+The `release` workflow then runs the CI checks, checks the tag against the version and the changelog, packs and smoke-tests the npm package, builds the image for linux/amd64 and linux/arm64, pushes it to `ghcr.io/jasonkong/ocpp-mimic` with provenance and smoke-tests it on both architectures, and creates the GitHub Release with the changelog section and the tarball. Then it publishes the tarball to npm with provenance, as below. Pull requests that touch packaging run the same package and image checks, the publish script's tests and a dry run of it, without publishing anything.
+
+### Publishing to npm
+
+`tools/npm-publish.mjs` publishes from the `release` workflow. Once set up, it publishes by npm's trusted publishing: npm trusts this repository's `release.yml`, which proves who it is with a short-lived OIDC identity, so no token is stored anywhere. A trusted publisher can only be set up for a package that is already on npm, so the first version needs a token, once:
+
+1. On npmjs.com, create a granular access token with read and write access to packages and a short expiry, and add it to this repository as the Actions secret `NPM_TOKEN`. Release as usual: the `npm` job publishes with the token.
+2. In the package's settings on npmjs.com, add a trusted publisher: GitHub Actions, owner `JasonKong`, repository `ocpp-mimic`, workflow `release.yml`, no environment.
+3. Delete the `NPM_TOKEN` secret and revoke the token. Under the package's publishing access you can also require two-factor authentication and disallow tokens.
+
+From then on releases publish by trusted publishing; while `NPM_TOKEN` exists, it is used instead. Without either (no token, and the package not on npm yet) the job leaves a notice and the GitHub Release carries the package. A version already on npm is skipped, so a release can be re-run. A prerelease goes to the `next` dist-tag and a version older than `latest` to `previous`, so neither moves `latest`.
+
+Releases up to 0.4.0 cannot be re-run to publish to npm: their workflow named the tarball in a form npm reads as a GitHub repository. They stay on their GitHub Releases.
 
 ## Terms for contributions
 
