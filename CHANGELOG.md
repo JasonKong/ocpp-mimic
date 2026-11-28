@@ -4,6 +4,14 @@ Every user-visible change to ocpp-mimic is listed here, newest first. The format
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-11-29
+
+The first version on the npm registry: `npm install --global ocpp-mimic`. The simulator is the same as 0.4.0.
+
+### Changed
+
+- **On npm**: the release workflow publishes the npm package to the [npm registry](https://www.npmjs.com/package/ocpp-mimic) with provenance, which links it to the workflow run that built it. Versions up to 0.4.0 stay on their GitHub Releases.
+
 ## [0.4.0] - 2026-11-28
 
 Milestone M11: hardening. One clock for an EV's departure, one price for 2.1 tariffs, station payments that survive going offline and restarts, replays that boot first, a tag filter and bulk actions in the Web UI, remote starts in load plans, a record budget for `serve`, and station failures for CSMS tests. The [design](https://github.com/JasonKong/ocpp-mimic/blob/main/docs/design.md#m11-hardening) describes them.

@@ -29,15 +29,15 @@ ocpp-mimic is source-available under the [Business Source License 1.1](../LICENS
 
 Pick one of three ways.
 
-**From a release**, the quickest. You need Node.js 24 or later. Each [GitHub Release](https://github.com/JasonKong/ocpp-mimic/releases) carries the npm package:
+**From npm**, the quickest. You need Node.js 24 or later:
 
 ```bash
-npm install --global https://github.com/JasonKong/ocpp-mimic/releases/latest/download/ocpp-mimic.tgz
+npm install --global ocpp-mimic
 ocpp-mimic --version
 ocpp-mimic samples scenarios
 ```
 
-`ocpp-mimic samples <dir>` copies the sample personas, example scenarios, scenario templates, load plans, import mappings and logs into `<dir>`, keeping files that are already there. With `scenarios` as the directory, the paths in this guide (`scenarios/personas`, `scenarios/examples`, `scenarios/load`, ...) work as written. On a Node.js older than 24 the command says which version it needs. A specific version installs from its own release, as `.../releases/download/v0.1.0/ocpp-mimic-0.1.0.tgz`.
+`ocpp-mimic samples <dir>` copies the sample personas, example scenarios, scenario templates, load plans, import mappings and logs into `<dir>`, keeping files that are already there. With `scenarios` as the directory, the paths in this guide (`scenarios/personas`, `scenarios/examples`, `scenarios/load`, ...) work as written. On a Node.js older than 24 the command says which version it needs. A specific version installs as `npm install --global ocpp-mimic@0.4.1`. The package is on [npm](https://www.npmjs.com/package/ocpp-mimic) from 0.4.1, and each [GitHub Release](https://github.com/JasonKong/ocpp-mimic/releases) carries it too: a version before 0.4.1 installs from its own release, as `npm install --global https://github.com/JasonKong/ocpp-mimic/releases/download/v0.4.0/ocpp-mimic-0.4.0.tgz`.
 
 **In Docker**: see [Running in Docker](#running-in-docker) below.
 
