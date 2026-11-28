@@ -31,15 +31,15 @@ ocpp-mimic 以 [Business Source License 1.1](../LICENSE) 公开源码：试用�
 
 三种方式任选其一。
 
-**从发布版本安装**，最快。需要 Node.js 24 或更高版本。每个 [GitHub Release](https://github.com/JasonKong/ocpp-mimic/releases) 都附带 npm 包：
+**从 npm 安装**，最快。需要 Node.js 24 或更高版本：
 
 ```bash
-npm install --global https://github.com/JasonKong/ocpp-mimic/releases/latest/download/ocpp-mimic.tgz
+npm install --global ocpp-mimic
 ocpp-mimic --version
 ocpp-mimic samples scenarios
 ```
 
-`ocpp-mimic samples <目录>` 把示例 persona、示例场景、场景模板、压测计划、导入映射和日志复制到 `<目录>`，已有的文件保留不动。目录用 `scenarios` 时，本手册里的路径（`scenarios/personas`、`scenarios/examples`、`scenarios/load` 等）可以直接使用。Node.js 低于 24 时，命令会说明需要哪个版本。指定版本可以从对应的发布安装，例如 `.../releases/download/v0.1.0/ocpp-mimic-0.1.0.tgz`。
+`ocpp-mimic samples <目录>` 把示例 persona、示例场景、场景模板、压测计划、导入映射和日志复制到 `<目录>`，已有的文件保留不动。目录用 `scenarios` 时，本手册里的路径（`scenarios/personas`、`scenarios/examples`、`scenarios/load` 等）可以直接使用。Node.js 低于 24 时，命令会说明需要哪个版本。指定版本用 `npm install --global ocpp-mimic@0.4.1` 安装。从 0.4.1 起这个包在 [npm](https://www.npmjs.com/package/ocpp-mimic) 上，每个 [GitHub Release](https://github.com/JasonKong/ocpp-mimic/releases) 也都附带它：0.4.1 之前的版本从对应的发布安装，例如 `npm install --global https://github.com/JasonKong/ocpp-mimic/releases/download/v0.4.0/ocpp-mimic-0.4.0.tgz`。
 
 **在 Docker 里运行**：见下面的[在 Docker 里运行](#在-docker-里运行)。
 
