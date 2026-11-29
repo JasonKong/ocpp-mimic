@@ -100,7 +100,7 @@ jobs:
           tags: |
             ${{ env.IMAGE }}:${{ needs.package.outputs.version }}
             ${{ env.IMAGE }}:latest
-      - uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2.4.0
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-name: ${{ env.IMAGE }}
           subject-digest: ${{ steps.build.outputs.digest }}
@@ -144,7 +144,7 @@ jobs:
       # The package's build provenance; its sigstore bundle goes on the release, so the
       # package can be verified offline too (SECURITY.md, "Verifying a release").
       - id: attest
-        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2.4.0
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: release/ocpp-mimic-*.tgz
       - name: Create the GitHub Release
