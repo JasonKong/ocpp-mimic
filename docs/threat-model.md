@@ -122,10 +122,10 @@ Whoever runs ocpp-mimic, and whoever holds its API token, controls every station
 | --- | --- | --- | --- |
 | 7.1 | T | A release is not what the repository built | **Mitigated**: npm provenance, image provenance and SBOM, and a build attestation, all from `release.yml` on a tag |
 | 7.2 | T | A stolen npm token publishes a version | **Mitigated** once the trusted publisher is set up on npmjs.com (#333): no long-lived token remains |
-| 7.3 | T | A moved action tag or a compromised action runs in CI with its permissions | **Task T146**: pin actions to commit SHAs, and give every workflow read-only default permissions (`ci`, `bench`, `citrineos`, `soak` and `steve` have none set) |
-| 7.4 | T | `acceptance.yml` puts its `version` input into shell scripts directly | **Task T146**: pass it through the environment. Only maintainers can start it |
-| 7.5 | T | The base image `node:24-slim` is used by tag | **Task T146**: Dependabot for the base image, pinned by digest |
-| 7.6 | T | A new dependency version is malicious | **Mitigated**: pnpm's `minimumReleaseAge` holds new versions back for 7 days; `--frozen-lockfile` in CI. **Task T146** adds Dependabot and CodeQL |
+| 7.3 | T | A moved action tag or a compromised action runs in CI with its permissions | **Mitigated** in T146: every action is pinned to a commit SHA, every workflow starts read-only and jobs ask for more only where needed (`tools/workflows.test.mjs` checks both); Dependabot proposes new pins after a week |
+| 7.4 | T | `acceptance.yml` put its `version` input into shell scripts directly | **Fixed** in T146: it goes through `env`, and `tools/workflows.test.mjs` refuses inputs or event text pasted into any script |
+| 7.5 | T | The base image `node:24-slim` was used by tag | **Mitigated** in T146: pinned by its multi-platform digest, with Dependabot proposing new ones |
+| 7.6 | T | A new dependency version is malicious, or the code has a known weakness | **Mitigated**: pnpm's `minimumReleaseAge` holds new versions back for 7 days, and Dependabot waits as long; `--frozen-lockfile` in CI; CodeQL's extended security queries on every pull request and main, and OpenSSF Scorecard each week (T146) |
 | 7.7 | I | The npm package contains the test PKI's private keys | **Accepted**: it is public and for tests only, as SECURITY.md says |
 
 ### E8 The process environment
@@ -147,5 +147,5 @@ Whoever runs ocpp-mimic, and whoever holds its API token, controls every station
 | Frame, nesting and file size limits (1.7, 2.8, 3.6, 5.2) | T144, done |
 | An invalid WebSocket frame ended the CSMS or the engine (1.11, 2.10), found during T144 | Fixed in T144 (#340) |
 | The parser, validators and readers under random input (3.5, 5.6) | T145, done. Its findings: a session fee above maxCost took the price past it, rounded parts could add up past maxCost, minCost was decided on another total than the one reported, and the OCA check refused multiples of 0.1 such as 0.3 |
-| Actions by tag, missing workflow permissions, `acceptance.yml` input, base image by tag (7.3 to 7.5) | T146 |
+| Actions by tag, missing workflow permissions, `acceptance.yml` input, base image by tag (7.3 to 7.5) | T146, done |
 | The CSMS's password comparison and second connections under one id (2.2, 2.3) | T151 |

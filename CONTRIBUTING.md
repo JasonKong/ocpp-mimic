@@ -26,6 +26,18 @@ Fuzz tests (`*.fuzz.test.ts`) feed random input to the OCPP-J parser and the RPC
 - Tests use synthetic data only. Do not add logs, identifiers or other data from real charging stations, CSMSs or other projects.
 - CI must be green before a pull request is merged.
 
+## Supply chain
+
+- Every GitHub Action is pinned to a commit SHA, with its version in a comment, and every workflow starts read-only (`permissions: contents: read`); a job asks for more only when it needs it. Workflow inputs reach scripts through `env`, never pasted into them. `tools/workflows.test.mjs` checks all three in CI.
+- The image's base is pinned by digest. Dependabot (`.github/dependabot.yml`) proposes updates to npm packages, actions and the base image each week, grouped, and only for versions at least 7 days old, as pnpm's `minimumReleaseAge` asks of installs.
+- CodeQL (`codeql.yml`) scans every pull request and main, and OpenSSF Scorecard (`scorecard.yml`) scores the repository each week; both report to the repository's code scanning alerts.
+
+Some of what Scorecard checks are repository settings, which the workflows do not change. The owner sets them:
+
+- branch protection on `main`: pull requests, the CI checks, no force pushes;
+- private vulnerability reporting (Security → Settings), which SECURITY.md asks reporters to use;
+- code scanning in its advanced setup (the CodeQL workflow), not the default setup, which would refuse the workflow's results.
+
 ## Releasing
 
 Releases are cut from `main` by the owner:
