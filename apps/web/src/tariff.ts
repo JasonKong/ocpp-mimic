@@ -155,3 +155,47 @@ export function formToTariff(form: TariffForm): { tariff: ReferenceTariff } | { 
 
 /** Money with two decimals and its currency. */
 export const formatMoney = (amount: number, currency: string) => `${amount.toFixed(2)} ${currency}`;
+
+/** A price as written: at least two decimals, more when it has them (0.355 stays 0.355). */
+export function priceText(amount: number): string {
+  const decimals = String(amount).split('.')[1]?.length ?? 0;
+  return amount.toFixed(Math.min(Math.max(2, decimals), 6));
+}
+
+/**
+ * A tariff the form can show, in one line, prices before tax:
+ * "NZD 0.50 a session, 0.40 a kWh, 0.20 an idle minute, with 15 % GST".
+ */
+export function describeTariff(tariff: ReferenceTariff): string {
+  const parts: string[] = [];
+  const fixed = tariff.fixedFee?.prices[0]?.priceFixed;
+  if (fixed !== undefined) parts.push(`${priceText(fixed)} a session`);
+  const energy = tariff.energy?.prices ?? [];
+  const flat = energy.at(-1)?.priceKwh;
+  if (flat !== undefined) {
+    const timed = energy.length > 1 ? energy[0] : undefined;
+    const from = timed?.conditions?.startTimeOfDay;
+    const to = timed?.conditions?.endTimeOfDay;
+    parts.push(
+      timed === undefined
+        ? `${priceText(flat)} a kWh`
+        : `${priceText(flat)} a kWh (${priceText(timed.priceKwh)} from ${from} to ${to})`,
+    );
+  }
+  const charging = tariff.chargingTime?.prices[0]?.priceMinute;
+  if (charging !== undefined) parts.push(`${priceText(charging)} a charging minute`);
+  const idle = tariff.idleTime?.prices[0]?.priceMinute;
+  if (idle !== undefined) parts.push(`${priceText(idle)} an idle minute`);
+  if (parts.length === 0) return `${tariff.currency}, no prices: nothing is charged`;
+  const rate = [tariff.fixedFee, tariff.energy, tariff.chargingTime, tariff.idleTime].find(
+    (p) => p?.taxRates?.[0] !== undefined,
+  )?.taxRates?.[0];
+  const min = tariff.minCost?.exclTax;
+  const max = tariff.maxCost?.exclTax;
+  return (
+    `${tariff.currency} ${parts.join(', ')}` +
+    (rate === undefined ? '' : `, with ${rate.tax} % ${rate.type}`) +
+    (min === undefined ? '' : `, at least ${priceText(min)}`) +
+    (max === undefined ? '' : `, at most ${priceText(max)}`)
+  );
+}

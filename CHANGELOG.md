@@ -4,6 +4,10 @@ Every user-visible change to ocpp-mimic is listed here, newest first. The format
 
 ## [Unreleased]
 
+### Added
+
+- **The Demo page's tariff**: with **Take payments**, **Edit the tariff** opens the session view's tariff form (currency, session fee, per kWh with an off-peak price, per charging minute, idle fee, one tax, minimum and maximum), and **Free under** sets the energy below which a session is not charged. The CSMS prices the site's payments with them from the next build, and the site manager shows the tariff it prices with. The setup remembers the tariff.
+
 ## [0.4.2] - 2026-11-29
 
 The first version on the npm registry: `npm install --global ocpp-mimic`. The simulator is the same as 0.4.0.
