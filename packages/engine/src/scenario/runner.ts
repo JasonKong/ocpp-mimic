@@ -24,7 +24,7 @@ import {
   type Scenario,
   type ScenarioStep,
 } from '@ocpp-mimic/core';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createEngine, type Engine } from '../engine.js';
 import { exportLog } from '../logs/export.js';
@@ -40,6 +40,7 @@ import {
 } from '../csms/builtin-csms.js';
 import { testPki } from '../test-pki.js';
 import type { BackoffPolicy } from '../transport.js';
+import { LOG_FILE_LIMIT, readTextLimited } from '../read-limited.js';
 
 export type StepStatus = 'passed' | 'failed' | 'skipped';
 
@@ -941,7 +942,7 @@ async function replayLines(
   }
   let text: string;
   try {
-    text = await readFile(step.log ?? '', 'utf8');
+    text = await readTextLimited(step.log ?? '', LOG_FILE_LIMIT);
   } catch (error) {
     throw new StepFailure(`cannot read the log: ${(error as Error).message}`);
   }

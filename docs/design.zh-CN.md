@@ -1820,6 +1820,8 @@ M11 之后确定：在开新的功能方向之前，先让 ocpp-mimic 经得起�
 
 - 已实现（T143）：`docs/threat-model.md` 用 STRIDE 逐一分析八个入口：引擎、内置 CSMS、桩到 CSMS 的连接、对外发出的 HTTP、ocpp-mimic 读取的文件、它写出的数据、发布和 CI、进程环境。文档列出六类对手，并给每个威胁一个结论：已缓解（附测试）、已修复、交给某个 M12 任务，或者接受（附理由）。这次审查发现了三个 bug，每个都在文档之前用单独的 pull request 修好：一个畸形请求就能让引擎或内置 CSMS 退出（#354）；`--allow-csms` 比较的是文本，用户信息可以掩盖真实主机（#356）；`import` 没有对 2.x 的 idToken 和密钥脱敏（#357）。审查还给 T144、T146、T147 和 T151 增加了工作，记录在各自的 issue 里，并更正了帮助和手册里令牌保护 Web UI 文件的说法。SECURITY.md 链接到这份文档。
 
+- 已实现（T144）：ocpp-mimic 打开或接受的每个 WebSocket 都有帧大小上限：桩和内置 CSMS 默认 1 MiB（`DEFAULT_MAX_FRAME_BYTES`），可用 `serve --max-frame` 和 `csms --max-frame` 修改；引擎的事件从客户端最多接受 64 KiB。回归套件里最大的帧是 8,220 字节（一条 2.1 NotifyReport）。`parseFrame` 拒绝嵌套超过 `MAX_FRAME_DEPTH`（64 层；OCA 最深的消息 ReportChargingProfiles 嵌套 13 层）的帧，在任何代码遍历之前用非递归的方式计算深度；CALL 会得到 FormationViolation。`read-limited.ts` 限制整个读入内存的文件：场景、persona、压测计划、资费、映射和 PEM 文件 8 MiB，日志 256 MiB。顺带发现：CSMS 的桩连接和引擎的事件连接没有 `error` 监听，一个非法的 WebSocket 帧（保留的 opcode，或超过上限的帧）就能让进程退出；现在只会关闭那一条连接。威胁模型把 1.7、2.8、3.6 和 5.2 标为已缓解，并记下了这个新发现（1.11、2.10）。
+
 ## M13 一致性
 
 M12 之后确定：度量 ocpp-mimic 覆盖了多少 OCPP，并让 CSMS 团队可以用它预演认证。OCA 用自己的测试工具（OCTT）认证充电桩和 CSMS，模拟器不在认证范围内。在 CSMS 测试用例（`TC_…_CSMS`）里，测试工具扮演充电桩，这正是 ocpp-mimic 的角色，所以已经按这些用例写的场景可以变成一套适用于任何 CSMS 的用例包。M13 发布为 0.6.0。

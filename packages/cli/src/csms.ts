@@ -4,9 +4,14 @@
  * a long run, and reports counters instead: a status line now and then, and a
  * summary when it stops.
  */
-import { readFile } from 'node:fs/promises';
 import { tariffProblems, type ReferenceTariff } from '@ocpp-mimic/core';
-import { startBuiltinCsms, type BuiltinCsmsStats } from '@ocpp-mimic/engine';
+import {
+  CONFIG_FILE_LIMIT,
+  readBytesLimited,
+  readTextLimited,
+  startBuiltinCsms,
+  type BuiltinCsmsStats,
+} from '@ocpp-mimic/engine';
 import type { CsmsCommand } from './command.js';
 
 export interface RunningCsms {
@@ -51,14 +56,16 @@ export async function startCsmsCommand(
     command.tls === undefined
       ? undefined
       : {
-          cert: await readFile(command.tls.cert),
-          key: await readFile(command.tls.key),
-          ...(command.tls.ca !== undefined && { ca: await readFile(command.tls.ca) }),
+          cert: await readBytesLimited(command.tls.cert, CONFIG_FILE_LIMIT),
+          key: await readBytesLimited(command.tls.key, CONFIG_FILE_LIMIT),
+          ...(command.tls.ca !== undefined && {
+            ca: await readBytesLimited(command.tls.ca, CONFIG_FILE_LIMIT),
+          }),
           clientCertificates: command.tls.clientCertificates,
         };
   let tariff: ReferenceTariff | undefined;
   if (command.tariff !== undefined) {
-    const value: unknown = JSON.parse(await readFile(command.tariff, 'utf8'));
+    const value: unknown = JSON.parse(await readTextLimited(command.tariff, CONFIG_FILE_LIMIT));
     const problems = tariffProblems(value);
     if (problems.length > 0) throw new Error(`${command.tariff}: ${problems.join('; ')}`);
     tariff = value as ReferenceTariff;
@@ -75,6 +82,7 @@ export async function startCsmsCommand(
     ...(tariff !== undefined && { tariff }),
     ...(command.installTariff === true && { installTariff: true }),
     ...(command.apiToken !== undefined && { apiToken: command.apiToken }),
+    ...(command.maxFrameBytes !== undefined && { maxFrameBytes: command.maxFrameBytes }),
   });
   const started = Date.now();
   const timer =

@@ -1,6 +1,11 @@
 import { parseArgs } from 'node:util';
 import { parseDuration } from '@ocpp-mimic/core';
-import { DEFAULT_ALLOWED_CSMS, DEFAULT_PORT, isCsmsAllowEntry } from '@ocpp-mimic/engine';
+import {
+  DEFAULT_ALLOWED_CSMS,
+  DEFAULT_MAX_FRAME_BYTES,
+  DEFAULT_PORT,
+  isCsmsAllowEntry,
+} from '@ocpp-mimic/engine';
 
 export interface ServeCommand {
   kind: 'serve';
@@ -23,6 +28,8 @@ export interface ServeCommand {
   apiToken?: string;
   /** The built-in CSMS's control API token, for remote starts through it. */
   csmsApiToken?: string;
+  /** The largest frame a station accepts from its CSMS, in bytes. */
+  maxFrameBytes?: number;
 }
 
 export interface RunCommand {
@@ -116,6 +123,8 @@ export interface CsmsCommand {
   installTariff?: boolean;
   /** Required on the control API; main falls back to OCPP_MIMIC_API_TOKEN. */
   apiToken?: string;
+  /** The largest frame accepted from a station, in bytes. */
+  maxFrameBytes?: number;
 }
 
 export interface DemoCommand {
@@ -269,7 +278,10 @@ Options for demo (the CSMS listens on 127.0.0.1 only):
   --host <host>          Interface the engine binds (default 127.0.0.1), e.g.
                          0.0.0.0 in a container
   --api-token <token>    Require Authorization: Bearer <token> on the engine's
-                         API and Web UI (default: OCPP_MIMIC_API_TOKEN)
+                         API and events; the Web UI asks for it (default:
+                         OCPP_MIMIC_API_TOKEN)
+  --max-frame <bytes>    The largest OCPP frame a station accepts from its CSMS
+                         (default ${DEFAULT_MAX_FRAME_BYTES}); a larger one closes the connection
 
 Options for csms (stations connect to ws://<host>:<port>/ocpp/<id>):
   --port <number>        Port to listen on (default ${DEFAULT_CSMS_PORT})
@@ -295,6 +307,8 @@ Options for csms (stations connect to ws://<host>:<port>/ocpp/<id>):
                          (SetDefaultTariff) after each accepted boot
   --api-token <token>    Require Authorization: Bearer <token> on the control
                          API (default: OCPP_MIMIC_API_TOKEN)
+  --max-frame <bytes>    The largest OCPP frame accepted from a station (default
+                         ${DEFAULT_MAX_FRAME_BYTES}); a larger one closes the connection
 
   -v, --version          Print the version
   -h, --help             Print this help`;
@@ -334,6 +348,7 @@ const OPTIONS = {
   boot: { type: 'string' },
   write: { type: 'string' },
   'record-limit': { type: 'string' },
+  'max-frame': { type: 'string' },
   'sessions-per-station': { type: 'string' },
   'otlp-endpoint': { type: 'string' },
   'otlp-header': { type: 'string', multiple: true },
@@ -368,6 +383,7 @@ export const COMMANDS = {
     'allow-csms',
     'api-token',
     'csms-api-token',
+    'max-frame',
   ],
   run: ['csms', 'var', 'timeout', 'bail', 'junit', 'log-dir', 'personas', 'allow-csms'],
   csms: [
@@ -385,6 +401,7 @@ export const COMMANDS = {
     'tariff',
     'install-tariff',
     'api-token',
+    'max-frame',
   ],
   import: ['map', 'mask', 'no-mask', 'salt', 'salt-file', 'out'],
   calibrate: ['station', 'name', 'extends', 'out', 'report'],
@@ -499,6 +516,8 @@ export function parseCommand(argv: readonly string[]): Command {
         `--sessions-per-station needs a whole number from 1, got ${values['sessions-per-station']}`,
       );
     }
+    const maxFrame = maxFrameOf(values);
+    if (typeof maxFrame === 'string') return error(maxFrame);
     return {
       kind: 'serve',
       port,
@@ -510,6 +529,7 @@ export function parseCommand(argv: readonly string[]): Command {
       personas: values.personas ?? [],
       allowCsms: values['allow-csms'] ?? [],
       ...tokenOptions(values),
+      ...(maxFrame !== undefined && { maxFrameBytes: maxFrame }),
     };
   } catch (caught) {
     return error(caught instanceof Error ? caught.message : String(caught));
@@ -728,6 +748,16 @@ export function parseDelay(value: string): { minMs: number; maxMs: number } | un
   return { minMs, maxMs };
 }
 
+/** --max-frame: whole bytes from 1 KiB; undefined when absent, a problem when invalid. */
+function maxFrameOf(values: Values): number | undefined | string {
+  const text = values['max-frame'];
+  if (text === undefined) return undefined;
+  const bytes = Number(text);
+  return Number.isInteger(bytes) && bytes >= 1024
+    ? bytes
+    : `--max-frame needs a number of bytes from 1024, got ${text}`;
+}
+
 function parseCsms(values: Values): Command {
   const port = parsePort(values.port, DEFAULT_CSMS_PORT);
   if (port === undefined) return error(`Invalid port: ${values.port}`);
@@ -767,6 +797,8 @@ function parseCsms(values: Values): Command {
   if (values['install-tariff'] === true && values.tariff === undefined) {
     return error('--install-tariff needs --tariff');
   }
+  const maxFrame = maxFrameOf(values);
+  if (typeof maxFrame === 'string') return error(maxFrame);
 
   return {
     kind: 'csms',
@@ -789,5 +821,6 @@ function parseCsms(values: Values): Command {
     ...(values.tariff !== undefined && { tariff: values.tariff }),
     ...(values['install-tariff'] === true && { installTariff: true }),
     ...tokenOptions(values),
+    ...(maxFrame !== undefined && { maxFrameBytes: maxFrame }),
   };
 }

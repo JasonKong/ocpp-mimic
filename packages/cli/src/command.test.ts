@@ -70,6 +70,22 @@ describe('parseCommand', () => {
     });
   });
 
+  it('takes --max-frame for serve and csms, in bytes from 1024', () => {
+    expect(parseCommand(['serve', '--max-frame', '4194304'])).toMatchObject({
+      kind: 'serve',
+      maxFrameBytes: 4194304,
+    });
+    expect(parseCommand(['csms', '--max-frame', '1024'])).toMatchObject({
+      kind: 'csms',
+      maxFrameBytes: 1024,
+    });
+    expect(parseCommand(['serve'])).not.toHaveProperty('maxFrameBytes');
+    for (const bad of ['1023', '1.5', '4MiB', '-1']) {
+      expect(parseCommand(['csms', '--max-frame', bad])).toMatchObject({ kind: 'error' });
+    }
+    expect(parseCommand(['run', 'x.yaml', '--max-frame', '4096'])).toMatchObject({ kind: 'error' });
+  });
+
   it('takes API tokens for serve, load and csms, and only there', () => {
     expect(
       parseCommand(['serve', '--api-token', 'engine-secret', '--csms-api-token', 'csms-secret']),

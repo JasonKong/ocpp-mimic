@@ -141,6 +141,15 @@ With a token, every request to `/api/*` and `/metrics` needs `Authorization: Bea
 
 The built-in CSMS reads the same variable. If it has a token, give the engine that token with `--csms-api-token` or `OCPP_MIMIC_CSMS_API_TOKEN`, so remote starts from the Web UI can go through it.
 
+### Limits on what ocpp-mimic accepts
+
+So that a broken or hostile peer cannot exhaust memory or stop the process:
+
+- An OCPP frame may be at most 1 MiB (1048576 bytes). A larger one closes the connection with code 1009. That applies to stations receiving from a CSMS and to the built-in CSMS receiving from stations; `serve --max-frame <bytes>` and `csms --max-frame <bytes>` change it. The regression suite's largest frame is about 8 KiB.
+- A frame may nest at most 64 levels deep. A deeper CALL gets a FormationViolation CALLERROR; OCA's deepest payload nests 13.
+- Scenarios, personas, load plans, tariffs, import mappings and PEM files may be at most 8 MiB, and logs to import, replay or calibrate at most 256 MiB.
+- A request the engine or the built-in CSMS cannot parse gets 400, and an invalid WebSocket frame closes only that connection.
+
 ### Versions and compatibility
 
 `ocpp-mimic --version` prints the version; the engine's and the built-in CSMS's `GET /api/health` report it too. [CHANGELOG.md](../CHANGELOG.md) lists every user-visible change.
@@ -427,6 +436,7 @@ ocpp-mimic csms --port 9100 --delay 20ms-100ms
 | `--tariff <file>` | Price 2.0.1 sessions with this tariff: totalCost in TransactionEvent answers, CostUpdated every minute |
 | `--install-tariff` | Also send that tariff to 2.1 stations as their default tariff after each accepted boot |
 | `--api-token <token>` | Require `Authorization: Bearer <token>` on the control API (default: `OCPP_MIMIC_API_TOKEN`) |
+| `--max-frame <bytes>` | The largest OCPP frame accepted from a station (default 1048576); a larger one closes the connection |
 
 It keeps no frames, so its memory stays flat over long runs.
 
@@ -1062,6 +1072,7 @@ Options of `serve`:
 | `--otlp-endpoint`, `--otlp-header` | Push metrics over OTLP |
 | `--api-token <token>` | Require it on the API, `/metrics` and the events the Web UI listens to; the Web UI's own files stay public and the UI asks for the token (default: `OCPP_MIMIC_API_TOKEN`) |
 | `--csms-api-token <token>` | The built-in CSMS's control API token, for remote starts (default: `OCPP_MIMIC_CSMS_API_TOKEN`) |
+| `--max-frame <bytes>` | The largest OCPP frame a station accepts from its CSMS (default 1048576); a larger one closes the connection |
 
 `ocpp-mimic --help` prints every option of every command.
 
@@ -1075,6 +1086,8 @@ Options of `serve`:
 | A station stays Connecting | The CSMS is not listening at that URL, or it refused the subprotocol or the password. The message log and the engine's output say which |
 | BootNotification Pending or Rejected | The CSMS does not know the station. Register its id in the CSMS, or use the built-in CSMS |
 | Cards are Invalid | The CSMS does not know the idTag. The built-in CSMS rejects only ids starting with `UNKNOWN-` |
+| A station disconnects with code 1009 | Its CSMS sent a frame over 1 MiB. Raise the limit with `serve --max-frame <bytes>` ([limits](#limits-on-what-ocpp-mimic-accepts)) |
+| `too large: ... for this kind of file` | The file is over its [limit](#limits-on-what-ocpp-mimic-accepts): 8 MiB for scenarios, personas and other files you write, 256 MiB for logs. Split it |
 | Requests answer 401 | The engine or the CSMS has an API token. Send `Authorization: Bearer <token>`; in the Web UI, enter the token when it asks |
 | Remote start answers 502 with "answered 401" | The built-in CSMS has an API token and the engine does not know it. Start the engine with `--csms-api-token` or `OCPP_MIMIC_CSMS_API_TOKEN` |
 | Remote start answers 409 | The station's CSMS is not the built-in one. Start the session from your CSMS |

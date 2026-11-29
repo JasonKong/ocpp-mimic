@@ -8,6 +8,30 @@ import { MessageTypeId, type RpcErrorCode } from './ocpp16.js';
 /** OCPP-J limits uniqueIds to 36 characters. */
 export const MAX_UNIQUE_ID_LENGTH = 36;
 
+/**
+ * How deep a frame may nest, counting the frame's own array. OCA's deepest
+ * payload (ReportChargingProfiles) nests 13 levels; the rest is room for
+ * vendor customData. Deeper frames are refused before anything walks them.
+ */
+export const MAX_FRAME_DEPTH = 64;
+
+/** How deep a JSON value nests (a scalar is 0), counted without recursion; stops past `limit`. */
+export function jsonDepth(value: unknown, limit = Infinity): number {
+  let deepest = 0;
+  const stack: [unknown, number][] = [[value, 0]];
+  while (stack.length > 0) {
+    const [item, depth] = stack.pop() as [unknown, number];
+    if (typeof item !== 'object' || item === null) continue;
+    const level = depth + 1;
+    if (level > deepest) deepest = level;
+    if (deepest > limit) return deepest;
+    for (const child of Array.isArray(item) ? item : Object.values(item)) {
+      if (typeof child === 'object' && child !== null) stack.push([child, level]);
+    }
+  }
+  return deepest;
+}
+
 export type JsonObject = { [key: string]: unknown };
 
 export interface CallFrame {
@@ -118,6 +142,15 @@ export function parseFrame(text: string, options: ParseFrameOptions = {}): Parse
   }
 
   const readableId = typeof id === 'string' ? { id } : {};
+  if (jsonDepth(data, MAX_FRAME_DEPTH) > MAX_FRAME_DEPTH) {
+    // Answered like a broken CALL when it is one with a usable uniqueId; never walked further.
+    return fail({
+      reason: 'invalid-structure',
+      message: `message nests deeper than ${MAX_FRAME_DEPTH} levels`,
+      ...readableId,
+      ...(type === MessageTypeId.Call && isUsableId(id) && { replyWith: 'FormationViolation' }),
+    });
+  }
   if (!isUsableId(id)) {
     return fail({
       reason: 'invalid-structure',

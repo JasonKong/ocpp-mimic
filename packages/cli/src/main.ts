@@ -171,6 +171,7 @@ switch (command.kind) {
       ...(existsSync(WEB_ROOT) && { webRoot: WEB_ROOT }),
       ...tokenFromEnvironment(command.apiToken, API_TOKEN_ENV),
       ...(csmsApiToken !== undefined && { csmsApiToken }),
+      ...(command.maxFrameBytes !== undefined && { maxFrameBytes: command.maxFrameBytes }),
     });
     try {
       const { url } = await engine.start();

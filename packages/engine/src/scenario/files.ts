@@ -3,11 +3,12 @@
  * core's scenario model. Directories are searched recursively for `.yaml` and
  * `.yml` files in sorted order.
  */
-import { readdir, readFile, stat } from 'node:fs/promises';
+import { readdir, stat } from 'node:fs/promises';
 import { dirname, join, relative, resolve } from 'node:path';
 import { parseScenario, type Scenario } from '@ocpp-mimic/core';
 import { parseAllDocuments } from 'yaml';
 import { TEST_PKI_DIR } from '../test-pki.js';
+import { CONFIG_FILE_LIMIT, readTextLimited } from '../read-limited.js';
 
 export interface ScenarioDocument {
   /** `file#n`, with n counting documents from 1. */
@@ -56,7 +57,7 @@ export async function findScenarioFiles(paths: readonly string[]): Promise<strin
 export async function readScenarioFile(file: string, name = file): Promise<ScenarioFile> {
   let text: string;
   try {
-    text = await readFile(file, 'utf8');
+    text = await readTextLimited(file, CONFIG_FILE_LIMIT);
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     return { file, documents: [], errors: [`${name}: cannot read the file: ${reason}`] };

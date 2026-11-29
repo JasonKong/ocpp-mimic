@@ -55,7 +55,8 @@ Whoever runs ocpp-mimic, and whoever holds its API token, controls every station
 | 1.4 | I | `/api/health` tells anyone the version and the subprotocols | **Accepted**: probes need it, and the version is public |
 | 1.5 | I | The API and events show raw frames, with the passwords a CSMS sends (AuthorizationKey, BasicAuthPassword, network profiles) | **Accepted** for token holders, who control the stations anyway; files are E6 |
 | 1.6 | D | One malformed request (`GET http://[`, `GET /%`, a bad path segment) ended the process, before the token check | **Fixed** in #354: 400 for paths that cannot be parsed, and no handler can throw out (`http-guard.test.ts`) |
-| 1.7 | D | Huge frames on the events WebSocket (the ws library allows 100 MiB) | **Task T144** |
+| 1.7 | D | Huge frames on the events WebSocket (the ws library allows 100 MiB) | **Mitigated** in T144: 64 KiB from a client, more closes it with 1009 (`limits.test.ts`) |
+| 1.11 | D | An invalid WebSocket frame from an events client ended the engine (no `error` listener on the socket) | **Fixed** in T144 (#340): it closes that client (`limits.test.ts`) |
 | 1.8 | D | Many slow connections | **Accepted**: Node's request and header timeouts apply, and the engine is not a public service |
 | 1.9 | E | Station definitions name PEM files on the engine's host (`security.ca`, `cert`, `key`): a token holder can make the engine read any file it can read, and tell from the error whether a path exists | **Task T147**: confine those paths to the test PKI and a configured directory |
 | 1.10 | E | A station's `usage.remoteStart` hook, set through the API, makes the engine send requests to any URL | **Task T147**: hooks set through the API go only to addresses the engine allows |
@@ -71,7 +72,8 @@ Whoever runs ocpp-mimic, and whoever holds its API token, controls every station
 | 2.5 | E | Given a CA, the CSMS signs any CSR a station sends (SignCertificate) | **Accepted**: runs use the public test CA, and `csms` without one answers Rejected |
 | 2.6 | I | The control API has no token in `demo`, `run` and `load` | **Accepted**: loopback only, and only while the command runs |
 | 2.7 | D | One malformed request (a target that cannot be parsed, `/ocpp/%ZZ`, `/api/sites/%ZZ`) ended the process; a failing body handler could too | **Fixed** in #354 (`http-guard.test.ts`) |
-| 2.8 | D | Huge frames from a station (100 MiB by default), deep nesting | **Task T144** |
+| 2.8 | D | Huge frames from a station (100 MiB by default), deep nesting | **Mitigated** in T144: 1 MiB by default (`csms --max-frame`), more closes the connection with 1009; frames nested deeper than 64 levels are refused before anything walks them, a CALL with FormationViolation (`limits.test.ts`, `ocppj.test.ts`) |
+| 2.10 | D | An invalid WebSocket frame from a station (a reserved opcode) ended the CSMS, with no password needed (no `error` listener on the socket) | **Fixed** in T144 (#340): it closes that station's connection (`limits.test.ts`) |
 | 2.9 | D | Message floods and slow clients from a station | **Task T149** checks them; **accepted** beyond that for a test CSMS |
 
 ### E3 The stations' connections to a CSMS
@@ -83,7 +85,7 @@ Whoever runs ocpp-mimic, and whoever holds its API token, controls every station
 | 3.3 | T, I | A CSMS's TLS certificate is not checked | **Mitigated**: Node verifies it by default, against the CA given or installed; profiles 2 and 3 require wss:// and TLS 1.2 |
 | 3.4 | I | Profile 1 sends the Basic Auth password over plain ws:// | **Accepted**: OCPP's profile 1 does exactly that; testers who care use profile 2 |
 | 3.5 | T | A hostile CSMS sends malformed or unexpected frames (A3) | **Mitigated**: every frame is checked against OCA's schemas (`oca-schemas.test.ts`). **Task T145** fuzzes the parser and the validators |
-| 3.6 | D | A CSMS sends huge frames (100 MiB by default) | **Task T144** |
+| 3.6 | D | A CSMS sends huge frames (100 MiB by default), or deeply nested ones | **Mitigated** in T144: 1 MiB by default (`serve --max-frame`), more closes the connection with 1009; nesting as 2.8 (`limits.test.ts`) |
 | 3.7 | E | A CSMS changes a station's credentials or certificates (AuthorizationKey, BasicAuthPassword, SetNetworkProfile, CertificateSigned) | **Accepted**: that is the protocol, and the station is virtual |
 | 3.8 | E | A persona with `firmware.transfer: real` downloads from any URL the CSMS names | **Accepted**: off by default (no built-in persona has it), and a real station does the same |
 
@@ -101,7 +103,7 @@ Whoever runs ocpp-mimic, and whoever holds its API token, controls every station
 | | | Threat | Outcome |
 | --- | --- | --- | --- |
 | 5.1 | E | A YAML file runs code or expands without bound | **Mitigated**: the `yaml` package with its core schema has no code-running tags, and caps aliases at 100 |
-| 5.2 | D | A huge file is read whole into memory | **Task T144** |
+| 5.2 | D | A huge file is read whole into memory | **Mitigated** in T144: 8 MiB for scenarios, personas, load plans, tariffs, mappings and PEM files, 256 MiB for logs (`limits.test.ts`) |
 | 5.3 | T | Paths in scenarios (certificates, replay logs) and output paths are not confined | **Accepted**: scenarios are trusted, and these paths are how scenarios name their files |
 | 5.4 | D | An import mapping's `pattern` is a regular expression that can backtrack for a long time | **Accepted**: mappings come from the user |
 | 5.5 | I | `ocpp-mimic import` leaves 2.x identifiers and secrets unmasked (`idToken.idToken` and `groupIdToken`, so eMAIDs too, `additionalIdToken`, BasicAuthPassword in SetVariables, network profile and APN passwords), and skips masking when a file says it is masked, even with `--mask` | **Fixed** in #357 |
@@ -142,7 +144,8 @@ Whoever runs ocpp-mimic, and whoever holds its API token, controls every station
 | `import` left 2.x identifiers and secrets unmasked (5.5) | Fixed in #357 |
 | The help and the guide said the token protects the Web UI (1.3) | Corrected with this document |
 | Foreign Host and Origin (1.2), file paths and hook URLs through the API (1.9, 1.10), the CSMS token sent unprobed (4.3), store file permissions (6.1) | T147 |
-| Frame, nesting and file size limits (1.7, 2.8, 3.6, 5.2) | T144 |
+| Frame, nesting and file size limits (1.7, 2.8, 3.6, 5.2) | T144, done |
+| An invalid WebSocket frame ended the CSMS or the engine (1.11, 2.10), found during T144 | Fixed in T144 (#340) |
 | The parser, validators and readers under random input (3.5, 5.6) | T145 |
 | Actions by tag, missing workflow permissions, `acceptance.yml` input, base image by tag (7.3 to 7.5) | T146 |
 | The CSMS's password comparison and second connections under one id (2.2, 2.3) | T151 |

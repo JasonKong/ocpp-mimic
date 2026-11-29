@@ -6,6 +6,14 @@
 import { OCPP16_SUBPROTOCOL } from '@ocpp-mimic/core';
 import WebSocket from 'ws';
 
+/**
+ * The largest OCPP frame ocpp-mimic accepts on a WebSocket, in bytes. The
+ * regression suite's largest is about 8 KiB (a NotifyReport); certificate
+ * chains and long local lists are larger, but far from this. The ws library's
+ * own default is 100 MiB. A larger frame closes the connection (1009).
+ */
+export const DEFAULT_MAX_FRAME_BYTES = 1024 * 1024;
+
 export interface BackoffPolicy {
   initialDelayMs: number;
   maxDelayMs: number;
@@ -69,6 +77,8 @@ export interface TransportOptions {
   password?: string;
   /** Interval for WebSocket pings, in ms (from WebSocketPingInterval); 0 turns them off. */
   pingIntervalMs?: number;
+  /** The largest frame accepted from the CSMS. Default {@link DEFAULT_MAX_FRAME_BYTES}. */
+  maxFrameBytes?: number;
   backoff?: Partial<BackoffPolicy>;
   /** For wss://: whether to verify the server certificate, and extra CA certificates. */
   tls?: TlsSettings;
@@ -199,6 +209,7 @@ export function createTransport(options: TransportOptions): Transport {
     const ws = new WebSocket(target, [subprotocol], {
       headers,
       autoPong: false,
+      maxPayload: options.maxFrameBytes ?? DEFAULT_MAX_FRAME_BYTES,
       ...(tls.rejectUnauthorized !== undefined && { rejectUnauthorized: tls.rejectUnauthorized }),
       ...(tls.ca !== undefined && { ca: tls.ca }),
       ...(tls.cert !== undefined && { cert: tls.cert }),

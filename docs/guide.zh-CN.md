@@ -143,6 +143,15 @@ ocpp-mimic serve --host 0.0.0.0 --personas scenarios/personas
 
 内置 CSMS 读取同一个环境变量。如果它设了令牌，用 `--csms-api-token` 或 `OCPP_MIMIC_CSMS_API_TOKEN` 把这个令牌告诉引擎，Web UI 的远程启动才能经由它发出。
 
+### ocpp-mimic 接受的大小上限
+
+为了不让出错或恶意的对端耗尽内存或让进程退出：
+
+- 一个 OCPP 帧最大 1 MiB（1048576 字节），更大的帧会以 1009 关闭连接。这既适用于桩接收 CSMS 发来的帧，也适用于内置 CSMS 接收桩发来的帧；`serve --max-frame <字节>` 和 `csms --max-frame <字节>` 可以修改。回归套件里最大的帧约 8 KiB。
+- 一个帧最多嵌套 64 层。嵌套更深的 CALL 会得到 FormationViolation 的 CALLERROR；OCA 最深的消息嵌套 13 层。
+- 场景、persona、压测计划、资费、导入映射和 PEM 文件最大 8 MiB，用来导入、回放或校准的日志最大 256 MiB。
+- 引擎或内置 CSMS 无法解析的请求得到 400，非法的 WebSocket 帧只会关闭那一条连接。
+
 ### 版本与兼容性
 
 `ocpp-mimic --version` 打印版本号；引擎和内置 CSMS 的 `GET /api/health` 也会报告版本。[CHANGELOG.md](../CHANGELOG.md) 列出每一个用户可见的改动。
@@ -429,6 +438,7 @@ ocpp-mimic csms --port 9100 --delay 20ms-100ms
 | `--tariff <文件>` | 用这个资费给 2.0.1 会话计价：TransactionEvent 应答带 totalCost，每分钟发送 CostUpdated |
 | `--install-tariff` | 每次 2.1 桩启动被接受后，把这个资费作为默认资费下发给它 |
 | `--api-token <令牌>` | 控制 API 要求 `Authorization: Bearer <令牌>`（默认取 `OCPP_MIMIC_API_TOKEN`） |
+| `--max-frame <字节>` | 接受桩发来的最大 OCPP 帧（默认 1048576），更大的帧会关闭连接 |
 
 它不保存任何帧，长时间运行内存也保持平稳。
 
@@ -1064,6 +1074,7 @@ curl -s $API/stations/SIM-100/sessions
 | `--otlp-endpoint`、`--otlp-header` | 通过 OTLP 推送指标 |
 | `--api-token <令牌>` | API、`/metrics` 以及 Web UI 订阅的事件要求该令牌；Web UI 本身的文件不需要令牌，UI 会询问令牌（默认取 `OCPP_MIMIC_API_TOKEN`） |
 | `--csms-api-token <令牌>` | 内置 CSMS 控制 API 的令牌，用于远程启动（默认取 `OCPP_MIMIC_CSMS_API_TOKEN`） |
+| `--max-frame <字节>` | 桩接受 CSMS 发来的最大 OCPP 帧（默认 1048576），更大的帧会关闭连接 |
 
 `ocpp-mimic --help` 打印所有命令的全部选项。
 
@@ -1077,6 +1088,8 @@ curl -s $API/stations/SIM-100/sessions
 | 桩一直停在 Connecting | CSMS 没在这个 URL 上监听，或者拒绝了子协议或密码。报文日志和引擎输出会说明原因 |
 | BootNotification 返回 Pending 或 Rejected | CSMS 不认识这个桩。在 CSMS 里登记它的 id，或改用内置 CSMS |
 | 刷卡返回 Invalid | CSMS 不认识这个 idTag。内置 CSMS 只拒绝以 `UNKNOWN-` 开头的 id |
+| 桩以 1009 断开连接 | 它的 CSMS 发来了超过 1 MiB 的帧。用 `serve --max-frame <字节>` 调高上限（[大小上限](#ocpp-mimic-接受的大小上限)） |
+| `too large: ... for this kind of file` | 文件超过了[上限](#ocpp-mimic-接受的大小上限)：场景、persona 等手写的文件 8 MiB，日志 256 MiB。请拆分文件 |
 | 请求返回 401 | 引擎或 CSMS 设了 API 令牌。请求带上 `Authorization: Bearer <令牌>`；在 Web UI 里按提示输入令牌 |
 | 远程启动返回 502，提示 "answered 401" | 内置 CSMS 设了 API 令牌，而引擎不知道。用 `--csms-api-token` 或 `OCPP_MIMIC_CSMS_API_TOKEN` 启动引擎 |
 | 远程启动返回 409 | 桩连的不是内置 CSMS。请从你的 CSMS 发起 |

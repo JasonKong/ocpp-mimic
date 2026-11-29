@@ -3,7 +3,6 @@
  * its CSMS through a transport, starts and stops them, and keeps their state
  * in the State Store so they survive an engine restart.
  */
-import { readFileSync } from 'node:fs';
 import {
   configInt,
   createChargePoint,
@@ -54,6 +53,7 @@ import {
   type TransportEvent,
   type TransportState,
 } from './transport.js';
+import { CONFIG_FILE_LIMIT, readTextLimitedSync } from './read-limited.js';
 
 /** CSMS addresses allowed by default: this machine only. */
 export const DEFAULT_ALLOWED_CSMS = [
@@ -145,6 +145,8 @@ export interface FleetOptions {
   onEvent?: (event: FleetEvent) => void;
   /** The built-in CSMS's control API token, for the usage model's remote starts. */
   csmsApiToken?: string;
+  /** The largest frame a station accepts from its CSMS, in bytes. Default 1 MiB (DEFAULT_MAX_FRAME_BYTES). */
+  maxFrameBytes?: number;
 }
 
 export interface Fleet {
@@ -398,6 +400,7 @@ export function createFleet(options: FleetOptions): Fleet {
       url: definition.csmsUrl,
       subprotocol: MESSAGE_SETS[persona.ocpp].subprotocol,
       chargeBoxId: definition.id,
+      ...(options.maxFrameBytes !== undefined && { maxFrameBytes: options.maxFrameBytes }),
       connectionSettings: () => {
         if (holder.chargePoint === undefined) return {};
         const security = holder.chargePoint.connectionSecurity();
@@ -915,7 +918,7 @@ function readStationCertificates(security: StationSecurity | undefined): Station
   const read = (path: string | undefined, what: string) => {
     if (path === undefined) return undefined;
     try {
-      return readFileSync(path, 'utf8');
+      return readTextLimitedSync(path, CONFIG_FILE_LIMIT);
     } catch (error) {
       throw new Error(
         `cannot read the ${what} ${path}: ${error instanceof Error ? error.message : String(error)}`,

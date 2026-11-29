@@ -44,6 +44,8 @@ export interface EngineOptions {
   allowedCsms?: readonly string[];
   /** Directory with the built Web UI, served at /. */
   webRoot?: string;
+  /** The largest frame a station accepts from its CSMS, in bytes. Default 1 MiB (DEFAULT_MAX_FRAME_BYTES). */
+  maxFrameBytes?: number;
   backoff?: Partial<BackoffPolicy>;
   /**
    * Records the Event Recorder keeps per station (0 keeps none). Default: 200,000 shared by the
@@ -153,6 +155,8 @@ export function createEngine(options: EngineOptions = {}): Engine {
   });
   const events = new WebSocketServer({
     noServer: true,
+    // A client only sends subscriptions: a few KiB at most.
+    maxPayload: 64 * 1024,
     // Clients that send the token as a subprotocol also offer EVENTS_PROTOCOL; never echo the token.
     handleProtocols: (protocols) => (protocols.has(EVENTS_PROTOCOL) ? EVENTS_PROTOCOL : false),
   });
@@ -300,6 +304,8 @@ export function createEngine(options: EngineOptions = {}): Engine {
       return;
     }
     events.handleUpgrade(req, socket, head, (ws) => {
+      // An invalid or oversized frame closes this client, never the process.
+      ws.on('error', (error) => warn(`events client: ${error.message}`));
       // The whole fleet as summaries; full snapshots only for subscribed stations.
       const stations = (fleet?.list() ?? []).map((station) => stationSummary(station.snapshot()));
       sendTo([ws], { type: 'fleet', stations, removed: [], full: true });
@@ -363,6 +369,7 @@ export function createEngine(options: EngineOptions = {}): Engine {
         ...(options.allowedCsms !== undefined && { allowedCsms: options.allowedCsms }),
         ...(options.backoff !== undefined && { backoff: options.backoff }),
         ...(options.csmsApiToken !== undefined && { csmsApiToken: options.csmsApiToken }),
+        ...(options.maxFrameBytes !== undefined && { maxFrameBytes: options.maxFrameBytes }),
         onEvent: (event) => {
           if (event.type === 'frame') {
             // Frames are recorded on the wire, after the Fault Injector.

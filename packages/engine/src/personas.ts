@@ -2,11 +2,12 @@
  * Persona Registry: loads persona YAML files from directories and resolves
  * them with core's persona rules.
  */
-import { readdir, readFile } from 'node:fs/promises';
+import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { resolvePersonas, type PersonaSource, type ResolvedPersona } from '@ocpp-mimic/core';
 import { parse } from 'yaml';
+import { CONFIG_FILE_LIMIT, readTextLimited } from './read-limited.js';
 
 /** The personas shipped with the engine, including `generic-1.6`. */
 export const BUILT_IN_PERSONAS_DIR = fileURLToPath(new URL('../personas/', import.meta.url));
@@ -41,7 +42,10 @@ export async function loadPersonas(
     for (const file of files) {
       const path = join(dir, file);
       try {
-        sources.push({ source: path, data: parse(await readFile(path, 'utf8')) as unknown });
+        sources.push({
+          source: path,
+          data: parse(await readTextLimited(path, CONFIG_FILE_LIMIT)) as unknown,
+        });
       } catch (error) {
         errors.push(
           `${path}: invalid YAML: ${error instanceof Error ? error.message : String(error)}`,

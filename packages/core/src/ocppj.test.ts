@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { sequentialIds } from './ids.js';
-import { parseFrame, serializeFrame, type Frame, type Frame21 } from './ocppj.js';
+import {
+  jsonDepth,
+  MAX_FRAME_DEPTH,
+  parseFrame,
+  serializeFrame,
+  type Frame,
+  type Frame21,
+} from './ocppj.js';
 
 describe('parseFrame', () => {
   it('parses a CALL', () => {
@@ -60,6 +67,34 @@ describe('parseFrame', () => {
         error: { reason: 'invalid-structure', id: 'abc', replyWith: 'FormationViolation' },
       });
     }
+  });
+
+  it('refuses frames that nest too deep, answering a CALL', () => {
+    const nested = (levels: number) => '{"a":'.repeat(levels) + '1' + '}'.repeat(levels);
+    // The frame's array and the payload count: MAX_FRAME_DEPTH - 1 payload levels just fit.
+    expect(parseFrame(`[2,"a","DataTransfer",${nested(MAX_FRAME_DEPTH - 1)}]`).ok).toBe(true);
+    expect(parseFrame(`[2,"a","DataTransfer",${nested(MAX_FRAME_DEPTH)}]`)).toMatchObject({
+      ok: false,
+      error: { reason: 'invalid-structure', id: 'a', replyWith: 'FormationViolation' },
+    });
+    const answer = parseFrame(`[3,"a",${nested(MAX_FRAME_DEPTH)}]`);
+    expect(answer).toMatchObject({ ok: false, error: { reason: 'invalid-structure', id: 'a' } });
+    expect(answer.ok || answer.error.replyWith).toBeUndefined();
+    // Far deeper than any stack would allow to walk recursively: refused, not crashed.
+    const deep = `[2,"a","DataTransfer",{"x":${'['.repeat(200_000)}${']'.repeat(200_000)}}]`;
+    expect(parseFrame(deep)).toMatchObject({
+      ok: false,
+      error: { replyWith: 'FormationViolation' },
+    });
+  });
+
+  it('measures nesting without recursion', () => {
+    expect(jsonDepth(1)).toBe(0);
+    expect(jsonDepth([])).toBe(1);
+    expect(jsonDepth({ a: [{ b: 1 }] })).toBe(3);
+    expect(jsonDepth(JSON.parse('['.repeat(10_000) + ']'.repeat(10_000)))).toBe(10_000);
+    // It stops counting once past the limit.
+    expect(jsonDepth(JSON.parse('['.repeat(100) + ']'.repeat(100)), 5)).toBe(6);
   });
 
   it('reports broken responses without asking for an answer', () => {
