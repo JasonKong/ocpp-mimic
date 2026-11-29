@@ -180,7 +180,7 @@ steps:
   - presentCard: { idToken: TAG-G, result: authorized }
   - expectStation: { reservations: [] }
 ---
-name: TC_H_08_CS, TC_H_09_CS and TC_H_13_CS Reservations without an EVSE
+name: TC_H_08_CS, TC_H_09_CS, TC_H_13_CS and TC_H_14_CS Reservations without an EVSE
 station: { id: REG201-RES-ANY, persona: regression-2.0.1 }
 steps:
   - csmsCall:
@@ -298,3 +298,26 @@ steps:
         sent: ReservationStatusUpdate,
         payload: { reservationId: 31, reservationUpdateStatus: Removed },
       }
+---
+name: TC_H_24_CS An unspecified reservation used by a token of its group
+station: { id: REG201-RES-ANY-GROUP, persona: regression-2.0.1 }
+steps:
+  - csmsReply:
+      action: Authorize
+      payload:
+        { idTokenInfo: { status: Accepted, groupIdToken: { idToken: GROUP-24, type: Central } } }
+  - csmsCall:
+      action: ReserveNow
+      payload:
+        id: 24
+        expiryDateTime: '{{now+30m}}'
+        idToken: { idToken: TAG-R, type: ISO14443 }
+        groupIdToken: { idToken: GROUP-24, type: Central }
+      answer: { status: Accepted }
+  - expectStation: { reservations: [{ reservationId: 24, connectorId: 0 }] }
+  - presentCard: { idToken: TAG-G, result: authorized }
+  - plugIn: {}
+  - expect:
+      sent: TransactionEvent
+      payload: { eventType: Started, reservationId: 24, idToken: { idToken: TAG-G } }
+  - expectStation: { reservations: [] }

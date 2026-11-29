@@ -113,17 +113,17 @@ From OCPP 2.0.1 Edition 3, Part 5 (2024-05-06) and Part 6.
 
 | Profile | Direction | Test cases | Covered | Partial | Not covered | Out of scope |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| Core | `_CS` | 222 | 143 | 0 | 79 | 0 |
+| Core | `_CS` | 222 | 153 | 0 | 69 | 0 |
 | Core | `_CSMS` | 131 | 97 | 0 | 34 | 0 |
-| Advanced Security | `_CS` | 7 | 3 | 0 | 4 | 0 |
+| Advanced Security | `_CS` | 7 | 4 | 0 | 3 | 0 |
 | Advanced Security | `_CSMS` | 4 | 2 | 0 | 2 | 0 |
 | Local Authorization List Management | `_CS` | 22 | 9 | 0 | 13 | 0 |
 | Local Authorization List Management | `_CSMS` | 9 | 6 | 0 | 3 | 0 |
 | Smart Charging | `_CS` | 36 | 36 | 0 | 0 | 0 |
 | Smart Charging | `_CSMS` | 22 | 21 | 0 | 1 | 0 |
-| Reservation | `_CS` | 22 | 19 | 0 | 3 | 0 |
+| Reservation | `_CS` | 22 | 22 | 0 | 0 | 0 |
 | Reservation | `_CSMS` | 9 | 9 | 0 | 0 | 0 |
-| **All** | `_CS` | 309 | 210 | 0 | 99 | 0 |
+| **All** | `_CS` | 309 | 224 | 0 | 85 | 0 |
 | **All** | `_CSMS` | 175 | 135 | 0 | 40 | 0 |
 
 ### 2.0.1: Core
@@ -133,18 +133,18 @@ From OCPP 2.0.1 Edition 3, Part 5 (2024-05-06) and Part 6.
 | TC_A_01 | Security profile 1: the right station id and Basic Auth password connect | M · covered: [regression/ocpp201-security.yaml#1](../scenarios/regression/ocpp201-security.yaml) | M · covered: [citrineos/security-profiles.yaml#1](../scenarios/citrineos/security-profiles.yaml) |
 | TC_A_02 | The CSMS refuses a Basic Auth user name other than the station id |  | M · not covered: Needs a station that sends another user name than its id: T155 |
 | TC_A_03 | The CSMS refuses a wrong Basic Auth password |  | M · covered: [regression/ocpp201-security.yaml#2](../scenarios/regression/ocpp201-security.yaml), [citrineos/security-profiles.yaml#2](../scenarios/citrineos/security-profiles.yaml) |
-| TC_A_09 | A new BasicAuthPassword is taken and used on the next connection | M · not covered: No scenario yet: T155 | M · covered: [citrineos/security-profiles.yaml#6](../scenarios/citrineos/security-profiles.yaml) |
-| TC_A_10 | A BasicAuthPassword the station cannot use is refused | M · not covered: No scenario yet: T155 | M · covered: [citrineos/security-profiles.yaml#7](../scenarios/citrineos/security-profiles.yaml) |
+| TC_A_09 | A new BasicAuthPassword is taken and used on the next connection | M · covered: [regression/ocpp201-security.yaml#1](../scenarios/regression/ocpp201-security.yaml) | M · covered: [citrineos/security-profiles.yaml#6](../scenarios/citrineos/security-profiles.yaml) |
+| TC_A_10 | A BasicAuthPassword the station cannot use is refused | M · covered: [regression/ocpp201-security.yaml#24](../scenarios/regression/ocpp201-security.yaml) | M · covered: [citrineos/security-profiles.yaml#7](../scenarios/citrineos/security-profiles.yaml) |
 | TC_A_04 | Security profile 2: TLS with a server certificate the station trusts | M · covered: [regression/ocpp201-security.yaml#3](../scenarios/regression/ocpp201-security.yaml) | M · covered: [citrineos/security-profiles.yaml#3](../scenarios/citrineos/security-profiles.yaml) |
 | TC_A_05 | The station refuses a server certificate it does not trust | M · covered: [regression/ocpp201-security.yaml#3](../scenarios/regression/ocpp201-security.yaml) |  |
 | TC_A_06 | TLS below version 1.2 is refused | M · not covered: No scenario yet: T155 | M · not covered: Needs a station that offers TLS below 1.2: T155 |
 | TC_A_19 | Moving up to a higher security profile through NetworkConfiguration | M · covered: [regression/ocpp201-security.yaml#5](../scenarios/regression/ocpp201-security.yaml) | M · covered: [citrineos/security-profiles.yaml#8](../scenarios/citrineos/security-profiles.yaml) |
-| TC_A_20 | No move to TLS without a CSMS root certificate installed | C · not covered: No scenario yet: T155 |  |
+| TC_A_20 | No move to TLS without a CSMS root certificate installed | C · covered: [regression/ocpp201-security.yaml#25](../scenarios/regression/ocpp201-security.yaml) |  |
 | TC_A_22 | A move down to a lower security profile is refused | M · covered: [regression/ocpp201-security.yaml#5](../scenarios/regression/ocpp201-security.yaml) |  |
 | TC_B_01 | Cold boot: BootNotification Accepted, then status and heartbeats | M · covered: [regression/ocpp201-provisioning.yaml#1](../scenarios/regression/ocpp201-provisioning.yaml) | M · covered: [citrineos/provisioning.yaml#1](../scenarios/citrineos/provisioning.yaml) |
 | TC_B_02 | Cold boot answered Pending: the station waits and boots again | M · covered: [regression/ocpp201-provisioning.yaml#2](../scenarios/regression/ocpp201-provisioning.yaml) | C · not covered: No scenario yet: T155 |
 | TC_B_03 | Cold boot answered Rejected: the station retries after the interval | M · covered: [regression/ocpp201-provisioning.yaml#9](../scenarios/regression/ocpp201-provisioning.yaml) |  |
-| TC_B_30 | While Pending or Rejected, other messages get SecurityError | M · not covered: No scenario yet: T155 | C · not covered: No scenario yet: T155 |
+| TC_B_30 | While Pending or Rejected, other messages get SecurityError | M · covered: [regression/ocpp201-provisioning.yaml#17](../scenarios/regression/ocpp201-provisioning.yaml) | C · not covered: No scenario yet: T155 |
 | TC_B_31 | While Pending or Rejected, the CSMS can still trigger a boot |  | C · not covered: No scenario yet: T155 |
 | TC_B_51 | Statuses changed while offline longer than the threshold are reported | M · covered: [regression/ocpp201-provisioning.yaml#10](../scenarios/regression/ocpp201-provisioning.yaml) |  |
 | TC_B_52 | Statuses changed while offline shorter than the threshold are reported | M · covered: [regression/ocpp201-provisioning.yaml#10](../scenarios/regression/ocpp201-provisioning.yaml) |  |
@@ -172,16 +172,16 @@ From OCPP 2.0.1 Edition 3, Part 5 (2024-05-06) and Part 6.
 | TC_B_25 | Reset of one EVSE with no transaction | C · covered: [regression/ocpp201-remote-control.yaml#6](../scenarios/regression/ocpp201-remote-control.yaml) | C · covered: [citrineos/remote-control.yaml#9](../scenarios/citrineos/remote-control.yaml) |
 | TC_B_26 | Reset OnIdle of one EVSE waits for its transaction | C · covered: [regression/ocpp201-provisioning.yaml#14](../scenarios/regression/ocpp201-provisioning.yaml) | C · covered: [citrineos/remote-control.yaml#9](../scenarios/citrineos/remote-control.yaml) |
 | TC_B_27 | Reset Immediate of one EVSE ends its transaction | C · covered: [regression/ocpp201-remote-control.yaml#6](../scenarios/regression/ocpp201-remote-control.yaml) | C · covered: [citrineos/remote-control.yaml#9](../scenarios/citrineos/remote-control.yaml) |
-| TC_B_28 | Reset of an EVSE the station cannot reset alone | C · not covered: No scenario yet: T155 |  |
-| TC_B_29 | EVSE reset not supported while a transaction runs | C · not covered: No scenario yet: T155 |  |
+| TC_B_28 | Reset of an EVSE the station cannot reset alone | C · covered: [regression/ocpp201-provisioning.yaml#15](../scenarios/regression/ocpp201-provisioning.yaml) |  |
+| TC_B_29 | EVSE reset not supported while a transaction runs | C · covered: [regression/ocpp201-provisioning.yaml#15](../scenarios/regression/ocpp201-provisioning.yaml) |  |
 | TC_B_42 | SetNetworkProfile accepted by the station |  | M · covered: [citrineos/security.yaml#3](../scenarios/citrineos/security.yaml) |
-| TC_B_43 | SetNetworkProfile the station refuses | M · not covered: No scenario yet: T155 |  |
+| TC_B_43 | SetNetworkProfile the station refuses | M · covered: [regression/ocpp201-security.yaml#25](../scenarios/regression/ocpp201-security.yaml) |  |
 | TC_B_44 | The CSMS handles a failed SetNetworkProfile |  | M · covered: [citrineos/failures.yaml#1](../scenarios/citrineos/failures.yaml) |
-| TC_B_45 | Switching to a new connection profile with the same CSMS root | M · not covered: No scenario yet: T155 |  |
+| TC_B_45 | Switching to a new connection profile with the same CSMS root | M · covered: [regression/ocpp201-security.yaml#27](../scenarios/regression/ocpp201-security.yaml) |  |
 | TC_B_46 | Falling back to the previous profile when the new one fails | M · covered: [regression/ocpp201-security.yaml#6](../scenarios/regression/ocpp201-security.yaml) |  |
-| TC_B_47 | Falling back after NetworkProfileConnectionAttempts failed tries | C · not covered: No scenario yet: T155 |  |
+| TC_B_47 | Falling back after NetworkProfileConnectionAttempts failed tries | C · covered: [regression/ocpp201-security.yaml#29](../scenarios/regression/ocpp201-security.yaml) |  |
 | TC_B_49 | Fallback when a profile for a new CSMS with a new root fails | C · not covered: No scenario yet: T155 |  |
-| TC_B_50 | Switching to a new CSMS with a new root certificate | M · not covered: No scenario yet: T155 |  |
+| TC_B_50 | Switching to a new CSMS with a new root certificate | M · covered: [regression/ocpp201-security.yaml#28](../scenarios/regression/ocpp201-security.yaml) |  |
 | TC_B_57 | Reconnecting with backoff after the connection is lost | M · not covered: No scenario yet: T155 |  |
 | TC_C_02 | A local start with an unknown or invalid idToken does not start | C · not covered: No scenario yet: T155 | M · covered: [citrineos/authorization.yaml#3](../scenarios/citrineos/authorization.yaml) |
 | TC_C_06 | A local start with a blocked idToken does not start | C · not covered: No scenario yet: T155 | M · covered: [citrineos/authorization.yaml#4](../scenarios/citrineos/authorization.yaml) |
@@ -378,7 +378,7 @@ From OCPP 2.0.1 Edition 3, Part 5 (2024-05-06) and Part 6.
 | TC_A_14 | The station refuses a signed certificate that is not valid | M · not covered: No scenario yet: T155 | M · not covered: CitrineOS v2.1.0 signs station certificates only through ACME (Let's Encrypt), out of CI's reach: T155 |
 | TC_A_15 | The station handles a rejected SignCertificateRequest | M · not covered: No scenario yet: T155 |  |
 | TC_A_23 | The station retries when no CertificateSigned arrives in time | C · not covered: No scenario yet: T155 |  |
-| TC_A_21 | No move to security profile 3 without a station certificate installed | C · not covered: No scenario yet: T155 |  |
+| TC_A_21 | No move to security profile 3 without a station certificate installed | C · covered: [regression/ocpp201-security.yaml#26](../scenarios/regression/ocpp201-security.yaml) |  |
 | TC_M_23 | DeleteCertificate of the station certificate is refused | M · covered: [regression/ocpp201-security.yaml#23](../scenarios/regression/ocpp201-security.yaml) |  |
 
 ### 2.0.1: Local Authorization List Management
@@ -459,7 +459,7 @@ From OCPP 2.0.1 Edition 3, Part 5 (2024-05-06) and Part 6.
 
 | Test case | Summary | Charging station (`_CS`) | CSMS (`_CSMS`) |
 | --- | --- | --- | --- |
-| TC_B_24 | A reservation survives a reset | M · not covered: No scenario yet: T155 |  |
+| TC_B_24 | A reservation survives a reset | M · covered: [regression/ocpp201-provisioning.yaml#16](../scenarios/regression/ocpp201-provisioning.yaml) |  |
 | TC_H_01 | ReserveNow on an EVSE, then the same idToken uses it | M · covered: [regression/ocpp201-reservation.yaml#1](../scenarios/regression/ocpp201-reservation.yaml) | M · covered: [citrineos/reservation.yaml#1](../scenarios/citrineos/reservation.yaml) |
 | TC_H_02 | ReserveNow on an EVSE: another idToken cannot use it | M · covered: [regression/ocpp201-reservation.yaml#1](../scenarios/regression/ocpp201-reservation.yaml) |  |
 | TC_H_03 | ReserveNow on an EVSE that is already reserved: Occupied | M · covered: [regression/ocpp201-reservation.yaml#2](../scenarios/regression/ocpp201-reservation.yaml) |  |
@@ -475,8 +475,8 @@ From OCPP 2.0.1 Edition 3, Part 5 (2024-05-06) and Part 6.
 | TC_H_10 | ReserveNow without an EVSE when all are in use | C · covered: [regression/ocpp201-reservation.yaml#7](../scenarios/regression/ocpp201-reservation.yaml) |  |
 | TC_H_12 | ReserveNow without an EVSE when all are unavailable | C · covered: [regression/ocpp201-reservation.yaml#7](../scenarios/regression/ocpp201-reservation.yaml) |  |
 | TC_H_13 | ReserveNow without an EVSE rejected | C · covered: [regression/ocpp201-reservation.yaml#6](../scenarios/regression/ocpp201-reservation.yaml) |  |
-| TC_H_14 | Unspecified reservations fill the EVSEs that are free | C · not covered: No scenario yet: T155 | C · covered: [citrineos/reservation.yaml#4](../scenarios/citrineos/reservation.yaml) |
-| TC_H_24 | An unspecified reservation used by an idToken of the same group | C · not covered: No scenario yet: T155 |  |
+| TC_H_14 | Unspecified reservations fill the EVSEs that are free | C · covered: [regression/ocpp201-reservation.yaml#6](../scenarios/regression/ocpp201-reservation.yaml) | C · covered: [citrineos/reservation.yaml#4](../scenarios/citrineos/reservation.yaml) |
+| TC_H_24 | An unspecified reservation used by an idToken of the same group | C · covered: [regression/ocpp201-reservation.yaml#10](../scenarios/regression/ocpp201-reservation.yaml) |  |
 | TC_H_15 | ReserveNow for a connector type accepted | C · covered: [regression/ocpp201-reservation.yaml#8](../scenarios/regression/ocpp201-reservation.yaml) | C · covered: [citrineos/reservation.yaml#4](../scenarios/citrineos/reservation.yaml) |
 | TC_H_16 | Reservations for a connector type fill the connectors of that type | C · covered: [regression/ocpp201-reservation.yaml#8](../scenarios/regression/ocpp201-reservation.yaml) |  |
 | TC_H_17 | CancelReservation accepted | M · covered: [regression/ocpp201-reservation.yaml#4](../scenarios/regression/ocpp201-reservation.yaml) | M · covered: [citrineos/reservation.yaml#2](../scenarios/citrineos/reservation.yaml) |

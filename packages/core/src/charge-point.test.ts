@@ -1782,10 +1782,10 @@ describe('certificate management', () => {
     await h.boot();
     expect(await install(h, cert('OTHER'))).toEqual({ status: 'Rejected' });
     expect(await install(h, cert('NEW', 'ROOT'))).toEqual({ status: 'Accepted' });
-    // The new root verifies first; the old one stays a fallback, not in the store (M05.FR.11).
+    // The new root verifies first; the old one stays installed as the fallback (M05.FR.11).
     expect(h.cp.connectionSecurity().centralSystemRoots).toEqual([cert('NEW', 'ROOT')]);
     expect(await ids(h, 'CentralSystemRootCertificate')).toMatchObject({
-      certificateHashData: [hash('NEW', 'ROOT')],
+      certificateHashData: [hash('ROOT'), hash('NEW', 'ROOT')],
     });
     // The new root fails: the next attempt verifies with the old one (M05.FR.13).
     h.cp.disconnected();
@@ -1800,6 +1800,9 @@ describe('certificate management', () => {
     // A connection verified with the new root removes the fallback (M05.FR.12).
     h.cp.disconnected();
     await h.boot();
+    expect(await ids(h, 'CentralSystemRootCertificate')).toMatchObject({
+      certificateHashData: [hash('NEW', 'ROOT')],
+    });
     h.cp.disconnected();
     h.cp.connectionFailed();
     expect(h.cp.connectionSecurity().centralSystemRoots).toEqual([cert('NEW', 'ROOT')]);

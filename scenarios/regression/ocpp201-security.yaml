@@ -2,7 +2,7 @@
 # firmware (L01) and logs (N01) against the built-in CSMS, which serves wss://
 # with the committed test PKI (packages/engine/test-pki, test only) and checks
 # Basic Auth passwords when csmsOptions asks it to.
-name: TC_A_01_CS Basic Auth with Security Profile 1, and a new BasicAuthPassword
+name: TC_A_01_CS and TC_A_09_CS Basic Auth with Security Profile 1, and a new BasicAuthPassword used on the next connection
 csmsOptions: { passwords: { REG201-SEC-1: station-key-0001 } }
 station:
   id: REG201-SEC-1
@@ -882,16 +882,24 @@ steps:
       action: InstallCertificate
       payload: { certificateType: CSMSRootCertificate, certificate: '{{renewed}}' }
       answer: { status: Accepted }
-  # The renewed root replaces the old one (M05.FR.10); the old one is only a fallback.
+  # The renewed root replaces the old one, which stays installed as the fallback (M05.FR.12).
+  - csmsCall:
+      action: GetInstalledCertificateIds
+      payload: { certificateType: [CSMSRootCertificate] }
+      answer:
+        status: Accepted
+        certificateHashDataChain:
+          [{ certificateType: CSMSRootCertificate }, { certificateType: CSMSRootCertificate }]
+  - offline: { mode: clean }
+  - online: {}
+  - expectStation: { registration: Accepted, transport: open, within: 15s }
+  # Connected with the renewed root: the old one is gone (M05.FR.13).
   - csmsCall:
       action: GetInstalledCertificateIds
       payload: { certificateType: [CSMSRootCertificate] }
       answer:
         status: Accepted
         certificateHashDataChain: [{ certificateType: CSMSRootCertificate }]
-  - offline: { mode: clean }
-  - online: {}
-  - expectStation: { registration: Accepted, transport: open, within: 15s }
 ---
 name: TC_M_31_CS AdditionalRootCertificateCheck falls back to the old root when the new one does not verify the CSMS
 csmsOptions: { tls: true, passwords: { REG201-ROOT-FALLBACK: station-key-0031 } }
@@ -934,7 +942,15 @@ steps:
   # The first attempt fails the server certificate; the next one, with the old root, connects (M05.FR.14).
   - expectStation: { connectionError: { $regex: 'certificate|issuer' }, within: 10s }
   - expectStation: { registration: Accepted, transport: open, within: 30s }
-  # The fallback stays: the next reconnect works again the same way.
+  # The old root stays installed (M05.FR.13 needs the new root to work first).
+  - csmsCall:
+      action: GetInstalledCertificateIds
+      payload: { certificateType: [CSMSRootCertificate] }
+      answer:
+        status: Accepted
+        certificateHashDataChain:
+          [{ certificateType: CSMSRootCertificate }, { certificateType: CSMSRootCertificate }]
+  # The next reconnect works again the same way.
   - offline: { mode: clean }
   - online: {}
   - expectStation: { registration: Accepted, transport: open, within: 30s }
@@ -961,3 +977,288 @@ steps:
           serialNumber: DA65E9E24AB3AA95
       answer: { status: Failed }
   - expectStation: { registration: Accepted, certificates: { chargePoint: true } }
+---
+name: TC_A_10_CS A BasicAuthPassword that is not 16 to 40 passwordString characters is refused
+csmsOptions: { passwords: { REG201-PW-SHORT: station-key-0010 } }
+station:
+  id: REG201-PW-SHORT
+  persona: regression-2.0.1
+  password: station-key-0010
+  security: { profile: 1 }
+steps:
+  - expect: { sent: BootNotification }
+  - csmsCall:
+      action: SetVariables
+      payload:
+        setVariableData:
+          - component: { name: SecurityCtrlr }
+            variable: { name: BasicAuthPassword }
+            attributeValue: too-short-key
+      answer: { setVariableResult: [{ attributeStatus: Rejected }] }
+  # The old password still connects.
+  - offline: { mode: clean }
+  - online: {}
+  - expectStation: { registration: Accepted, transport: open, within: 15s }
+---
+name: TC_A_20_CS and TC_B_43_CS No move to TLS without a CSMS root certificate, and a network profile the station refuses
+csmsOptions: { passwords: { REG201-NO-ROOT: station-key-0020 } }
+station:
+  id: REG201-NO-ROOT
+  persona: regression-2.0.1
+  password: station-key-0020
+  security: { profile: 1 }
+steps:
+  - expect: { sent: BootNotification }
+  - csmsCall:
+      action: SetNetworkProfile
+      payload:
+        configurationSlot: 999
+        connectionData:
+          {
+            ocppVersion: OCPP20,
+            ocppTransport: JSON,
+            ocppCsmsUrl: 'wss://localhost:8443/ocpp',
+            messageTimeout: 30,
+            securityProfile: 2,
+            ocppInterface: Wired0,
+          }
+      answer: { status: Rejected }
+  - csmsCall:
+      action: SetNetworkProfile
+      payload:
+        configurationSlot: 1
+        connectionData:
+          {
+            ocppVersion: OCPP20,
+            ocppTransport: JSON,
+            ocppCsmsUrl: 'wss://localhost:8443/ocpp',
+            messageTimeout: 30,
+            securityProfile: 2,
+            ocppInterface: Wired0,
+          }
+      answer: { status: Accepted }
+  # No CSMSRootCertificate: the profile cannot be used (A05.FR.02).
+  - csmsCall:
+      action: SetVariables
+      payload:
+        setVariableData:
+          - component: { name: OCPPCommCtrlr }
+            variable: { name: NetworkConfigurationPriority }
+            attributeValue: '1,0'
+      answer: { setVariableResult: [{ attributeStatus: Rejected }] }
+---
+name: TC_A_21_CS No move to Security Profile 3 without a station certificate
+csmsOptions: { tls: true, passwords: { REG201-NO-CERT: station-key-0021 } }
+station:
+  id: REG201-NO-CERT
+  persona: regression-2.0.1
+  password: station-key-0021
+  security: { profile: 2, ca: 'test-pki:ca.crt' }
+steps:
+  - expect: { sent: BootNotification }
+  - csmsCall:
+      action: SetNetworkProfile
+      payload:
+        configurationSlot: 1
+        connectionData:
+          {
+            ocppVersion: OCPP20,
+            ocppTransport: JSON,
+            ocppCsmsUrl: '{{csmsUrl}}',
+            messageTimeout: 30,
+            securityProfile: 3,
+            ocppInterface: Wired0,
+          }
+      answer: { status: Accepted }
+  # No ChargingStationCertificate: the profile cannot be used (A05.FR.03).
+  - csmsCall:
+      action: SetVariables
+      payload:
+        setVariableData:
+          - component: { name: OCPPCommCtrlr }
+            variable: { name: NetworkConfigurationPriority }
+            attributeValue: '1,0'
+      answer: { setVariableResult: [{ attributeStatus: Rejected }] }
+---
+name: TC_B_45_CS Migrating to a new network profile with the same CSMS root
+csmsOptions: { tls: true, passwords: { REG201-MIGRATE: station-key-0045 } }
+station:
+  id: REG201-MIGRATE
+  persona: regression-2.0.1
+  password: station-key-0045
+  security: { profile: 2, ca: 'test-pki:ca.crt' }
+steps:
+  - expect: { sent: BootNotification }
+  - csmsCall:
+      action: SetNetworkProfile
+      payload:
+        configurationSlot: 1
+        connectionData:
+          {
+            ocppVersion: OCPP20,
+            ocppTransport: JSON,
+            ocppCsmsUrl: '{{csmsUrl}}',
+            messageTimeout: 30,
+            securityProfile: 2,
+            ocppInterface: Wired0,
+          }
+      answer: { status: Accepted }
+  - csmsCall:
+      action: SetVariables
+      payload:
+        setVariableData:
+          - component: { name: OCPPCommCtrlr }
+            variable: { name: NetworkConfigurationPriority }
+            attributeValue: '1,0'
+      answer: { setVariableResult: [{ attributeStatus: RebootRequired }] }
+  - csmsCall: { action: Reset, payload: { type: OnIdle }, answer: { status: Accepted } }
+  - expect: { sent: BootNotification, payload: { reason: RemoteReset }, within: 30s }
+  - expectStation:
+      registration: Accepted
+      config: { OCPPCommCtrlr/ActiveNetworkProfile: '1' }
+---
+name: TC_B_50_CS Migrating to a new CSMS with a new CSMS root signed by the old one
+csmsOptions: { tls: true, passwords: { REG201-MIGRATE-ROOT: station-key-0050 } }
+station:
+  id: REG201-MIGRATE-ROOT
+  persona: regression-2.0.1
+  password: station-key-0050
+  security: { profile: 2, ca: 'test-pki:ca.crt' }
+  deviceModel: { SecurityCtrlr: { AdditionalRootCertificateCheck: true } }
+vars:
+  renewed: |
+    -----BEGIN CERTIFICATE-----
+    MIIDSTCCAjGgAwIBAgIIanOzaq5eA18wDQYJKoZIhvcNAQELBQAwMjETMBEGA1UE
+    CgwKb2NwcC1taW1pYzEbMBkGA1UEAwwSb2NwcC1taW1pYyBUZXN0IENBMB4XDTI2
+    MTEyOTEwMzYzM1oXDTQ2MTEyNDEwMzYzM1owMjETMBEGA1UECgwKb2NwcC1taW1p
+    YzEbMBkGA1UEAwwSb2NwcC1taW1pYyBUZXN0IENBMIIBIjANBgkqhkiG9w0BAQEF
+    AAOCAQ8AMIIBCgKCAQEAw1k+E2LfcV53kFqJAxEUsjZ24aVGVIEL7lgmsPyTg/Sj
+    gIEiXoNkhLVuuCyC0UtU6hITIYXS92Dp6EgEk6PMTqV6B0ZldaMuRmQ2Yw9HeC29
+    ojcOM4t8mbNMxonbRKvYsEpOBpYcNWsLGP/yLuZv7KpBlBSlZy5FAOPUWhIll2ZT
+    SShH54cUgj2Mva69UuDiHreELa55P3Cv5wQvvkhZG3rJGv0F7XGzgc4lY7pt8ZNb
+    mtSc6KO3HsUdvSm520ED3MKXWeBWTHMbnXNRwJbIDon2cghk2hL6bf6POOTmK1Sq
+    TrpQVvlwPWSpBFfl4GzBtvc5vsIAW/sXAVvvkOmIowIDAQABo2MwYTAdBgNVHQ4E
+    FgQUSmIdVuGLCkFevQ4k1FVaxWfLcNMwHwYDVR0jBBgwFoAUSmIdVuGLCkFevQ4k
+    1FVaxWfLcNMwDwYDVR0TAQH/BAUwAwEB/zAOBgNVHQ8BAf8EBAMCAQYwDQYJKoZI
+    hvcNAQELBQADggEBAJBDhiK0N2guSCH2yC7x47h3a02gmwyRh67FzqD/fH68UZsT
+    Kfa20P6Hi7uS8+TiIU8p05sq+P6e9HmA78fR4b2cJyFQ+a4fmhAHLP/iytGVVUZZ
+    yBhdUI0w3lw+H9oHwbMi53Py8/jpRCZvMMkxQ70NvaCVEC8aPCFu3c2hFhaarGj/
+    vtvd9bbsC7mD9j6594FrBXZRlvMO0l4SkA1r3cG/ZxYz9nBhMDGTk+zOe6M3/Ejl
+    hsKqxePHRoMhwX57bFUFkm6OXZGRWLP6k5gASocOx97o9biiD5/VM2bB4ZNGY6By
+    rE5CeiC/ppw+LFTUE0aFI6aLZ/4ehYYFWTFdmVw=
+    -----END CERTIFICATE-----
+steps:
+  - expect: { sent: BootNotification }
+  - csmsCall:
+      action: InstallCertificate
+      payload: { certificateType: CSMSRootCertificate, certificate: '{{renewed}}' }
+      answer: { status: Accepted }
+  - csmsCall:
+      action: SetNetworkProfile
+      payload:
+        configurationSlot: 1
+        connectionData:
+          {
+            ocppVersion: OCPP20,
+            ocppTransport: JSON,
+            ocppCsmsUrl: '{{csmsUrl}}',
+            messageTimeout: 30,
+            securityProfile: 2,
+            ocppInterface: Wired0,
+          }
+      answer: { status: Accepted }
+  - csmsCall:
+      action: SetVariables
+      payload:
+        setVariableData:
+          - component: { name: OCPPCommCtrlr }
+            variable: { name: NetworkConfigurationPriority }
+            attributeValue: '1,0'
+      answer: { setVariableResult: [{ attributeStatus: RebootRequired }] }
+  - csmsCall: { action: Reset, payload: { type: OnIdle }, answer: { status: Accepted } }
+  - expect: { sent: BootNotification, payload: { reason: RemoteReset }, within: 30s }
+  # The new root verified the CSMS on the new profile: the old root goes (M05.FR.13).
+  - expectStation:
+      registration: Accepted
+      config: { OCPPCommCtrlr/ActiveNetworkProfile: '1' }
+  - csmsCall:
+      action: GetInstalledCertificateIds
+      payload: { certificateType: [CSMSRootCertificate] }
+      answer:
+        { status: Accepted, certificateHashDataChain: [{ certificateType: CSMSRootCertificate }] }
+---
+name: TC_B_47_CS The new profile fails with the new root; back on the old profile with the old root
+csmsOptions: { tls: true, passwords: { REG201-MIGRATE-BACK: station-key-0047 } }
+station:
+  id: REG201-MIGRATE-BACK
+  persona: regression-2.0.1
+  password: station-key-0047
+  security: { profile: 2, ca: 'test-pki:ca.crt' }
+  deviceModel:
+    SecurityCtrlr: { AdditionalRootCertificateCheck: true }
+    OCPPCommCtrlr: { NetworkProfileConnectionAttempts: 1 }
+vars:
+  sub: |
+    -----BEGIN CERTIFICATE-----
+    MIIDTjCCAjagAwIBAgIJAIJIiXvsT8jiMA0GCSqGSIb3DQEBCwUAMDIxEzARBgNV
+    BAoMCm9jcHAtbWltaWMxGzAZBgNVBAMMEm9jcHAtbWltaWMgVGVzdCBDQTAeFw0y
+    NjExMjkxMDM2MzNaFw00NjExMjQxMDM2MzNaMDYxEzARBgNVBAoMCm9jcHAtbWlt
+    aWMxHzAdBgNVBAMMFm9jcHAtbWltaWMgVGVzdCBTdWIgQ0EwggEiMA0GCSqGSIb3
+    DQEBAQUAA4IBDwAwggEKAoIBAQC7GE/rTZdN7TpQpgJI1pnAdf+VXOCxP8Rzy6js
+    wB/+D11nnCsHPCVYY2HiDcM/BXspM07M0DZCwBzcfeGo4b5JSIdryNNaOMUhL/Yt
+    fmcbVlpOS8J4UQAO64VzGpop/MfppPVpNEWe7A2Oo6Y3UoREfNFyYbiTt7xMH4MF
+    eylCEAmndwmqu0Y0BBlNLJ50YzKoqCb0Ugh1kHMoAmBusdOmffgN+69UzaXh0Qyr
+    K2QQo6A1PoZuD3cflzNwwPBNNT67WZZUFP0VqKC5AtHSAOzU9RozTQyL4crKwgTx
+    3E7dfweDBgndPzoFsWoxtZYe1k8v7nKqhBdtOWUa+lSXFiWRAgMBAAGjYzBhMA8G
+    A1UdEwEB/wQFMAMBAf8wDgYDVR0PAQH/BAQDAgEGMB0GA1UdDgQWBBTJP/nUwWd3
+    mrtiJD92cthA7ZCgRjAfBgNVHSMEGDAWgBRKYh1W4YsKQV69DiTUVVrFZ8tw0zAN
+    BgkqhkiG9w0BAQsFAAOCAQEAgr7rdfEnjJFgtbN7/qrNGa7m+n/Dn+2WiUJDLmo0
+    pvWyKc63p+wnvfrB0fjtkxUnD0OMD8hwazD2UQOFEd2nmMILzqAZAxtdWCjBdLRO
+    sYwjanekiUsJEWa2APQMnnBkt8gcoserbnSv6BP5fyNVGeS+XGXBeUV+K393DvcY
+    KFUlyc7rE8QeBWTTQ3Jxn7QeLATjdmrC7kgfZGYfZdJMKPkErd6sXiQ1Uj7jK7LX
+    tShuoldZrLZ4ZdZxT8hejyMIVzwAWfHKbxpN+TqX+3si5ffV23s2vas2Il0Qhq1P
+    abYuHPk/g4Pz3yJTFpIDo2pcU/xoRdD4vJWxML08a4nUVw==
+    -----END CERTIFICATE-----
+steps:
+  - expect: { sent: BootNotification }
+  - csmsCall:
+      action: InstallCertificate
+      payload: { certificateType: CSMSRootCertificate, certificate: '{{sub}}' }
+      answer: { status: Accepted }
+  - csmsCall:
+      action: SetNetworkProfile
+      payload:
+        configurationSlot: 1
+        connectionData:
+          {
+            ocppVersion: OCPP20,
+            ocppTransport: JSON,
+            ocppCsmsUrl: '{{csmsUrl}}',
+            messageTimeout: 30,
+            securityProfile: 2,
+            ocppInterface: Wired0,
+          }
+      answer: { status: Accepted }
+  - csmsCall:
+      action: SetVariables
+      payload:
+        setVariableData:
+          - component: { name: OCPPCommCtrlr }
+            variable: { name: NetworkConfigurationPriority }
+            attributeValue: '1,0'
+      answer: { setVariableResult: [{ attributeStatus: RebootRequired }] }
+  - csmsCall: { action: Reset, payload: { type: OnIdle }, answer: { status: Accepted } }
+  - expect: { sent: BootNotification, payload: { reason: RemoteReset }, within: 30s }
+  # Slot 1 failed the server certificate with the new root (M05.FR.15); slot 0 used the old one (M05.FR.16).
+  - expectStation:
+      registration: Accepted
+      config: { OCPPCommCtrlr/ActiveNetworkProfile: '0' }
+  - csmsCall:
+      action: GetInstalledCertificateIds
+      payload: { certificateType: [CSMSRootCertificate] }
+      answer:
+        {
+          status: Accepted,
+          certificateHashDataChain:
+            [{ certificateType: CSMSRootCertificate }, { certificateType: CSMSRootCertificate }],
+        }

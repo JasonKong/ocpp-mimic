@@ -260,6 +260,35 @@ describe('a 2.0.1 station: boot and registration', () => {
     expect(calls('BootNotification')).toHaveLength(3);
     expect(statuses()).toEqual(['1/1:Occupied', '2/1:Available']);
   });
+
+  it('answers SecurityError to CSMS calls while its boot is Rejected, not while Pending (B03.FR.08)', async () => {
+    let status = 'Pending';
+    const { cp, csmsCall, advance, boot } = setup({
+      csms: {
+        BootNotification: () => ({ status, currentTime: new Date(T0).toISOString(), interval: 30 }),
+      },
+    });
+    await boot();
+    // Pending: the CSMS may configure the station (B02.FR.01).
+    expect(
+      await csmsCall('GetVariables', {
+        getVariableData: [
+          { component: { name: 'OCPPCommCtrlr' }, variable: { name: 'HeartbeatInterval' } },
+        ],
+      }),
+    ).toMatchObject({ getVariableResult: [{ attributeStatus: 'Accepted' }] });
+    status = 'Rejected';
+    await advance(30_000);
+    expect(cp.snapshot().registration).toBe('Rejected');
+    expect(
+      await csmsCall('GetBaseReport', { requestId: 1, reportBase: 'FullInventory' }),
+    ).toMatchObject({ type: 4, errorCode: 'SecurityError' });
+    status = 'Accepted';
+    await advance(30_000);
+    expect(await csmsCall('GetBaseReport', { requestId: 2, reportBase: 'FullInventory' })).toEqual({
+      status: 'Accepted',
+    });
+  });
 });
 
 describe('a 2.0.1 station: status and availability', () => {
@@ -2374,6 +2403,14 @@ describe('a 2.0.1 station: security', () => {
     expect(await install(cert('other'))).toEqual({ status: 'Rejected' });
     expect(await install(cert('new', 'old'))).toEqual({ status: 'Accepted' });
     expect(h.cp.connectionSecurity().centralSystemRoots).toEqual([cert('new', 'old')]);
+    const listed = async () =>
+      (
+        (await h.csmsCall('GetInstalledCertificateIds', {
+          certificateType: ['CSMSRootCertificate'],
+        })) as { certificateHashDataChain: { certificateHashData: unknown }[] }
+      ).certificateHashDataChain.map((c) => c.certificateHashData);
+    // The old root stays installed as the fallback (M05.FR.12).
+    expect(await listed()).toEqual([hashOf('old'), hashOf('new', 'old')]);
     // The new root fails: the old one verifies the next attempt (M05.FR.14).
     h.cp.disconnected();
     h.cp.connectionFailed();
@@ -2390,6 +2427,7 @@ describe('a 2.0.1 station: security', () => {
     // Connected with the new root: the fallback goes (M05.FR.13).
     h.cp.disconnected();
     await h.boot();
+    expect(await listed()).toEqual([hashOf('new', 'old')]);
     h.cp.disconnected();
     h.cp.connectionFailed();
     expect(h.cp.connectionSecurity().centralSystemRoots).toEqual([cert('new', 'old')]);
@@ -2571,7 +2609,7 @@ describe('a 2.0.1 station: security', () => {
     expect(cp.connectionSecurity().authorizationKey).toBe('station-key-0000002');
   });
 
-  it('rejects a new BasicAuthPassword with the refuse-password switch (A01)', async () => {
+  it('rejects a new BasicAuthPassword with the refuse-password switch or outside passwordString[16..40] (A01)', async () => {
     const { cp, csmsCall, boot } = setup({
       deviceModel: { SecurityCtrlr: { BasicAuthPassword: 'station-key-0000001' } },
     });
@@ -2591,6 +2629,17 @@ describe('a 2.0.1 station: security', () => {
       setVariableResult: [{ attributeStatus: 'Rejected' }],
     });
     cp.setBehaviour({ refusePassword: false });
+    // Not a passwordString of 16 to 40 characters (A00.FR.205).
+    for (const bad of [
+      'short-key-15chr',
+      'x'.repeat(41),
+      'station key 000002',
+      'station-key-00000#2',
+    ]) {
+      expect(await set(bad)).toMatchObject({
+        setVariableResult: [{ attributeStatus: 'Rejected' }],
+      });
+    }
     expect(await set('station-key-0000002')).toMatchObject({
       setVariableResult: [{ attributeStatus: 'Accepted' }],
     });

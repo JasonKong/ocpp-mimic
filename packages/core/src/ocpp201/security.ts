@@ -62,6 +62,9 @@ export const SECURITY_EVENTS_201 = {
 } as const;
 
 /** The 1.6 whitepaper names 2.0.1 renamed; the transport reports connection problems in 1.6 terms. */
+/** passwordString, 16 to 40 characters: what a BasicAuthPassword may be (A00.FR.205). */
+const PASSWORD_STRING = /^[A-Za-z0-9*\-_=:+|@.]{16,40}$/;
+
 const RENAMED: Readonly<Record<string, string>> = {
   FailedToAuthenticateAtCentralSystem: 'FailedToAuthenticateAtCsms',
   CentralSystemFailedToAuthenticate: 'CsmsFailedToAuthenticate',
@@ -565,13 +568,20 @@ export function createSecurity201(options: Security201Options): Security201 {
         csmsRoots.length > 0 &&
         existing === undefined
       ) {
-        // One CSMS root, replaced by one it signed; the old one stays as a fallback (M05.FR.10 to .12).
-        if (!csmsRoots.some((root) => tools.verifyChain(request.certificate, [root], now()))) {
-          return { status: 'Rejected' };
-        }
-        fallbackRoot = csmsRoots[0];
+        // One CSMS root, replaced by one it signed (M05.FR.10, .11); the old one stays
+        // installed as the fallback until the new one verified the CSMS (M05.FR.12, .13).
+        const active = csmsRoots.filter((root) => root !== fallbackRoot);
+        const signer = [...active, ...(fallbackRoot === undefined ? [] : [fallbackRoot])].find(
+          (root) => tools.verifyChain(request.certificate, [root], now()),
+        );
+        if (signer === undefined) return { status: 'Rejected' };
+        fallbackRoot = signer;
         usingFallbackRoot = false;
-        installed = [...installed.filter((c) => c.certificateType !== type), entry];
+        installed = [
+          ...installed.filter((c) => c.certificateType !== type),
+          { certificateType: type, certificate: signer },
+          entry,
+        ];
       } else if (existing !== undefined) {
         // Already there: replaced (M05.FR.17).
         installed = installed.map((c) => (c === existing ? entry : c));
@@ -619,6 +629,10 @@ export function createSecurity201(options: Security201Options): Security201 {
         return { status: 'Failed' };
       }
       installed = installed.filter((c) => c !== found);
+      if (found.certificateType === 'CSMSRootCertificate' && found.certificate === fallbackRoot) {
+        fallbackRoot = undefined;
+        usingFallbackRoot = false;
+      }
       log(`${found.certificateType} deleted`);
       changed();
       return { status: 'Accepted' };
@@ -774,9 +788,13 @@ export function createSecurity201(options: Security201Options): Security201 {
       return {
         profile,
         ...(key !== '' && { authorizationKey: key }),
-        // The new root first; the replaced one after the new one failed (M05.FR.14).
+        // The new root first; the replaced one after the new one failed (M05.FR.14, .16).
         centralSystemRoots:
-          fallbackRoot !== undefined && usingFallbackRoot ? [fallbackRoot] : roots,
+          fallbackRoot === undefined
+            ? roots
+            : usingFallbackRoot
+              ? [fallbackRoot]
+              : roots.filter((root) => root !== fallbackRoot),
         ...(own !== undefined && { chargePointCertificate: { ...own } }),
         ...(csmsUrl !== undefined && { csmsUrl }),
       };
@@ -796,6 +814,10 @@ export function createSecurity201(options: Security201Options): Security201 {
           log('connected with the fallback CSMS root; it stays until the new root works');
         } else {
           // Verified with the new root: the old one goes (M05.FR.13).
+          const old = fallbackRoot;
+          installed = installed.filter(
+            (c) => !(c.certificateType === 'CSMSRootCertificate' && c.certificate === old),
+          );
           fallbackRoot = undefined;
           log('connected with the new CSMS root; the fallback root is removed');
         }
@@ -838,8 +860,10 @@ export function createSecurity201(options: Security201Options): Security201 {
     },
 
     connectionFailed() {
-      if (fallbackRoot !== undefined) {
-        // The new root and the fallback root in turn until one verifies the CSMS (M05.FR.14).
+      // Migrating to another network profile, the new root alone is tried there and the
+      // slots fall back as usual (M05.FR.15); otherwise the roots take turns (M05.FR.14).
+      const migrating = (attemptedSlot ?? currentSlot()) !== lastGood;
+      if (fallbackRoot !== undefined && !migrating) {
         usingFallbackRoot = !usingFallbackRoot;
         log(
           usingFallbackRoot
@@ -870,6 +894,8 @@ export function createSecurity201(options: Security201Options): Security201 {
       slotIndex += 1;
       const next = currentSlot();
       if (next === failed) return;
+      // Back on the previous profile, the old root verifies the CSMS (M05.FR.16).
+      if (fallbackRoot !== undefined && next === lastGood) usingFallbackRoot = true;
       log(
         slotIndex < order.length
           ? `could not connect with network profile ${failed}; trying ${next}`
@@ -882,6 +908,7 @@ export function createSecurity201(options: Security201Options): Security201 {
       order = parsePriority(get(...PRIORITY));
       slotIndex = 0;
       failures = 0;
+      usingFallbackRoot = false;
       securityEvent('ResetOrReboot');
     },
 
@@ -905,11 +932,14 @@ export function createSecurity201(options: Security201Options): Security201 {
     },
 
     checkVariable(key, value) {
-      if (
-        key === 'SecurityCtrlr/BasicAuthPassword' &&
-        options.behaviour?.().refusePassword === true
-      ) {
-        return 'refused: the refuse-password switch is on';
+      if (key === 'SecurityCtrlr/BasicAuthPassword') {
+        if (options.behaviour?.().refusePassword === true) {
+          return 'refused: the refuse-password switch is on';
+        }
+        // A passwordString of 16 to 40 characters (A00.FR.205, TC_A_10_CS).
+        if (!PASSWORD_STRING.test(value)) {
+          return 'a BasicAuthPassword is 16 to 40 of a-z, A-Z, 0-9 and * - _ = : + | @ .';
+        }
       }
       if (key !== PRIORITY.join('/')) return undefined;
       // Every slot must hold a usable profile (B10.FR.02, A05.FR.02, .03).

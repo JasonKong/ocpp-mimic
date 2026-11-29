@@ -41,12 +41,12 @@ cases:
   TC_A_09:
     profile: Core
     summary: A new BasicAuthPassword is taken and used on the next connection
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
     csms: { requirement: M }
   TC_A_10:
     profile: Core
     summary: A BasicAuthPassword the station cannot use is refused
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
     csms: { requirement: M }
   TC_A_04:
     profile: Core
@@ -75,7 +75,7 @@ cases:
   TC_A_20:
     profile: Core
     summary: No move to TLS without a CSMS root certificate installed
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_A_22:
     profile: Core
     summary: A move down to a lower security profile is refused
@@ -97,7 +97,7 @@ cases:
   TC_B_30:
     profile: Core
     summary: 'While Pending or Rejected, other messages get SecurityError'
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
     csms: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
   TC_B_31:
     profile: Core
@@ -222,11 +222,11 @@ cases:
   TC_B_28:
     profile: Core
     summary: Reset of an EVSE the station cannot reset alone
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_B_29:
     profile: Core
     summary: EVSE reset not supported while a transaction runs
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_B_42:
     profile: Core
     summary: SetNetworkProfile accepted by the station
@@ -234,7 +234,7 @@ cases:
   TC_B_43:
     profile: Core
     summary: SetNetworkProfile the station refuses
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_B_44:
     profile: Core
     summary: The CSMS handles a failed SetNetworkProfile
@@ -242,7 +242,7 @@ cases:
   TC_B_45:
     profile: Core
     summary: Switching to a new connection profile with the same CSMS root
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_B_46:
     profile: Core
     summary: Falling back to the previous profile when the new one fails
@@ -250,7 +250,7 @@ cases:
   TC_B_47:
     profile: Core
     summary: Falling back after NetworkProfileConnectionAttempts failed tries
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_B_49:
     profile: Core
     summary: Fallback when a profile for a new CSMS with a new root fails
@@ -258,7 +258,7 @@ cases:
   TC_B_50:
     profile: Core
     summary: Switching to a new CSMS with a new root certificate
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_B_57:
     profile: Core
     summary: Reconnecting with backoff after the connection is lost
@@ -1138,7 +1138,7 @@ cases:
   TC_A_21:
     profile: Advanced Security
     summary: No move to security profile 3 without a station certificate installed
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_M_23:
     profile: Advanced Security
     summary: DeleteCertificate of the station certificate is refused
@@ -1430,7 +1430,7 @@ cases:
   TC_B_24:
     profile: Reservation
     summary: A reservation survives a reset
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_H_01:
     profile: Reservation
     summary: 'ReserveNow on an EVSE, then the same idToken uses it'
@@ -1499,12 +1499,12 @@ cases:
   TC_H_14:
     profile: Reservation
     summary: Unspecified reservations fill the EVSEs that are free
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
     csms: { requirement: C }
   TC_H_24:
     profile: Reservation
     summary: An unspecified reservation used by an idToken of the same group
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_H_15:
     profile: Reservation
     summary: ReserveNow for a connector type accepted

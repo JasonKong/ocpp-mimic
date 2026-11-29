@@ -3717,6 +3717,11 @@ export function createChargePoint201(options: ChargePoint201Options): ChargePoin
           // Without Enabled[Tariff], tariffs are NotSupported (I07.FR.01, I11.FR.01).
           (!TARIFF_ACTIONS.has(action) || tariffOn()) &&
           (action !== 'NotifyWebPaymentStarted' || features.includes('WebPayments')),
+        // While the CSMS has Rejected the boot, its calls get SecurityError (B03.FR.08).
+        refuseCalls: () =>
+          registration === 'Rejected'
+            ? { errorCode: 'SecurityError', description: 'the CSMS rejected the BootNotification' }
+            : undefined,
         onEvent: (event) => emit({ type: 'rpc', event }),
       });
       void boot();

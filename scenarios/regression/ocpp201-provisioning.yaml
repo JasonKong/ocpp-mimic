@@ -275,3 +275,47 @@ steps:
   - csmsCall: { action: Reset, payload: { type: OnIdle, evseId: 1 }, answer: { status: Scheduled } }
   - unplug: {}
   - expect: { sent: TransactionEvent, payload: { eventType: Ended } }
+---
+name: TC_B_28_CS and TC_B_29_CS Reset of an EVSE that cannot be reset on its own, idle and with a transaction
+station:
+  id: REG201-EVSE-NORESET
+  persona: regression-2.0.1
+  deviceModel: { 'EVSE@1': { AllowReset: false } }
+steps:
+  - csmsCall: { action: Reset, payload: { type: OnIdle, evseId: 1 }, answer: { status: Rejected } }
+  - presentCard: { idToken: TAG-1, result: authorized }
+  - plugIn: {}
+  - expect: { sent: TransactionEvent, payload: { eventType: Started } }
+  - csmsCall: { action: Reset, payload: { type: OnIdle, evseId: 1 }, answer: { status: Rejected } }
+  - expectNo: { sent: TransactionEvent, payload: { eventType: Ended }, within: 1s }
+---
+name: TC_B_24_CS A reservation survives a reset
+station: { id: REG201-RES-RESET, persona: regression-2.0.1 }
+steps:
+  - csmsCall:
+      action: ReserveNow
+      payload:
+        {
+          id: 24,
+          expiryDateTime: '{{now+30m}}',
+          idToken: { idToken: TAG-R, type: ISO14443 },
+          evseId: 1,
+        }
+      answer: { status: Accepted }
+  - expect: { sent: StatusNotification, payload: { evseId: 1, connectorStatus: Reserved } }
+  - csmsCall: { action: Reset, payload: { type: Immediate }, answer: { status: Accepted } }
+  - expect: { sent: BootNotification, payload: { reason: RemoteReset }, within: 15s }
+  - expect: { sent: StatusNotification, payload: { evseId: 1, connectorStatus: Reserved } }
+  - expectStation: { reservations: [{ reservationId: 24 }] }
+---
+name: TC_B_30_CS While its boot is Rejected the station answers SecurityError
+station: { id: REG201-BOOT-REJECTED, persona: regression-2.0.1, waitForBoot: false }
+steps:
+  - csmsReply:
+      action: BootNotification
+      payload: { status: Rejected, interval: 300, currentTime: '{{now}}' }
+  - expectStation: { registration: Rejected, within: 10s }
+  - csmsCall:
+      action: GetBaseReport
+      payload: { requestId: 30, reportBase: FullInventory }
+      error: SecurityError

@@ -99,6 +99,12 @@ export interface RpcOptions<T extends RpcTypes = Ocpp16RpcTypes> {
    * with CALLERROR NotSupported. Default: every action with a handler.
    */
   supports?: (action: T['in']) => boolean;
+  /**
+   * A reason to refuse every CALL from the other side for now, answered with this
+   * CALLERROR before the action is looked at: a 2.x station whose boot was
+   * Rejected answers SecurityError (B03.FR.08).
+   */
+  refuseCalls?: () => { errorCode: RpcErrorName; description: string } | undefined;
   /** How long to wait for an answer to a CALL. Default 30 s. */
   callTimeoutMs?: number;
   onEvent?: (event: RpcEvent) => void;
@@ -268,6 +274,11 @@ export function createRpc<T extends RpcTypes = Ocpp16RpcTypes>(options: RpcOptio
   }
 
   async function handleCall(id: string, action: string, payload: JsonObject): Promise<void> {
+    const refused = options.refuseCalls?.();
+    if (refused !== undefined) {
+      sendError(id, refused.errorCode, refused.description);
+      return;
+    }
     if (!messages.isAction(action)) {
       sendError(id, 'NotImplemented', `unknown action ${action}`);
       return;

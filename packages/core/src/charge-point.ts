@@ -1074,13 +1074,20 @@ export function createChargePoint(options: ChargePointOptions): ChargePoint16 {
       sameType.length > 0
     ) {
       // Only one root, and the new one must be signed by the old one (M05.FR.09, .10).
-      if (!sameType.some((c) => tools.verifyChain(request.certificate, [c.certificate], now())))
-        return 'Rejected';
-      // The old one stays as a fallback until a connection worked (M05.FR.11 to .13).
-      fallbackCentralSystemRoot = sameType[0]?.certificate;
+      const roots = sameType.map((c) => c.certificate);
+      const active = roots.filter((root) => root !== fallbackCentralSystemRoot);
+      const signer = [
+        ...active,
+        ...(fallbackCentralSystemRoot === undefined ? [] : [fallbackCentralSystemRoot]),
+      ].find((root) => tools.verifyChain(request.certificate, [root], now()));
+      if (signer === undefined) return 'Rejected';
+      // The old one stays installed as the fallback until the new one verified the
+      // central system (M05.FR.11 to .13).
+      fallbackCentralSystemRoot = signer;
       usingFallbackRoot = false;
       installed = [
         ...installed.filter((c) => c.certificateType !== request.certificateType),
+        { certificateType: request.certificateType, certificate: signer },
         entry,
       ];
     } else {
@@ -2213,6 +2220,10 @@ export function createChargePoint(options: ChargePointOptions): ChargePoint16 {
           );
         } else {
           // Verified with the new root: the replaced one goes (M05.FR.12).
+          const old = fallbackCentralSystemRoot;
+          installed = installed.filter(
+            (c) => !(c.certificateType === 'CentralSystemRootCertificate' && c.certificate === old),
+          );
           fallbackCentralSystemRoot = undefined;
           log('connected with the new CentralSystemRootCertificate; the fallback root is removed');
         }
@@ -2508,9 +2519,13 @@ export function createChargePoint(options: ChargePointOptions): ChargePoint16 {
         ...(authorizationKey !== '' && { authorizationKey }),
         // The new root first; the replaced one after the new one failed (M05.FR.13).
         centralSystemRoots:
-          fallbackCentralSystemRoot !== undefined && usingFallbackRoot
-            ? [fallbackCentralSystemRoot]
-            : rootsOf('CentralSystemRootCertificate'),
+          fallbackCentralSystemRoot === undefined
+            ? rootsOf('CentralSystemRootCertificate')
+            : usingFallbackRoot
+              ? [fallbackCentralSystemRoot]
+              : rootsOf('CentralSystemRootCertificate').filter(
+                  (root) => root !== fallbackCentralSystemRoot,
+                ),
         ...(chargePointCertificate !== undefined && {
           chargePointCertificate: { ...chargePointCertificate },
         }),
