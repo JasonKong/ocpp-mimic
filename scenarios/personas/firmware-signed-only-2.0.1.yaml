@@ -1,0 +1,7 @@
+# regression-2.0.1 that takes only signed firmware: an UpdateFirmware without
+# signingCertificate and signature is Rejected (TC_L_18_CS).
+persona: firmware-signed-only-2.0.1
+extends: regression-2.0.1
+description: regression-2.0.1 that refuses unsigned firmware updates
+firmware:
+  unsigned: refuse

@@ -2643,6 +2643,84 @@ describe('a 2.0.1 station: firmware and logs', () => {
     expect(cp.snapshot().firmwareVersion).toBe('2.0.0');
   });
 
+  /** A station charging on EVSE 1, then asked for a firmware update. */
+  const tag = (idToken: string) => ({ idToken, type: 'ISO14443' });
+  async function updateWhileCharging(deviceModel: ChargePoint201Options['deviceModel'] = {}) {
+    const station = setup({ extra: { firmware }, deviceModel });
+    const { cp, calls, csmsCall, boot, settle, advance } = station;
+    await boot();
+    await csmsCall('RequestStartTransaction', { idToken: tag('A'), remoteStartId: 1, evseId: 1 });
+    await settle();
+    cp.plugIn(1);
+    await settle();
+    await advance(1000);
+    const mark = calls('StatusNotification').length;
+    expect(
+      await csmsCall('UpdateFirmware', {
+        requestId: 3,
+        firmware: {
+          location: 'https://files.test/fw-2.1.0.bin',
+          retrieveDateTime: new Date(T0).toISOString(),
+        },
+      }),
+    ).toEqual({ status: 'Accepted' });
+    await advance(5000);
+    const statuses = () =>
+      calls('StatusNotification')
+        .slice(mark)
+        .map((c) => `${String(c.payload.evseId)}:${String(c.payload.connectorStatus)}`);
+    return { ...station, statuses };
+  }
+
+  it('makes the free EVSEs Unavailable while an installation waits for a transaction (L01.FR.07)', async () => {
+    const { cp, calls, csmsCall, advance, restarts, statuses } = await updateWhileCharging();
+    expect(statusesOf(calls, 'FirmwareStatusNotification').at(-1)).toBe('InstallScheduled');
+    expect(statuses()).toEqual(['2:Unavailable']);
+    expect(
+      await csmsCall('RequestStartTransaction', { idToken: tag('B'), remoteStartId: 2, evseId: 2 }),
+    ).toEqual({ status: 'Rejected' });
+    // The transaction ends: its EVSE is held too, then the station installs and reboots.
+    cp.unplug(1);
+    await advance(5000);
+    await advance(5000);
+    expect(statuses()).toEqual(['2:Unavailable', '1:Unavailable']);
+    expect(statusesOf(calls, 'FirmwareStatusNotification').at(-1)).toBe('InstallRebooting');
+    expect(restarts).toHaveLength(1);
+  });
+
+  it('keeps the EVSEs available with AllowNewSessionsPendingFirmwareUpdate', async () => {
+    const { calls, statuses } = await updateWhileCharging({
+      ChargingStation: { AllowNewSessionsPendingFirmwareUpdate: true },
+    });
+    expect(statusesOf(calls, 'FirmwareStatusNotification').at(-1)).toBe('InstallScheduled');
+    expect(statuses()).toEqual([]);
+  });
+
+  it('refuses unsigned firmware when the persona takes only signed firmware (TC_L_18_CS)', async () => {
+    const tools = fakeTools();
+    const { csmsCall, boot } = setup({
+      extra: {
+        firmware: { ...firmware, unsigned: 'refuse' },
+        certificateTools: tools,
+        certificates: { manufacturerRoots: [cert('maker')] },
+      },
+    });
+    await boot();
+    const request = (extra: object) =>
+      csmsCall('UpdateFirmware', {
+        requestId: 4,
+        firmware: {
+          location: 'https://files.test/fw-3.0.0.bin',
+          retrieveDateTime: new Date(T0).toISOString(),
+          ...extra,
+        },
+      });
+    expect(await request({})).toEqual({ status: 'Rejected' });
+    expect(
+      await request({ signingCertificate: cert('signer', 'maker'), signature: 'good' }),
+    ).toEqual({ status: 'Accepted' });
+  });
+
   it('checks the signing certificate and the signature of signed firmware', async () => {
     const tools = fakeTools();
     const { calls, csmsCall, boot, advance } = setup({
@@ -2729,10 +2807,15 @@ describe('a 2.0.1 station: firmware and logs', () => {
       },
     });
     await advance(10_000);
-    expect(statusesOf(calls, 'FirmwareStatusNotification')).toEqual(['Downloading', 'Downloaded']);
+    // Waiting for the transaction: scheduled (TC_L_15_CS allows it).
+    expect(statusesOf(calls, 'FirmwareStatusNotification')).toEqual([
+      'Downloading',
+      'Downloaded',
+      'InstallScheduled',
+    ]);
     await present(1, 'TAG-1');
     await advance(5000);
-    expect(statusesOf(calls, 'FirmwareStatusNotification').slice(2)).toEqual([
+    expect(statusesOf(calls, 'FirmwareStatusNotification').slice(3)).toEqual([
       'Installing',
       'InstallRebooting',
     ]);

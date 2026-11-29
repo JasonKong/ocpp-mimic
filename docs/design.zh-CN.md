@@ -1930,6 +1930,8 @@ M12 之后确定：度量 ocpp-mimic 覆盖了多少 OCPP，并让 CSMS 团队�
 
 - 已实现（T158）：启用 AdditionalRootCertificateCheck 时，1.6 的桩会把被新证书替换的 CentralSystemRootCertificate 留在证书存储之外，在连接成功之前同时用两个根证书连接（M05.FR.11 到 .13），和 2.0.1 的桩已有的做法一样；由于 TLS 握手不会说明是哪个根证书验证了 CSMS，两个根证书同时受信任。在安全等级 3 下收到 CertificateSigned 后，两个版本都把旧证书和续期后的新证书一起保留：每次连接失败就交换两者，传输层在退避之后的下一次尝试使用另一张，直到有一张连上（A02.FR.28）；然后丢弃另一张（A02.FR.10），被丢弃的是新证书时，1.6 的桩会上报 DiscardedRenewedClientCertificate。以前桩只会退回旧证书一次并立即重连。内置 CSMS 的 TLS 选项增加了 `csoName` 和 `stationIdInCommonName`（`ocpp-mimic csms --cso-name`、`--station-id-in-cn`、`csmsOptions.tls`），对受信任但 subject 的 O 不包含 CSO 名称、或 CN 不包含桩 ID 的客户端证书回复 401（A00.FR.404、.405、.407）。`security.yaml` 用测试 PKI 的客户端证书（O 为 ocpp-mimic，CN 为 ocpp-mimic-test-cp）演示这两种检查。关闭 #92、#93、#94。
 
+- 已实现（T159）：设备 reducer 增加了 `firmwarePending` 标志，由 `FirmwarePending` 事件设置：标志打开期间，没有交易的连接器上报 Unavailable，1.6 和 2.x 一样（L01.FR.07）。2.x 的桩在安装必须等待交易结束、且 `ChargingStation.AllowNewSessionsPendingFirmwareUpdate`（新增，默认 false）不为 true 时设置这个标志，并在等待期间上报 InstallScheduled，这是 TC_L_15_CS 允许的。1.6 的桩在 persona 设置了 `firmware.strictWhitepaper` 时，对 UpdateFirmware 和 SignedUpdateFirmware 都设置这个标志；这个开关还会让普通的 UpdateFirmware 得到 CALLERROR NotSupported（L01.FR.20）。更新失败或被取消时，标志随状态更新一起清除；重启前则静默清除，重启后的 boot 会重新上报所有状态。`firmware.unsigned: refuse` 让 2.x 的桩对没有 signingCertificate 和 signature 的 UpdateFirmware 回复 Rejected（TC_L_18_CS）。新增 persona `firmware-strict-1.6`（两个连接器）和 `firmware-signed-only-2.0.1`，以及 TC_L_15_CS、TC_L_18_CS 和 1.6 严格流程的场景。关闭 #95、#177。
+
 ## 观测与 UI
 
 UI 只是引擎 API 的一个客户端，所有操作都能通过 REST / WebSocket API 和 CLI 完成。

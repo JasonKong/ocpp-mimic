@@ -23,6 +23,10 @@ export function connectorStatus201(
   if (connector.availability === 'Inoperative' || station.availability === 'Inoperative') {
     return 'Unavailable';
   }
+  // Not in use while a firmware installation waits for the transactions (L01.FR.07).
+  if (station.firmwarePending === true && connector.transactionId === undefined) {
+    return 'Unavailable';
+  }
   if (connector.plugged || connector.transactionId !== undefined) return 'Occupied';
   if (connector.reservationId !== undefined) return 'Reserved';
   return 'Available';

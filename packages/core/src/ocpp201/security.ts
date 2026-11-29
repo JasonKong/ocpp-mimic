@@ -154,8 +154,12 @@ export interface Security201Options {
   reconnect(): void;
   /** Reboots to activate installed firmware. */
   reboot(): void;
-  /** Resolves when no transaction runs. */
+  /** Whether a transaction runs, which an installation waits for (L01.FR.06). */
+  transactionsRunning?(): boolean;
+  /** Resolves when no transaction runs; the EVSEs not in use may wait Unavailable (L01.FR.07). */
   noTransactions(): Promise<void>;
+  /** A firmware update ended without a reboot: EVSEs held for it are free again. */
+  firmwareAbandoned?(): void;
   /** The station's state as text, for a diagnostics log. */
   diagnostics(): string;
   /** OCPP 2.1: CSR requestIds, the downgrade to profile 2 and per-slot credentials (A02, A05, B09). */
@@ -426,6 +430,7 @@ export function createSecurity201(options: Security201Options): Security201 {
     update = current;
     const { firmware, requestId } = request;
     const finish = (status: FirmwareStatusEnumType) => {
+      options.firmwareAbandoned?.();
       reportFirmware(status, requestId);
       firmwareStatus = 'Idle';
       if (update === current) update = undefined;
@@ -471,7 +476,10 @@ export function createSecurity201(options: Security201Options): Security201 {
       reportFirmware('SignatureVerified', requestId);
     }
     await waitUntil(firmware.installDateTime, 'InstallScheduled');
-    // Installing waits for the transactions to end (L01.FR.06).
+    // Installing waits for the transactions to end (L01.FR.06), scheduled meanwhile (TC_L_15_CS).
+    if (firmwareStatus !== 'InstallScheduled' && options.transactionsRunning?.() === true) {
+      reportFirmware('InstallScheduled', requestId);
+    }
     await options.noTransactions();
     if (current.cancelled) return;
     reportFirmware('Installing', requestId);
@@ -697,6 +705,14 @@ export function createSecurity201(options: Security201Options): Security201 {
 
     UpdateFirmware(request) {
       const { firmware } = request;
+      // A station that only takes signed firmware refuses an unsigned update (TC_L_18_CS).
+      if (
+        settings.unsigned === 'refuse' &&
+        (firmware.signingCertificate === undefined || firmware.signature === undefined)
+      ) {
+        log('unsigned firmware update refused');
+        return { status: 'Rejected' };
+      }
       if (firmware.signingCertificate !== undefined) {
         // The signing certificate must lead to a manufacturer root (L01.FR.21, .22).
         const valid =

@@ -692,6 +692,25 @@ export function createChargePoint(options: ChargePointOptions): ChargePoint16 {
     return false;
   }
 
+  /**
+   * Strict whitepaper (L01.FR.07): while an update waits for the transactions to end,
+   * connectors not in use show Unavailable.
+   */
+  function holdForFirmware(): void {
+    if (firmwareSettings.strictWhitepaper && transactions.size > 0) {
+      applyDevice({ type: 'FirmwarePending', pending: true });
+    }
+  }
+
+  /** Ends the hold: with status updates when the update is abandoned, quietly before the reboot. */
+  function releaseFirmwareHold(quietly = false): void {
+    if (station.firmwarePending !== true) return;
+    if (quietly) {
+      const { firmwarePending: _, ...rest } = station;
+      station = rest;
+    } else applyDevice({ type: 'FirmwarePending', pending: false });
+  }
+
   async function runFirmwareUpdate(request: RequestOf<'UpdateFirmware'>): Promise<void> {
     await delay(Math.max(0, Date.parse(request.retrieveDate) - now()));
     reportFirmware('Downloading');
@@ -712,10 +731,12 @@ export function createChargePoint(options: ChargePointOptions): ChargePoint16 {
       return;
     }
     reportFirmware('Downloaded');
+    holdForFirmware();
     await noTransactions();
     reportFirmware('Installing');
     await delay(firmwareSettings.installMs);
     if (firmwareSettings.install === 'fail') {
+      releaseFirmwareHold();
       reportFirmware('InstallationFailed');
       firmwareStatus = 'Idle';
       return;
@@ -723,6 +744,7 @@ export function createChargePoint(options: ChargePointOptions): ChargePoint16 {
     firmwareVersion = firmwareVersionFrom(request.location, firmwareVersion);
     installedPendingReport = true;
     log(`firmware ${firmwareVersion} installed`);
+    releaseFirmwareHold(true);
     changed();
     await resetChargePoint('Hard');
   }
@@ -1141,18 +1163,26 @@ export function createChargePoint(options: ChargePointOptions): ChargePoint16 {
     }
     reportSigned('SignatureVerified', requestId);
     await waitUntil(firmware.installDateTime, 'InstallScheduled');
+    holdForFirmware();
     await noTransactions();
-    if (update.cancelled) return;
+    // Canceled or failed from here on: the connectors are free again.
+    const abandon = (status?: SignedFirmwareStatus) => {
+      releaseFirmwareHold();
+      done(status);
+    };
+    if (update.cancelled) return abandon();
     reportSigned('Installing', requestId);
     await delay(firmwareSettings.installMs);
-    if (update.cancelled) return;
-    if (firmwareSettings.install === 'fail') return done('InstallationFailed');
-    if (firmwareSettings.installVerification === 'fail') return done('InstallVerificationFailed');
+    if (update.cancelled) return abandon();
+    if (firmwareSettings.install === 'fail') return abandon('InstallationFailed');
+    if (firmwareSettings.installVerification === 'fail')
+      return abandon('InstallVerificationFailed');
     firmwareVersion = firmwareVersionFrom(firmware.location, firmwareVersion);
     signedInstalledPendingReport = requestId;
     reportSigned('InstallRebooting', requestId);
     log(`firmware ${firmwareVersion} installed`);
     signedUpdate = undefined;
+    releaseFirmwareHold(true);
     await resetChargePoint('Hard');
   }
 
@@ -2170,8 +2200,10 @@ export function createChargePoint(options: ChargePointOptions): ChargePoint16 {
         supports: (action) =>
           action === 'SendLocalList' ||
           action === 'GetLocalListVersion' ||
-          OCPP16_ACTION_PROFILES[action] === 'Security' ||
-          supports(OCPP16_ACTION_PROFILES[action]),
+          // Strict whitepaper: a station with SignedUpdateFirmware refuses the plain one (L01.FR.20).
+          ((action !== 'UpdateFirmware' || !firmwareSettings.strictWhitepaper) &&
+            (OCPP16_ACTION_PROFILES[action] === 'Security' ||
+              supports(OCPP16_ACTION_PROFILES[action]))),
         onEvent: (event) => emit({ type: 'rpc', event }),
       });
       void boot();

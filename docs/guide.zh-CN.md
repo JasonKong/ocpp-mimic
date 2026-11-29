@@ -392,7 +392,7 @@ faults:
 | `deviceModel` | 2.x：Device Model 取值，组件 → 变量 → 值（自定义变量可以写成对象，含 `actual`、`mutability`、`dataType`、`unit`、`valuesList` 等） |
 | `connectorStatus` | 2.1：连接器可用性的上报方式，`NotifyEvent`（默认）或 `StatusNotification` |
 | `timing` | `startTransactionDelay`、`actionDelay`、`resetDowntime: { soft, hard }`、`bootRetry`，以及按 CSMS 命令分别设置的 `commandDelays`（桩多久才回复） |
-| `firmware` | `downloadTime`、`installTime`、`uploadTime`；`download`、`install`、`upload`、`signature`、`installVerification`（安装后固件的校验，失败时报 InstallVerificationFailed）取 `succeed` 或 `fail`；`transfer: simulated`（默认）或 `real`（真的通过 HTTP(S) 下载和上传） |
+| `firmware` | `downloadTime`、`installTime`、`uploadTime`；`download`、`install`、`upload`、`signature`、`installVerification`（安装后固件的校验，失败时报 InstallVerificationFailed）取 `succeed` 或 `fail`；`transfer: simulated`（默认）或 `real`（真的通过 HTTP(S) 下载和上传）；`strictWhitepaper: true`（1.6：普通的 UpdateFirmware 回复 NotSupported，更新等待交易结束期间，没在使用的连接器显示 Unavailable）；`unsigned: refuse`（2.x：没有 signingCertificate 和 signature 的 UpdateFirmware 回复 Rejected） |
 | `evs` | 命名的 EV 配置（见下） |
 | `usage` | 自动充电的使用模型（见[批量桩](#9-批量桩压测和指标)） |
 | `faults` | Web UI 里可选的故障目录：`name`、`errorCode`、`info`、`vendorErrorCode` |
@@ -697,7 +697,7 @@ CSMS 步骤（`csmsCall`、`csmsReply`）只能配合内置 CSMS 使用；测你
 
 ### OCPP 2.0.1
 
-桩由 EVSE 和连接器组成，有带标准控制器组件的 Device Model，交易通过 TransactionEvent 上报。已覆盖：配置管理（启动、报告、变量、网络配置、重置）、授权（本地列表、缓存）、可用性、可配置开始和结束点的交易、远程控制、电表值、智能充电、预约、固件、日志、安全等级和证书，以及车辆的 ISO 15118 充电需求。显示消息、监控、外部充电限值、ISO 15118 证书和本地控制器不在范围内，一律回复 NotSupported。CSMS 用 SetVariables 设置的变量会像 1.6 的 ChangeConfiguration 一样改变桩的行为；你也可以在 persona 或桩的 `deviceModel`、Web UI 的 Device Model 浏览器，或 `PATCH /api/stations/<id>/device-model` 里设置。
+桩由 EVSE 和连接器组成，有带标准控制器组件的 Device Model，交易通过 TransactionEvent 上报。已覆盖：配置管理（启动、报告、变量、网络配置、重置）、授权（本地列表、缓存）、可用性、可配置开始和结束点的交易、远程控制、电表值、智能充电、预约、固件、日志、安全等级和证书，以及车辆的 ISO 15118 充电需求。显示消息、监控、外部充电限值、ISO 15118 证书和本地控制器不在范围内，一律回复 NotSupported。CSMS 用 SetVariables 设置的变量会像 1.6 的 ChangeConfiguration 一样改变桩的行为；你也可以在 persona 或桩的 `deviceModel`、Web UI 的 Device Model 浏览器，或 `PATCH /api/stations/<id>/device-model` 里设置。固件安装等待交易结束期间，桩上报 InstallScheduled，并把空闲的 EVSE 设为 Unavailable，除非 `ChargingStation.AllowNewSessionsPendingFirmwareUpdate` 为 true。
 
 场景覆盖了 OCA 的哪些测试用例（OCPP 2.0.1 Part 6），见 [conformance.md](conformance.md)：ocpp-mimic 实现的认证配置（Core、Advanced Security、Local Authorization List Management、Smart Charging 和 Reservation）里的每个测试用例，分充电桩（`_CS`）和 CSMS（`_CSMS`）两个方向，列出覆盖它的场景，或者没有覆盖的原因。场景名以测试用例 ID 开头（例如 `TC_B_01_CS`）就计入。这个页面由 `node tools/conformance.mjs` 从 `conformance/ocpp201.yaml` 生成；场景引用了矩阵里没有的测试用例，或者已覆盖的测试用例失去了场景，CI 都会失败。
 
