@@ -759,7 +759,7 @@ Give it two station ids your CSMS knows, their `--password` if it asks for one, 
 | `injection-probes` | SQL, HTML, a CSV formula and a log line break in free-text fields, each carrying one marker: search your CSMS's database, pages and exports for it. Plain text is right; markup that renders, a query that breaks, a formula that runs or a forged log line is a finding |
 | `flood`, `many-connections`, `slow-client` | 500 Heartbeats at once, 25 connections under one id, an upgrade request sent one byte at a time for 6 s |
 
-The load cases keep to fixed caps whatever the options (500 calls, 25 connections, frames up to 8 MiB, 6 s), and after each heavy case the CSMS must still boot a new station, or the case fails.
+The load cases keep to fixed caps whatever the options (500 calls, 25 connections, frames up to 8 MiB, 6 s), and after each heavy case the CSMS must still boot a new station, or the case fails. Some CSMSs refuse a station id for a moment after its last connection closed, so a connection a case needs is retried for about 2 s when refused; each refusal stays in the evidence.
 
 ## 9. Fleets, load tests and metrics
 

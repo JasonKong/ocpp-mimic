@@ -1,4 +1,6 @@
+import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it } from 'vitest';
+import { WebSocketServer } from 'ws';
 import { startBuiltinCsms, type BuiltinCsms } from '../csms/builtin-csms.js';
 import { DEFAULT_ALLOWED_CSMS } from '../fleet.js';
 import { testPki } from '../test-pki.js';
@@ -48,6 +50,30 @@ describe('the adversarial pack', () => {
     expect(answer).toMatchObject({ type: 4, errorCode: 'NotImplemented' });
     expect(connected.client.log.some((line) => line.startsWith('→ [4,'))).toBe(true);
     connected.client.close();
+  });
+
+  it('retries a refused upgrade only when asked, keeping each refusal as evidence', async () => {
+    // Refuses the first two upgrades, as a CSMS that still counts the id as connected.
+    let refusals = 2;
+    const server = new WebSocketServer({
+      port: 0,
+      host: '127.0.0.1',
+      verifyClient: (_info, done) => (refusals-- > 0 ? done(false, 401) : done(true)),
+    });
+    await new Promise((resolve) => server.once('listening', resolve));
+    const url = `ws://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    try {
+      const once = await rawConnect({ url, id: 'RETRY', subprotocols: [] });
+      expect(once).toMatchObject({ ok: false, status: 401 });
+      const retried = await rawConnect({ url, id: 'RETRY', subprotocols: [], retryRefused: true });
+      if (!retried.ok) throw new Error(retried.error);
+      expect(retried.client.log.filter((l) => l === 'refused: HTTP 401')).toHaveLength(1);
+      expect(retried.client.log.some((l) => l.startsWith('retrying in 100 ms'))).toBe(true);
+      expect(retried.client.log.at(-1)).toMatch(/^open/);
+      retried.client.close();
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+    }
   });
 
   for (const version of ['1.6', '2.0.1', '2.1'] as const) {

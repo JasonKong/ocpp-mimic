@@ -16,7 +16,16 @@ export interface RawConnectOptions {
   /** Basic Auth password (the user name is the station id). */
   password?: string;
   timeoutMs?: number;
+  /**
+   * Retry an upgrade the CSMS refuses, after each of RECONNECT_DELAYS_MS: for a connection
+   * a case needs, since some CSMSs (CitrineOS among them) refuse a station id for a moment
+   * after its connection closed, still counting it as connected. Every refusal stays in the log.
+   */
+  retryRefused?: boolean;
 }
+
+/** The pauses before each retry of a refused upgrade, when `retryRefused` asks for them. */
+export const RECONNECT_DELAYS_MS: readonly number[] = [100, 250, 500, 1000];
 
 export type CallOutcome =
   | { kind: 'result'; payload: unknown }
@@ -46,8 +55,20 @@ export type ConnectOutcome =
 let next = 0;
 
 /** Opens a connection the way a case wants it, refused or not. */
-export function rawConnect(options: RawConnectOptions): Promise<ConnectOutcome> {
+export async function rawConnect(options: RawConnectOptions): Promise<ConnectOutcome> {
   const log: string[] = [];
+  const delays = options.retryRefused === true ? RECONNECT_DELAYS_MS : [];
+  for (let attempt = 0; ; attempt += 1) {
+    const outcome = await connectOnce(options, log);
+    const delay = delays[attempt];
+    // Only a refused upgrade (an HTTP status) is retried, not a network error.
+    if (outcome.ok || outcome.status === undefined || delay === undefined) return outcome;
+    log.push(`retrying in ${delay} ms: the CSMS may still count ${options.id} as connected`);
+    await new Promise((done) => setTimeout(done, delay));
+  }
+}
+
+function connectOnce(options: RawConnectOptions, log: string[]): Promise<ConnectOutcome> {
   const timeoutMs = options.timeoutMs ?? 5000;
   const target = `${options.url.replace(/\/+$/, '')}/${encodeURIComponent(options.id)}`;
   const headers: Record<string, string> = {};
