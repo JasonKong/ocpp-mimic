@@ -126,7 +126,7 @@ Whoever runs ocpp-mimic, and whoever holds its API token, controls every station
 
 | | | Threat | Outcome |
 | --- | --- | --- | --- |
-| 7.1 | T | A release is not what the repository built | **Mitigated**: npm provenance, image provenance and SBOM, and a build attestation, all from `release.yml` on a tag |
+| 7.1 | T | A release is not what the repository built | **Mitigated**: npm provenance, image provenance and SBOM, and a build attestation, all from `release.yml` on a tag. From 0.5.0 the GitHub Release's package is attested too, with its sigstore bundle attached; SECURITY.md says how to verify each |
 | 7.2 | T | A stolen npm token publishes a version | **Mitigated** once the trusted publisher is set up on npmjs.com (#333): no long-lived token remains |
 | 7.3 | T | A moved action tag or a compromised action runs in CI with its permissions | **Mitigated** in T146: every action is pinned to a commit SHA, every workflow starts read-only and jobs ask for more only where needed (`tools/workflows.test.mjs` checks both); Dependabot proposes new pins after a week |
 | 7.4 | T | `acceptance.yml` put its `version` input into shell scripts directly | **Fixed** in T146: it goes through `env`, and `tools/workflows.test.mjs` refuses inputs or event text pasted into any script |
