@@ -6,11 +6,11 @@ Every user-visible change to ocpp-mimic is listed here, newest first. The format
 
 ### Added
 
-- **A conformance matrix for OCPP 2.0.1**: [docs/conformance.md](docs/conformance.md) lists every Part 6 test case of the five certification profiles ocpp-mimic implements, for a charging station and for a CSMS, with the scenarios that follow each or why none does. CI checks it against the scenarios.
+- **Conformance matrices**: [docs/conformance.md](docs/conformance.md) lists, for OCPP 2.0.1, every Part 6 test case of the five certification profiles ocpp-mimic implements, for a charging station and for a CSMS; for 2.1, whose test cases OCA has not published, the use cases of every functional block; for 1.6, the operations of every feature profile, against the built-in CSMS and against SteVe. Each entry names the scenarios that cover it or says why none does, and CI checks the matrices against the scenarios.
 
 ### Changed
 
-- The regression scenario for a wrong Basic Auth password is named for `TC_A_03_CSMS`, the test case it follows (Part 6 has no `TC_A_03_CS`), and the reservation scenario no longer names `TC_H_05`, which has no Part 6 test case.
+- The regression scenario for a wrong Basic Auth password is named for `TC_A_03_CSMS`, the test case it follows (Part 6 has no `TC_A_03_CS`), and the reservation scenario no longer names `TC_H_05`, which has no Part 6 test case. The same goes for the 2.1 scenarios.
 
 ## [0.5.0] - 2026-11-29
 

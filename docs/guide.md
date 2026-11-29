@@ -690,7 +690,7 @@ CSMS steps (`csmsCall`, `csmsReply`) need the built-in CSMS; against your CSMS, 
 
 ### OCPP 1.6J
 
-Every feature profile: Core, Firmware Management, Local Auth List Management, Reservation, Smart Charging and Remote Trigger, plus the Security Whitepaper (security profiles 1 to 3, certificates, signed firmware, security events and logs). The design's "OCPP 1.6J coverage" lists each message.
+Every feature profile: Core, Firmware Management, Local Auth List Management, Reservation, Smart Charging and Remote Trigger, plus the Security Whitepaper (security profiles 1 to 3, certificates, signed firmware, security events and logs). The design's "OCPP 1.6J coverage" lists each message. [conformance.md](conformance.md) shows which operations the 1.6 scenarios exercise, against the built-in CSMS and against SteVe (`conformance/ocpp16.yaml`).
 
 ### OCPP 2.0.1
 
@@ -715,7 +715,7 @@ A 2.1 station keeps all of 2.0.1 and adds:
 | **Virtual display** | The station keeps what its screen would show (tariff text, running and total cost); the Web UI shows it and scenarios can check `display` |
 | **Connector availability** | Reported with NotifyEvent by default; `connectorStatus: StatusNotification` in the persona for CSMSs that expect the older message |
 
-Not simulated: bidirectional charging (V2X), DER control, battery swap, Plug & Charge certificates and local controllers. The design's "OCPP 2.1 coverage" lists every block.
+Not simulated: bidirectional charging (V2X), DER control, battery swap, Plug & Charge certificates and local controllers. The design's "OCPP 2.1 coverage" lists every block. OCA has not published test cases for 2.1, so [conformance.md](conformance.md) measures it by the use cases of each functional block (`conformance/ocpp21.yaml`): a 2.1 scenario covers a use case when its name carries the use case id, such as `C25`, or a 2.0.1 test case of that use case.
 
 ## 8. Fault injection
 
