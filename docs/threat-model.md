@@ -50,7 +50,7 @@ Whoever runs ocpp-mimic, and whoever holds its API token, controls every station
 | | | Threat | Outcome |
 | --- | --- | --- | --- |
 | 1.1 | S | Anyone who reaches the port controls every station | **Mitigated**: loopback by default; the API token, compared in constant time on a hash of both sides, on the API, `/metrics` and events (`api-token.test.ts`); a warning when the engine listens beyond loopback without a token. **Accepted** that it is only a warning: the image listens on 0.0.0.0 so that a published port works, and the guide publishes it on `127.0.0.1:7300` with a token |
-| 1.2 | S, T | A web page posts to the token-less API on 127.0.0.1, or reads it through DNS rebinding (A2) | **Task T147**: refuse foreign Host and Origin headers without a token |
+| 1.2 | S, T | A web page posts to the token-less API on 127.0.0.1, or reads it through DNS rebinding (A2) | **Mitigated** in T147: without a token, the API, `/metrics`, events and the CSMS's control API refuse a Host that is not an address of this machine and requests from other origins (`local-api.test.ts`); the Web UI has a Content-Security-Policy and refuses framing |
 | 1.3 | I | The Web UI's files are served without the token | **Accepted**: they are the public build and hold no data; the UI asks for the token before it calls the API. The help and the guide said the token covered the Web UI, and now say what it covers |
 | 1.4 | I | `/api/health` tells anyone the version and the subprotocols | **Accepted**: probes need it, and the version is public |
 | 1.5 | I | The API and events show raw frames, with the passwords a CSMS sends (AuthorizationKey, BasicAuthPassword, network profiles) | **Accepted** for token holders, who control the stations anyway; files are E6 |
@@ -58,8 +58,8 @@ Whoever runs ocpp-mimic, and whoever holds its API token, controls every station
 | 1.7 | D | Huge frames on the events WebSocket (the ws library allows 100 MiB) | **Mitigated** in T144: 64 KiB from a client, more closes it with 1009 (`limits.test.ts`) |
 | 1.11 | D | An invalid WebSocket frame from an events client ended the engine (no `error` listener on the socket) | **Fixed** in T144 (#340): it closes that client (`limits.test.ts`) |
 | 1.8 | D | Many slow connections | **Accepted**: Node's request and header timeouts apply, and the engine is not a public service |
-| 1.9 | E | Station definitions name PEM files on the engine's host (`security.ca`, `cert`, `key`): a token holder can make the engine read any file it can read, and tell from the error whether a path exists | **Task T147**: confine those paths to the test PKI and a configured directory |
-| 1.10 | E | A station's `usage.remoteStart` hook, set through the API, makes the engine send requests to any URL | **Task T147**: hooks set through the API go only to addresses the engine allows |
+| 1.9 | E | Station definitions name PEM files on the engine's host (`security.ca`, `cert`, `key`): a token holder could make the engine read any file it can read, and tell from the error whether a path exists | **Mitigated** in T147: through the API, only `test-pki:<file>` and files under `serve --cert-dir` (`local-api.test.ts`) |
+| 1.10 | E | A station's `usage.remoteStart` hook, set through the API, made the engine send requests to any URL | **Mitigated** in T147: through the API, only to this machine or a host `--allow-csms` admits (`local-api.test.ts`) |
 
 ### E2 The built-in CSMS
 
@@ -95,7 +95,7 @@ Whoever runs ocpp-mimic, and whoever holds its API token, controls every station
 | --- | --- | --- | --- |
 | 4.1 | E | A scenario's `http` step calls any URL, with `{{env.X}}` values | **Accepted**: scenarios are trusted like scripts; values from the environment are masked in step messages |
 | 4.2 | E | `usage.remoteStart` hooks from personas, scenarios and load plans call any URL | **Accepted** for files the user runs; through the API see 1.10 |
-| 4.3 | I | The usage model sends the CSMS control token to the station's loopback CSMS without first checking that it is the built-in one | **Task T147**: probe it first, as the API's remote start does |
+| 4.3 | I | The usage model sent the CSMS control token to the station's loopback CSMS without first checking that it is the built-in one | **Fixed** in T147: it probes first, as the API's remote start does (`local-api.test.ts`: another server on this machine got the token three times before) |
 | 4.4 | I | OTLP pushes metrics to the configured endpoint with its headers | **Accepted**: the operator configures it |
 
 ### E5 Files ocpp-mimic reads
@@ -113,7 +113,7 @@ Whoever runs ocpp-mimic, and whoever holds its API token, controls every station
 
 | | | Threat | Outcome |
 | --- | --- | --- | --- |
-| 6.1 | I | The SQLite store keeps station passwords, AuthorizationKey, BasicAuthPassword, network profiles, a station's private key and raw frames in plain text, with the umask's permissions | **Accepted**: the store is the stations' state, and they need these values back after a restart. SECURITY.md says to treat stores and logs as secrets. **Task T147**: create store files readable by the owner only |
+| 6.1 | I | The SQLite store keeps station passwords, AuthorizationKey, BasicAuthPassword, network profiles, a station's private key and raw frames in plain text, with the umask's permissions | **Accepted**: the store is the stations' state, and they need these values back after a restart. SECURITY.md says to treat stores and logs as secrets. The store is created readable by its owner only (T147, `local-api.test.ts`) |
 | 6.2 | I | Log directories and session exports hold raw frames with the passwords a CSMS sent | **Accepted**: they exist to show what went over the wire; `ocpp-mimic import` masks a log before it is shared |
 
 ### E7 Releases and CI
@@ -143,7 +143,7 @@ Whoever runs ocpp-mimic, and whoever holds its API token, controls every station
 | `--allow-csms` passed `ws://localhost:80@other.example` (3.2) | Fixed in #356 |
 | `import` left 2.x identifiers and secrets unmasked (5.5) | Fixed in #357 |
 | The help and the guide said the token protects the Web UI (1.3) | Corrected with this document |
-| Foreign Host and Origin (1.2), file paths and hook URLs through the API (1.9, 1.10), the CSMS token sent unprobed (4.3), store file permissions (6.1) | T147 |
+| Foreign Host and Origin (1.2), file paths and hook URLs through the API (1.9, 1.10), the CSMS token sent unprobed (4.3), store file permissions (6.1) | T147, done |
 | Frame, nesting and file size limits (1.7, 2.8, 3.6, 5.2) | T144, done |
 | An invalid WebSocket frame ended the CSMS or the engine (1.11, 2.10), found during T144 | Fixed in T144 (#340) |
 | The parser, validators and readers under random input (3.5, 5.6) | T145, done. Its findings: a session fee above maxCost took the price past it, rounded parts could add up past maxCost, minCost was decided on another total than the one reported, and the OCA check refused multiples of 0.1 such as 0.3 |

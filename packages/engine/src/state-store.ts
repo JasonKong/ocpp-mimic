@@ -3,6 +3,7 @@
  * (configuration, meters, authorization cache, running transactions, queued
  * messages) in SQLite, through Node's built-in node:sqlite.
  */
+import { chmodSync } from 'node:fs';
 import type { PersistedStation, SessionRecord, UsageOverride } from '@ocpp-mimic/core';
 
 /**
@@ -93,6 +94,9 @@ export interface StateStore {
 export function openStateStore(path: string): StateStore {
   const { DatabaseSync } = sqlite();
   const db = new DatabaseSync(path);
+  // It holds stations' passwords and keys: readable by the owner only. SQLite gives
+  // its -wal and -shm files the database file's mode.
+  if (path !== ':memory:') chmodSync(path, 0o600);
   // WAL with synchronous=NORMAL: a commit does not wait for the disk (only
   // checkpoints do), so saves never stall the event loop on a slow fsync. A
   // crash can lose the last commits, which a simulator's state can afford.

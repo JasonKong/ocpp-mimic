@@ -143,6 +143,8 @@ ocpp-mimic serve --host 0.0.0.0 --personas scenarios/personas
 
 内置 CSMS 读取同一个环境变量。如果它设了令牌，用 `--csms-api-token` 或 `OCPP_MIMIC_CSMS_API_TOKEN` 把这个令牌告诉引擎，Web UI 的远程启动才能经由它发出。
 
+没有令牌时，引擎的 API、`/metrics`、事件以及内置 CSMS 的控制 API 仍然会挡住网页：请求的 Host 必须用地址指明本机（`127.0.0.1`、`localhost`、`[::1]` 或任何 IP 地址），浏览器从其他页面发来的请求会得到 403。这样你访问的网站就不能直接或通过 DNS rebinding 操控你的桩。脚本和其他工具不受影响。要用主机名访问，或者从你自己在别处的页面访问，请设置令牌。CSMS 的桩接入端点 `/ocpp/<id>` 不受影响：充电桩用配置给它的任何名称连接。
+
 ### ocpp-mimic 接受的大小上限
 
 为了不让出错或恶意的对端耗尽内存或让进程退出：
@@ -787,7 +789,7 @@ usage:
 | `steps` | 刷卡和插枪之间、拔枪之前的等待时间 |
 | `remoteShare` | 用 App 启动的司机比例：插枪后等待远程启动而不刷卡，离开时直接拔枪（默认 0） |
 | `remoteWait` | 这类司机等交易开始的时间，超时就离开，计为被拒（默认 2m） |
-| `remoteStart` | 谁发远程启动。不填时由内置 CSMS 发送（桩连的是内置 CSMS 时）。也可以写 `{ url, method, headers, body }` 调用你的被测系统，url 和 body 里的字符串会替换 `{station}`、`{connector}`、`{idTag}`（默认 body 是 `{ stationId, connectorId, idTag }`） |
+| `remoteStart` | 谁发远程启动。不填时由内置 CSMS 发送（桩连的是内置 CSMS 时）。也可以写 `{ url, method, headers, body }` 调用你的被测系统，url 和 body 里的字符串会替换 `{station}`、`{connector}`、`{idTag}`（默认 body 是 `{ stationId, connectorId, idTag }`）。通过 API 设置时，url 必须在本机，或者在 `--allow-csms` 放行的主机上 |
 
 每个桩的随机选择由本次运行的 `seed` 和桩 id 决定，所以只要 CSMS 应答相同，同一次运行就能复现。
 
@@ -962,7 +964,7 @@ API、模板和场景里的桩都可以带 `security: { profile, ca, cert, key }
 
 CSMS 修改密码（1.6 的 AuthorizationKey，2.x 的 BasicAuthPassword）或提高安全等级后，桩会用新设置重连，失败时回退。证书管理（SignCertificate、CertificateSigned、安装 CA 证书）两个版本都支持。
 
-`packages/engine/test-pki/` 里有一套固定的测试 CA 以及服务器和客户端证书，仅供测试（见其 README；`generate.sh` 可重新生成）。场景里用 `test-pki:<文件>` 引用其中的文件。让内置 CSMS 启用 TLS：
+`packages/engine/test-pki/` 里有一套固定的测试 CA 以及服务器和客户端证书，仅供测试（见其 README；`generate.sh` 可重新生成）。场景里用 `test-pki:<文件>` 引用其中的文件。通过 API 创建的桩，`security` 里的文件必须是 `test-pki:<文件>`，或者 `serve --cert-dir <目录>` 指定的目录下的文件，这样 API 客户端无法让引擎读取其他文件。让内置 CSMS 启用 TLS：
 
 ```bash
 ocpp-mimic csms --tls-cert packages/engine/test-pki/server.crt --tls-key packages/engine/test-pki/server.key \
@@ -1075,6 +1077,7 @@ curl -s $API/stations/SIM-100/sessions
 | `--api-token <令牌>` | API、`/metrics` 以及 Web UI 订阅的事件要求该令牌；Web UI 本身的文件不需要令牌，UI 会询问令牌（默认取 `OCPP_MIMIC_API_TOKEN`） |
 | `--csms-api-token <令牌>` | 内置 CSMS 控制 API 的令牌，用于远程启动（默认取 `OCPP_MIMIC_CSMS_API_TOKEN`） |
 | `--max-frame <字节>` | 桩接受 CSMS 发来的最大 OCPP 帧（默认 1048576），更大的帧会关闭连接 |
+| `--cert-dir <目录>` | 除 `test-pki:<文件>` 外，API 可以引用桩 PEM 文件的目录；可重复 |
 
 `ocpp-mimic --help` 打印所有命令的全部选项。
 
@@ -1090,6 +1093,7 @@ curl -s $API/stations/SIM-100/sessions
 | 刷卡返回 Invalid | CSMS 不认识这个 idTag。内置 CSMS 只拒绝以 `UNKNOWN-` 开头的 id |
 | 桩以 1009 断开连接 | 它的 CSMS 发来了超过 1 MiB 的帧。用 `serve --max-frame <字节>` 调高上限（[大小上限](#ocpp-mimic-接受的大小上限)） |
 | `too large: ... for this kind of file` | 文件超过了[上限](#ocpp-mimic-接受的大小上限)：场景、persona 等手写的文件 8 MiB，日志 256 MiB。请拆分文件 |
+| 请求返回 403：`Host ... is not an address of this machine` 或 `a request from ... is refused` | 服务器没有设 API 令牌，所以只接受用地址指明本机的请求，不接受其他网页发来的请求。请用 `127.0.0.1` 或 `localhost`，或者设置[令牌](#在本机以外监听api-令牌) |
 | 请求返回 401 | 引擎或 CSMS 设了 API 令牌。请求带上 `Authorization: Bearer <令牌>`；在 Web UI 里按提示输入令牌 |
 | 远程启动返回 502，提示 "answered 401" | 内置 CSMS 设了 API 令牌，而引擎不知道。用 `--csms-api-token` 或 `OCPP_MIMIC_CSMS_API_TOKEN` 启动引擎 |
 | 远程启动返回 409 | 桩连的不是内置 CSMS。请从你的 CSMS 发起 |

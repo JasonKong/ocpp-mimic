@@ -3,6 +3,7 @@
  * every action is also available to scripts and curl.
  */
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { resolve, sep } from 'node:path';
 import {
   DEFAULT_BEHAVIOUR,
   expandIdPattern,
@@ -32,7 +33,14 @@ import { controlVia, probeCsms, requestVia, siteVia } from './csms/probe.js';
 import { resolveEv } from './evs.js';
 import { badRequest, decodeSegment, requestUrl } from './http-guard.js';
 import { exportLog } from './logs/export.js';
-import type { Fleet, StationSnapshot, VirtualStation } from './fleet.js';
+import { isLoopbackHost } from './api-token.js';
+import {
+  DEFAULT_ALLOWED_CSMS,
+  type Fleet,
+  type StationSnapshot,
+  type VirtualStation,
+} from './fleet.js';
+import { TEST_PKI_DIR } from './test-pki.js';
 import type { Metrics } from './metrics.js';
 import type { PersonaRegistry } from './personas.js';
 import type { RecordEntry, Recorder } from './recorder.js';
@@ -56,6 +64,63 @@ interface Context {
   sessions?: SessionService | undefined;
   /** The built-in CSMS's control API token, for remote starts through it. */
   csmsApiToken?: string;
+  /** Directories PEM files named through the API may be in, besides `test-pki:<file>`. */
+  certificateDirs?: readonly string[];
+  /** The CSMS addresses stations may connect to; hooks may go to their hosts. */
+  allowedCsms?: readonly string[];
+}
+
+/** What the API may point the engine at: PEM files and hook URLs. */
+interface Reach {
+  certificateDirs: readonly string[];
+  allowedCsms: readonly string[];
+}
+const reachOf = (context: Context): Reach => ({
+  certificateDirs: context.certificateDirs ?? [],
+  allowedCsms: context.allowedCsms ?? DEFAULT_ALLOWED_CSMS,
+});
+
+const within = (path: string, dir: string) => path === dir || path.startsWith(dir + sep);
+
+/**
+ * A PEM file named through the API: `test-pki:<file>`, or a file under one of
+ * `--cert-dir`'s directories. Anything else would let an API client make the
+ * engine read any file it can, or tell whether a path exists.
+ */
+function pemPath(path: string, field: string, reach: Reach): string {
+  if (path.startsWith('test-pki:')) {
+    const resolved = resolve(TEST_PKI_DIR, path.slice('test-pki:'.length));
+    if (within(resolved, resolve(TEST_PKI_DIR))) return resolved;
+  } else {
+    const resolved = resolve(path);
+    if (reach.certificateDirs.some((dir) => within(resolved, resolve(dir)))) return resolved;
+  }
+  throw new HttpError(
+    400,
+    `"security.${field}" must be test-pki:<file> or a file under a --cert-dir directory`,
+  );
+}
+
+/**
+ * Whether a hook URL set through the API goes somewhere the engine may send
+ * requests: this machine, or a host --allow-csms admits.
+ */
+function hookAllowed(text: string, reach: Reach): boolean {
+  let url: URL;
+  try {
+    url = new URL(text);
+  } catch {
+    return false;
+  }
+  const host = url.hostname.replace(/^\[|\]$/g, '');
+  if (isLoopbackHost(host)) return true;
+  return reach.allowedCsms.some((entry) => {
+    try {
+      return new URL(entry).hostname.replace(/^\[|\]$/g, '') === host;
+    } catch {
+      return false;
+    }
+  });
 }
 
 interface Request {
@@ -120,7 +185,7 @@ function connectorIdOf(station: VirtualStation, value: string | undefined): numb
 }
 
 /** A station's `security`: profile 0 to 3 and PEM file paths on the engine's machine. */
-function securityField(value: unknown): StationSecurity {
+function securityField(value: unknown, reach: Reach): StationSecurity {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
     throw new HttpError(400, '"security" must be an object');
   }
@@ -137,10 +202,14 @@ function securityField(value: unknown): StationSecurity {
   ) {
     throw new HttpError(400, '"security.profile" must be 0, 1, 2 or 3');
   }
-  const ca = stringField(security, 'ca');
-  const cert = stringField(security, 'cert');
-  const key = stringField(security, 'key');
-  const manufacturerRoot = stringField(security, 'manufacturerRoot');
+  const pem = (field: string) => {
+    const path = stringField(security, field);
+    return path === undefined ? undefined : pemPath(path, field, reach);
+  };
+  const ca = pem('ca');
+  const cert = pem('cert');
+  const key = pem('key');
+  const manufacturerRoot = pem('manufacturerRoot');
   return {
     ...(profile !== undefined && { profile: Number(profile) }),
     ...(ca !== undefined && { ca }),
@@ -231,7 +300,11 @@ function deviceModelField(value: unknown): Record<string, Record<string, string>
  * A station definition from a request body (`id` given separately for
  * templates). Unknown fields are ignored, as before.
  */
-function definitionFrom(body: Record<string, unknown>, id: string): StationDefinition {
+function definitionFrom(
+  body: Record<string, unknown>,
+  id: string,
+  reach: Reach,
+): StationDefinition {
   const config = body.config;
   if (
     config !== undefined &&
@@ -256,6 +329,13 @@ function definitionFrom(body: Record<string, unknown>, id: string): StationDefin
         checked.issues.map((i) => `"usage"${i.path.slice(1)}: ${i.message}`).join('; '),
       );
     }
+    const hook = (checked.value as { remoteStart?: { url?: string } }).remoteStart?.url;
+    if (hook !== undefined && !hookAllowed(hook, reach)) {
+      throw new HttpError(
+        400,
+        '"usage.remoteStart.url" must be on this machine or on a host --allow-csms admits',
+      );
+    }
   }
   if (body.seed !== undefined && !(Number.isInteger(body.seed) && Number(body.seed) >= 0)) {
     throw new HttpError(400, '"seed" must be a whole number of 0 or more');
@@ -274,7 +354,7 @@ function definitionFrom(body: Record<string, unknown>, id: string): StationDefin
     ...(body.energyMultiplier !== undefined && {
       energyMultiplier: multiplierField(body),
     }),
-    ...(body.security !== undefined && { security: securityField(body.security) }),
+    ...(body.security !== undefined && { security: securityField(body.security, reach) }),
     ...(body.tags !== undefined && { tags: body.tags as string[] }),
     ...(body.group !== undefined && { group: body.group as string }),
     ...(body.usage !== undefined && { usage: body.usage as boolean | UsageOverride }),
@@ -532,7 +612,8 @@ const routes: Route[] = [
   route(
     'POST',
     '/api/stations/bulk',
-    async (request, { fleet }) => {
+    async (request, context) => {
+      const { fleet } = context;
       const body = await request.body();
       const pattern = stringField(body, 'id', true);
       const expanded = expandIdPattern(pattern, Number(body.count));
@@ -540,7 +621,7 @@ const routes: Route[] = [
       const taken = expanded.ids.find((id) => fleet.get(id) !== undefined);
       if (taken !== undefined) throw new HttpError(409, `station ${taken} already exists`);
       const rampUp = rampUpField(body.rampUp);
-      const definitions = expanded.ids.map((id) => definitionFrom(body, id));
+      const definitions = expanded.ids.map((id) => definitionFrom(body, id, reachOf(context)));
       try {
         fleet.addMany(definitions, { start: body.start !== false, rampUp });
       } catch (error) {
@@ -590,9 +671,10 @@ const routes: Route[] = [
   route(
     'POST',
     '/api/stations',
-    async (request, { fleet }) => {
+    async (request, context) => {
+      const { fleet } = context;
       const body = await request.body();
-      const definition = definitionFrom(body, stringField(body, 'id', true));
+      const definition = definitionFrom(body, stringField(body, 'id', true), reachOf(context));
       if (definition.id === 'bulk') {
         throw new HttpError(400, '"bulk" is reserved for the bulk routes; pick another id');
       }
@@ -1172,7 +1254,10 @@ function readBody(req: IncomingMessage): Promise<Record<string, unknown>> {
 }
 
 export function sendJson(res: ServerResponse, status: number, body: unknown): void {
-  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8' });
+  res.writeHead(status, {
+    'content-type': 'application/json; charset=utf-8',
+    'x-content-type-options': 'nosniff',
+  });
   res.end(JSON.stringify(body));
 }
 

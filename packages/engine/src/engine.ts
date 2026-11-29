@@ -16,7 +16,7 @@ import {
   UNAUTHORIZED,
 } from './api-token.js';
 import { handleApi, sendJson, stationSummary, type ApiEvent, type StationSummary } from './api.js';
-import { createFleet, type Fleet } from './fleet.js';
+import { createFleet, DEFAULT_ALLOWED_CSMS, type Fleet } from './fleet.js';
 import { createMetrics, type Metrics } from './metrics.js';
 import { startOtlpExporter, type OtlpExporter, type OtlpOptions } from './otlp.js';
 import { createSystemClock } from './system-clock.js';
@@ -26,6 +26,7 @@ import { createRecorder, type Recorder } from './recorder.js';
 import { openStateStore, type StateStore } from './state-store.js';
 import { createSessionService, type SessionService, type SessionSummary } from './sessions.js';
 import { serveStatic } from './static.js';
+import { createBrowserGuard } from './browser-guard.js';
 import { badRequest, guardRequest, guardUpgrade, refuseUpgrade, requestUrl } from './http-guard.js';
 import type { BackoffPolicy } from './transport.js';
 
@@ -46,6 +47,8 @@ export interface EngineOptions {
   webRoot?: string;
   /** The largest frame a station accepts from its CSMS, in bytes. Default 1 MiB (DEFAULT_MAX_FRAME_BYTES). */
   maxFrameBytes?: number;
+  /** Directories the API may name PEM files in, besides the test PKI (`test-pki:<file>`). */
+  certificateDirs?: readonly string[];
   backoff?: Partial<BackoffPolicy>;
   /**
    * Records the Event Recorder keeps per station (0 keeps none). Default: 200,000 shared by the
@@ -161,6 +164,7 @@ export function createEngine(options: EngineOptions = {}): Engine {
     handleProtocols: (protocols) => (protocols.has(EVENTS_PROTOCOL) ? EVENTS_PROTOCOL : false),
   });
   const authorized = createTokenCheck(options.apiToken);
+  const browserGuard = createBrowserGuard(options.apiToken);
   /** The stations each events client shows; only they get its records and full snapshots. */
   const subscriptions = new WeakMap<WebSocket, Set<string>>();
   const stationUpdates = new Map<string, ReturnType<typeof setTimeout>>();
@@ -265,6 +269,11 @@ export function createEngine(options: EngineOptions = {}): Engine {
       res.writeHead(UNAUTHORIZED.status, UNAUTHORIZED.headers).end(UNAUTHORIZED.body);
       return;
     }
+    const refused = protectedPath ? browserGuard(req) : undefined;
+    if (refused !== undefined) {
+      sendJson(res, 403, { error: refused });
+      return;
+    }
     if (path === '/metrics') {
       res.writeHead(200, { 'content-type': 'text/plain; version=0.0.4; charset=utf-8' });
       res.end(metrics.prometheus());
@@ -277,6 +286,8 @@ export function createEngine(options: EngineOptions = {}): Engine {
       metrics,
       sessions,
       ...(options.csmsApiToken !== undefined && { csmsApiToken: options.csmsApiToken }),
+      certificateDirs: options.certificateDirs ?? [],
+      allowedCsms: options.allowedCsms ?? DEFAULT_ALLOWED_CSMS,
     };
     if (await handleApi(req, res, context)) return;
     if (options.webRoot !== undefined && (await serveStatic(req, res, options.webRoot))) return;
@@ -301,6 +312,10 @@ export function createEngine(options: EngineOptions = {}): Engine {
       socket.end(
         `HTTP/1.1 401 Unauthorized\r\nwww-authenticate: ${UNAUTHORIZED.headers['www-authenticate']}\r\n\r\n`,
       );
+      return;
+    }
+    if (browserGuard(req) !== undefined) {
+      refuseUpgrade(socket, '403 Forbidden');
       return;
     }
     events.handleUpgrade(req, socket, head, (ws) => {

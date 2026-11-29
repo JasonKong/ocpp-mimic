@@ -172,6 +172,7 @@ switch (command.kind) {
       ...tokenFromEnvironment(command.apiToken, API_TOKEN_ENV),
       ...(csmsApiToken !== undefined && { csmsApiToken }),
       ...(command.maxFrameBytes !== undefined && { maxFrameBytes: command.maxFrameBytes }),
+      ...(command.certDirs !== undefined && { certificateDirs: command.certDirs }),
     });
     try {
       const { url } = await engine.start();

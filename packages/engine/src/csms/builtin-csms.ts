@@ -12,6 +12,7 @@ import type { AddressInfo } from 'node:net';
 import type { TLSSocket } from 'node:tls';
 import type { Duplex } from 'node:stream';
 import { createTokenCheck, UNAUTHORIZED } from '../api-token.js';
+import { createBrowserGuard } from '../browser-guard.js';
 import { DEFAULT_MAX_FRAME_BYTES } from '../transport.js';
 import {
   decodeSegment,
@@ -1325,6 +1326,7 @@ export async function startBuiltinCsms(options: BuiltinCsmsOptions = {}): Promis
     }
   }
   const controlAuthorized = createTokenCheck(options.apiToken);
+  const controlBrowserGuard = createBrowserGuard(options.apiToken);
   // Nothing a client sends may end the process: a failing handler answers 500.
   const warn = (message: string) => console.warn(message);
   const control: RequestListener = (req, res) => {
@@ -1357,6 +1359,12 @@ export async function startBuiltinCsms(options: BuiltinCsmsOptions = {}): Promis
     }
     if (!controlAuthorized(req)) {
       res.writeHead(UNAUTHORIZED.status, UNAUTHORIZED.headers).end(UNAUTHORIZED.body);
+      return;
+    }
+    // Without a token: no other origins, and no host names DNS rebinding could use.
+    const refused = controlBrowserGuard(req);
+    if (refused !== undefined) {
+      json(403, { error: refused });
       return;
     }
     // Payments: a site's settings and payments, and drivers' accounts.
