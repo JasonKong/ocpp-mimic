@@ -6,7 +6,7 @@
  * handler, or a reply set per station with setReply), records all frames,
  * and can send CALLs to the charge point.
  */
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { timingSafeEqual } from 'node:crypto';
 import { createServer, type IncomingMessage, type RequestListener } from 'node:http';
 import { createServer as createHttpsServer } from 'node:https';
 import type { AddressInfo } from 'node:net';
@@ -1539,9 +1539,12 @@ export async function startBuiltinCsms(options: BuiltinCsmsOptions = {}): Promis
     const password = passwords[chargeBoxId] ?? options.password;
     if (password === undefined) return true;
     const expected = `Basic ${Buffer.from(`${chargeBoxId}:${password}`).toString('base64')}`;
-    // Compared in constant time, on digests of equal length.
-    const digest = (text: string) => createHash('sha256').update(text, 'utf8').digest();
-    return timingSafeEqual(digest(authorization ?? ''), digest(expected));
+    // Compared in constant time: both padded to the longer length, then the lengths.
+    const given = Buffer.from(authorization ?? '', 'utf8');
+    const wanted = Buffer.from(expected, 'utf8');
+    const size = Math.max(given.length, wanted.length);
+    const pad = (bytes: Buffer) => Buffer.concat([bytes, Buffer.alloc(size - bytes.length)]);
+    return timingSafeEqual(pad(given), pad(wanted)) && given.length === wanted.length;
   };
   const clientCertificateOf = (req: IncomingMessage): ClientCertificate | undefined => {
     if (tls === undefined || clientCertificates === 'none') return undefined;

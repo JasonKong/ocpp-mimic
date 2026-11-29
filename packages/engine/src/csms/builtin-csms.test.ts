@@ -219,8 +219,9 @@ describe('built-in CSMS', () => {
     const second = await csms.waitForConnection('CP-TWICE', 2000, firstConnection);
     expect(second).not.toBe(firstConnection);
     expect(await firstClosed).toBeGreaterThanOrEqual(1000);
-    // Commands go to the newer connection only.
-    expect(csms.stats().connected).toBe(1);
+    // Commands go to the newer connection only; the server sees the older one close.
+    await waitFor(() => csms?.stats().connected === 1);
+    expect(csms.stats()).toMatchObject({ connected: 1, opened: 2, closed: 1 });
   });
 
   it('still takes the right password, compared in constant time, and refuses others', async () => {
