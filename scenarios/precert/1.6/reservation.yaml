@@ -1,0 +1,25 @@
+# OCPP 1.6 pre-certification pack: Reservation, for a central system.
+# OCA's 1.6 test cases are not public: these follow the operations of the
+# feature profile. ocpp-mimic precert runs them; see scenarios/precert/README.md.
+name: The CSMS reserves a connector and cancels the reservation
+station: { id: PRECERT-CS-1, persona: precert-1.6 }
+steps:
+  - csmsAction:
+      action: ReserveNow
+      payload:
+        connectorId: 1
+        expiryDate: '{{now+30m}}'
+        idTag: '{{validToken}}'
+        reservationId: 1
+  - expect:
+      received: ReserveNow
+      payload: { connectorId: 1, idTag: '{{validToken}}' }
+      answer: { status: Accepted }
+      save: { reservation: $.payload.reservationId }
+  - expect: { sent: StatusNotification, payload: { connectorId: 1, status: Reserved } }
+  - csmsAction:
+      action: CancelReservation
+      payload:
+        reservationId: '{{reservation}}'
+  - expect: { received: CancelReservation, payload: { reservationId: '{{reservation}}' } }
+  - expect: { sent: StatusNotification, payload: { connectorId: 1, status: Available } }

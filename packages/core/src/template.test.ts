@@ -169,3 +169,41 @@ describe('matching', () => {
     expect(isJsonPath('answer.id')).toBe(false);
   });
 });
+
+describe('templates with paths (CSMS drivers)', () => {
+  const vars = {
+    station: 'CP-1',
+    payload: { evseId: 2, list: [{ idTag: 'A' }, { idTag: 'B' }], nested: { deep: 'x' } },
+  };
+  const render = (value: unknown) =>
+    renderTemplates(value, { vars, env: { SECRET: 's' }, paths: true }).value;
+
+  it('reads dotted paths, indexes and every item, with their types', () => {
+    expect(
+      render({
+        id: '{{payload.evseId}}',
+        first: '{{payload.list[0].idTag}}',
+        tags: '{{payload.list[*].idTag}}',
+        text: '{{station}}/{{payload.nested.deep}}',
+        whole: '{{payload.nested}}',
+      }),
+    ).toEqual({ id: 2, first: 'A', tags: ['A', 'B'], text: 'CP-1/x', whole: { deep: 'x' } });
+  });
+
+  it('leaves out a missing optional value and refuses a missing required one', () => {
+    expect(
+      render({ connectorId: '{{payload.connectorId?}}', list: ['{{payload.no?}}', 1] }),
+    ).toEqual({
+      list: [1],
+    });
+    expect(() => render({ connectorId: '{{payload.connectorId}}' })).toThrow(TemplateError);
+    expect(() => render({ x: '{{nothing.here}}' })).toThrow(/unknown variable nothing/);
+  });
+
+  it('keeps env and now, and takes no paths unless asked', () => {
+    expect(render({ secret: '{{env.SECRET}}' })).toEqual({ secret: 's' });
+    expect(() => renderTemplates({ id: '{{payload.evseId}}' }, { vars, env: {} })).toThrow(
+      TemplateError,
+    );
+  });
+});

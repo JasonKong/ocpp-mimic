@@ -59,7 +59,10 @@ export {
 } from './scenario/files.js';
 export { resolveEv } from './evs.js';
 export {
+  OPERATOR_WITHIN_MS,
+  operatorInstruction,
   runScenario,
+  type CsmsOperator,
   type RunOptions,
   type ScenarioRunResult,
   type ScenarioStatus,

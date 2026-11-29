@@ -69,7 +69,7 @@ steps:
           - idToken: { idToken: '{{groupToken2}}', type: ISO14443 }
             idTokenInfo:
               { status: Accepted, groupIdToken: { idToken: '{{groupId}}', type: Central } }
-          - idToken: { idToken: '{{blockedToken}}', type: ISO14443 }
+          - idToken: { idToken: '{{groupBlockedToken}}', type: ISO14443 }
             idTokenInfo:
               { status: Blocked, groupIdToken: { idToken: '{{groupId}}', type: Central } }
   - expect: { received: SendLocalList, answer: { status: Accepted } }
@@ -77,11 +77,11 @@ steps:
   - plugIn: {}
   - expect: { sent: TransactionEvent, payload: { eventType: Started }, answer: {} }
   # Listed Blocked: the station asks the CSMS, which does not accept it; it does not stop.
-  - presentCard: { idToken: '{{blockedToken}}', result: busy }
+  - presentCard: { idToken: '{{groupBlockedToken}}', result: busy }
   - expect:
       {
         sent: Authorize,
-        payload: { idToken: { idToken: '{{blockedToken}}' } },
+        payload: { idToken: { idToken: '{{groupBlockedToken}}' } },
         answer: { idTokenInfo: { status: { $ne: Accepted } } },
       }
   - expectNo: { sent: TransactionEvent, payload: { eventType: Ended }, within: 500ms }

@@ -10,7 +10,12 @@ import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import { parseCsmsDriver, type CsmsDriver, type Scenario } from '@ocpp-mimic/core';
 import { parseScenarioText } from './scenario/files.js';
-import { runScenario, type RunOptions, type ScenarioRunResult } from './scenario/runner.js';
+import {
+  runScenario,
+  type CsmsOperator,
+  type RunOptions,
+  type ScenarioRunResult,
+} from './scenario/runner.js';
 import type { KnownIdToken } from './csms/builtin-csms.js';
 
 /** The pack's station ids, replaced by the configuration's. */
@@ -23,6 +28,10 @@ export const PRECERT_PROFILES: Readonly<Record<string, string>> = {
   'local-auth-list': 'Local Authorization List Management',
   'smart-charging': 'Smart Charging',
   reservation: 'Reservation',
+  // 1.6 feature profiles
+  firmware: 'Firmware Management',
+  'remote-trigger': 'Remote Trigger',
+  security: 'Security (Whitepaper)',
 };
 
 export interface PrecertSecurity {
@@ -43,16 +52,23 @@ export interface PrecertConfig {
   vars: Record<string, string | number | boolean>;
   /** Two station ids the CSMS knows. */
   stations: [string, string];
+  /**
+   * Give each scenario its own stations, `<id>-<n>`, so none finds what an
+   * earlier one left in the CSMS: for a CSMS that takes any station id.
+   */
+  stationsPerScenario: boolean;
   security: PrecertSecurity;
   idTokens: {
     /** Tokens the CSMS accepts; each scenario takes the next ones, so a token a scenario left in a transaction is not reused soon. */
     valid: string[];
-    blocked: string;
-    expired: string;
+    /** The others are needed by the 2.0.1 part only. */
+    blocked?: string;
+    expired?: string;
     /** A token the CSMS does not know. */
-    unknown: string;
-    group: { id: string; members: [string, string] };
-    masterPass: { group: string; token: string };
+    unknown?: string;
+    /** A group: its idToken (type Central), two Accepted members and a Blocked one. */
+    group?: { id: string; members: [string, string]; blocked: string };
+    masterPass?: { group: string; token: string };
   };
   /** Where relative paths in it are from. */
   directory: string;
@@ -96,6 +112,8 @@ export function parsePrecertConfig(document: unknown, directory: string): Config
   ) {
     problems.push('stations: two station ids the CSMS knows');
   }
+  const perScenario = document.stationsPerScenario ?? false;
+  if (typeof perScenario !== 'boolean') problems.push('stationsPerScenario: true or false');
   const security: PrecertSecurity = { profile: 0 };
   if (document.security !== undefined) {
     if (!isObject(document.security)) problems.push('security: must be a map');
@@ -125,27 +143,38 @@ export function parsePrecertConfig(document: unknown, directory: string): Config
   if (!Array.isArray(valid) || valid.length < 3 || !valid.every((t) => typeof t === 'string')) {
     problems.push('idTokens.valid: at least three tokens the CSMS accepts');
   }
-  const group = isObject(tokens.group) ? tokens.group : {};
-  const members = group.members;
-  if (
-    !Array.isArray(members) ||
-    members.length !== 2 ||
-    !members.every((t) => typeof t === 'string')
-  ) {
-    problems.push('idTokens.group.members: two accepted tokens of the group');
+  // The 2.0.1 part needs them all; the 1.6 part only valid ones.
+  const full = ocpp === '2.0.1';
+  const optional = (path: string, value: unknown) =>
+    value === undefined && !full ? undefined : text(path, value);
+  const idTokens: PrecertConfig['idTokens'] = { valid: (valid as string[]) ?? [] };
+  for (const key of ['blocked', 'expired', 'unknown'] as const) {
+    const value = optional(`idTokens.${key}`, tokens[key]);
+    if (value !== undefined) idTokens[key] = value;
   }
-  const masterPass = isObject(tokens.masterPass) ? tokens.masterPass : {};
-  const idTokens = {
-    valid: (valid as string[]) ?? [],
-    blocked: text('idTokens.blocked', tokens.blocked),
-    expired: text('idTokens.expired', tokens.expired),
-    unknown: text('idTokens.unknown', tokens.unknown),
-    group: { id: text('idTokens.group.id', group.id), members: members as [string, string] },
-    masterPass: {
+  if (tokens.group !== undefined || full) {
+    const group = isObject(tokens.group) ? tokens.group : {};
+    const members = group.members;
+    if (
+      !Array.isArray(members) ||
+      members.length !== 2 ||
+      !members.every((t) => typeof t === 'string')
+    ) {
+      problems.push('idTokens.group.members: two accepted tokens of the group');
+    }
+    idTokens.group = {
+      id: text('idTokens.group.id', group.id),
+      members: members as [string, string],
+      blocked: text('idTokens.group.blocked', group.blocked),
+    };
+  }
+  if (tokens.masterPass !== undefined || full) {
+    const masterPass = isObject(tokens.masterPass) ? tokens.masterPass : {};
+    idTokens.masterPass = {
       group: text('idTokens.masterPass.group', masterPass.group),
       token: text('idTokens.masterPass.token', masterPass.token),
-    },
-  };
+    };
+  }
   const driver = document.driver;
   if (driver !== undefined && (typeof driver !== 'string' || driver === '')) {
     problems.push('driver: a driver file, or builtin, citrineos or steve');
@@ -159,6 +188,7 @@ export function parsePrecertConfig(document: unknown, directory: string): Config
       ...(typeof driver === 'string' && { driver }),
       vars,
       stations: stations as [string, string],
+      stationsPerScenario: perScenario === true,
       security,
       idTokens,
       directory,
@@ -227,45 +257,67 @@ export interface PrecertRunOptions {
   config: PrecertConfig;
   packDir: string;
   /** With an operator, a person makes the CSMS act; otherwise the driver does. */
-  operator?: (instruction: string) => void;
+  operator?: CsmsOperator;
   driver?: CsmsDriver;
   /** Only scenarios naming one of these test cases (`TC_B_01`). */
   only?: readonly string[];
   /** CSMS addresses allowed besides this machine. */
   allowCsms?: readonly string[];
   onResult?: (result: PrecertResult) => void;
+  /** Writes each scenario's frames there, as `ocpp-mimic run --log-dir` does. */
+  logDir?: string;
 }
 
-/** The variables a scenario gets: the configuration's idTokens, with the next valid ones. */
-export function precertVars(config: PrecertConfig, index: number): Record<string, string> {
-  const valid = config.idTokens.valid;
-  const at = (n: number) => valid[(index * 3 + n) % valid.length] ?? '';
-  return {
+/** How many of `validToken`, `validToken2` and `validToken3` a scenario uses. */
+export function validTokensUsed(scenario: Scenario): number {
+  const text = JSON.stringify(scenario.steps);
+  return ['{{validToken}}', '{{validToken2}}', '{{validToken3}}'].filter((t) => text.includes(t))
+    .length;
+}
+
+/**
+ * The variables a scenario gets: the configuration's idTokens, and valid ones
+ * from `next` on, so a token another scenario left in a transaction comes back
+ * only once the list has gone round.
+ */
+export function precertVars(config: PrecertConfig, next: number): Record<string, string> {
+  const { valid, blocked, expired, unknown, group, masterPass } = config.idTokens;
+  const at = (n: number) => valid[(next + n) % valid.length] ?? '';
+  const given = (entries: Record<string, string | undefined>) =>
+    Object.fromEntries(
+      Object.entries(entries).filter((e): e is [string, string] => e[1] !== undefined),
+    );
+  return given({
     validToken: at(0),
     validToken2: at(1),
     validToken3: at(2),
-    blockedToken: config.idTokens.blocked,
-    expiredToken: config.idTokens.expired,
-    unknownToken: config.idTokens.unknown,
-    groupId: config.idTokens.group.id,
-    groupToken: config.idTokens.group.members[0],
-    groupToken2: config.idTokens.group.members[1],
-    masterPassGroup: config.idTokens.masterPass.group,
-    masterPassToken: config.idTokens.masterPass.token,
-  };
+    blockedToken: blocked,
+    expiredToken: expired,
+    unknownToken: unknown,
+    groupId: group?.id,
+    groupToken: group?.members[0],
+    groupToken2: group?.members[1],
+    groupBlockedToken: group?.blocked,
+    masterPassGroup: masterPass?.group,
+    masterPassToken: masterPass?.token,
+  });
 }
 
 /** What the built-in CSMS knows when the pack runs against it. */
 export function builtinTokens(config: PrecertConfig): Record<string, KnownIdToken> {
-  const { idTokens } = config;
-  return {
-    [idTokens.blocked]: { status: 'Blocked' },
-    [idTokens.expired]: { status: 'Expired' },
-    [idTokens.unknown]: { status: 'Invalid' },
-    [idTokens.group.members[0]]: { status: 'Accepted', group: idTokens.group.id },
-    [idTokens.group.members[1]]: { status: 'Accepted', group: idTokens.group.id },
-    [idTokens.masterPass.token]: { status: 'Accepted', group: idTokens.masterPass.group },
-  };
+  const { blocked, expired, unknown, group, masterPass } = config.idTokens;
+  const known: Record<string, KnownIdToken> = {};
+  if (blocked !== undefined) known[blocked] = { status: 'Blocked' };
+  if (expired !== undefined) known[expired] = { status: 'Expired' };
+  if (unknown !== undefined) known[unknown] = { status: 'Invalid' };
+  if (group !== undefined) {
+    known[group.members[0]] = { status: 'Accepted', group: group.id };
+    known[group.members[1]] = { status: 'Accepted', group: group.id };
+    known[group.blocked] = { status: 'Blocked', group: group.id };
+  }
+  if (masterPass !== undefined)
+    known[masterPass.token] = { status: 'Accepted', group: masterPass.group };
+  return known;
 }
 
 /** The pack's scenarios for the configuration's version, with its stations and security. */
@@ -280,12 +332,31 @@ export async function loadPack(
   const names = (await readdir(dir)).filter((f) => f.endsWith('.yaml')).sort();
   const problems: string[] = [];
   const scenarios: { file: string; profile: string; label: string; scenario: Scenario }[] = [];
+  let count = 0;
   for (const name of names) {
     const file = join(dir, name);
-    const text = PACK_STATIONS.reduce(
-      (all, id, i) => all.split(id).join(config.stations[i] ?? id),
-      await readFile(file, 'utf8'),
-    );
+    // Station ids, and the groups a station's Device Model names (station definitions take no templates).
+    const { group, masterPass } = config.idTokens;
+    const groups: [string, string][] = [
+      ...(group === undefined ? [] : [['{{groupId}}', group.id] as [string, string]]),
+      ...(masterPass === undefined
+        ? []
+        : [['{{masterPassGroup}}', masterPass.group] as [string, string]]),
+    ];
+    const swap = (text: string, pairs: [string, string][]) =>
+      pairs.reduce((all, [from, to]) => all.split(from).join(to), text);
+    const text = (await readFile(file, 'utf8'))
+      .split('\n---\n')
+      .map((document) => {
+        count += 1;
+        const suffix = config.stationsPerScenario ? `-${count}` : '';
+        const stations = PACK_STATIONS.map((id, i): [string, string] => [
+          id,
+          `${config.stations[i] ?? id}${suffix}`,
+        ]);
+        return swap(document, [...stations, ...groups]);
+      })
+      .join('\n---\n');
     const parsed = parseScenarioText(text, file, `${config.ocpp}/${name}`);
     problems.push(...parsed.errors);
     const profile = PRECERT_PROFILES[name.replace(/\.yaml$/, '')] ?? name;
@@ -318,23 +389,25 @@ export async function runPrecert(options: PrecertRunOptions): Promise<PrecertRes
   if (!pack.ok) throw new Error(pack.problems.join('\n'));
   const results: PrecertResult[] = [];
   const builtin = config.csms === 'builtin';
-  let index = 0;
+  let next = 0;
   for (const { profile, label, scenario } of pack.scenarios) {
-    const testCases = nameTestCases(scenario.name);
+    // 1.6 has no public test cases: a scenario stands for itself.
+    const named = nameTestCases(scenario.name);
+    const testCases = named.length > 0 ? named : [scenario.name];
     if (options.only !== undefined && options.only.length > 0) {
       if (!testCases.some((tc) => options.only?.includes(tc))) continue;
     }
     const vars: Record<string, string> = {
       ...Object.fromEntries(Object.entries(config.vars).map(([k, v]) => [k, String(v)])),
-      ...precertVars(config, index++),
+      ...precertVars(config, next),
     };
+    next += validTokensUsed(scenario);
     const runOptions: RunOptions = {
       vars,
       personaDirs: [join(packDir, 'personas')],
-      ...(!builtin && {
-        csms: config.csms,
-        allowCsms: [config.csms, ...(options.allowCsms ?? [])],
-      }),
+      ...(options.logDir !== undefined && { logDir: options.logDir }),
+      // Like `run`: a CSMS beyond this machine only with --allow-csms.
+      ...(!builtin && { csms: config.csms, allowCsms: [...(options.allowCsms ?? [])] }),
       ...(builtin && { builtinIdTokens: builtinTokens(config) }),
       ...(options.operator !== undefined
         ? { csmsActions: { operator: options.operator } }
@@ -407,8 +480,10 @@ export function precertMarkdown(
       '| Test case | Result | Scenarios |',
       '| --- | --- | --- |',
     );
-    for (const row of of)
-      lines.push(`| ${row.testCase}_CSMS | ${row.status} | ${row.scenarios.join(', ')} |`);
+    for (const row of of) {
+      const id = /^TC_[A-Z]_\d+$/.test(row.testCase) ? `${row.testCase}_CSMS` : row.testCase;
+      lines.push(`| ${id} | ${row.status} | ${row.scenarios.join(', ')} |`);
+    }
     lines.push('');
   }
   const failing = results.filter((r) => r.status !== 'passed');

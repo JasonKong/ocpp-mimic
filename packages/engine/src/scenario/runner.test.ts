@@ -108,6 +108,86 @@ steps:
     },
   );
 
+  it(
+    'csmsAction needs a driver or an operator; a driver makes the CSMS send it',
+    { timeout: 20_000 },
+    async () => {
+      const reset = scenario(`
+name: Reset by the CSMS
+station: { id: SIM-ACT, persona: generic-2.0.1 }
+steps:
+  - csmsAction: { action: Reset, payload: { type: Immediate } }
+  - expect: { received: Reset, answer: { status: Accepted } }
+`);
+      const bare = await runScenario(reset, 'reset', FAST);
+      expect(bare.steps[0]).toMatchObject({
+        status: 'failed',
+        message: 'csmsAction needs a CSMS driver or an operator (ocpp-mimic precert)',
+      });
+      const driver = {
+        name: 'test',
+        vars: {},
+        login: [],
+        headers: {},
+        actions: {
+          '*': [
+            {
+              kind: 'http' as const,
+              method: 'POST' as const,
+              url: '{{csmsApiUrl}}/api/stations/{{station}}/call',
+              json: { action: '{{action}}', payload: '{{payload}}' },
+            },
+          ],
+        },
+      };
+      const driven = await runScenario(reset, 'reset', { ...FAST, csmsActions: { driver } });
+      expect([driven.status, driven.error]).toEqual(['passed', undefined]);
+      const none = { ...driver, actions: { Reset: [] } };
+      const missing = await runScenario(
+        scenario(`
+name: Unlock
+station: { id: SIM-ACT, persona: generic-2.0.1 }
+steps:
+  - csmsAction: { action: UnlockConnector, payload: { evseId: 1, connectorId: 1 } }
+`),
+        'unlock',
+        { ...FAST, csmsActions: { driver: none } },
+      );
+      expect(missing.steps[0]?.message).toBe(
+        'the test driver cannot make the CSMS send UnlockConnector',
+      );
+    },
+  );
+
+  it(
+    'pairs an expected CALL with its own answer when the CSMS uses an id again',
+    { timeout: 30_000 },
+    async () => {
+      // The built-in CSMS counts CALL ids per connection: after the reset, csms-1 comes again.
+      const result = await runScenario(
+        scenario(`
+name: Two resets
+station: { id: SIM-IDS, persona: regression-2.0.1 }
+steps:
+  - presentCard: { idToken: TAG-1, result: authorized }
+  - plugIn: {}
+  - csmsCall: { action: Reset, payload: { type: OnIdle }, answer: { status: Scheduled } }
+  - presentCard: { idToken: TAG-1, result: stopping }
+  - expect: { sent: BootNotification, payload: { reason: RemoteReset }, within: 15s }
+  - csmsCall: { action: Reset, payload: { type: Immediate }, answer: { status: Accepted } }
+  - expect: { received: Reset, payload: { type: Immediate }, answer: { status: Accepted } }
+`),
+        'ids',
+        { ...FAST, personaDirs: [PERSONAS] },
+      );
+      expect([
+        result.status,
+        result.error,
+        result.steps.find((s) => s.status === 'failed')?.message,
+      ]).toEqual(['passed', undefined, undefined]);
+    },
+  );
+
   it("refuses actions that do not exist in the station's OCPP version, before running", async () => {
     const result = await runScenario(
       scenario(`name: wrong version

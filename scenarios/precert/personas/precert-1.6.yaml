@@ -1,0 +1,13 @@
+# The pre-certification pack's 1.6 charge point: short reset
+# and firmware times, so the scenarios run quickly.
+persona: precert-1.6
+extends: generic-1.6
+description: The precert pack's 1.6 charge point, with short downtimes
+timing:
+  resetDowntime:
+    soft: 1s
+    hard: 2s
+firmware:
+  downloadTime: 1s
+  installTime: 1s
+  uploadTime: 1s

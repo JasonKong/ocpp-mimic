@@ -1,0 +1,30 @@
+# OCPP 1.6 pre-certification pack: Firmware Management, for a central system.
+# OCA's 1.6 test cases are not public: these follow the operations of the
+# feature profile. ocpp-mimic precert runs them; see scenarios/precert/README.md.
+name: The CSMS updates the firmware and fetches diagnostics
+station: { id: PRECERT-CS-1, persona: precert-1.6 }
+steps:
+  - expect: { sent: BootNotification } # the first boot; later expects find the next one
+  - csmsAction:
+      action: UpdateFirmware
+      payload:
+        location: ftp://fw.example.com/fw-2.6.0.bin
+        retrieveDate: '{{now+3s}}'
+        retries: 1
+        retryInterval: 1
+  - expect: { received: UpdateFirmware, payload: { location: 'ftp://fw.example.com/fw-2.6.0.bin' } }
+  - expect: { sent: FirmwareStatusNotification, payload: { status: Downloading }, within: 15s }
+  - expect: { sent: FirmwareStatusNotification, payload: { status: Installing }, within: 15s }
+  - expect: { sent: BootNotification, payload: { firmwareVersion: 2.6.0 }, within: 15s }
+  - expect: { sent: FirmwareStatusNotification, payload: { status: Installed }, answer: {} }
+  - csmsAction:
+      action: GetDiagnostics
+      payload:
+        location: ftp://logs.example.com/
+  - expect: { received: GetDiagnostics, answer: { fileName: { $regex: '^diagnostics-' } } }
+  - expect: { sent: DiagnosticsStatusNotification, payload: { status: Uploaded }, answer: {} }
+  - csmsAction:
+      action: TriggerMessage
+      payload:
+        requestedMessage: FirmwareStatusNotification
+  - expect: { sent: FirmwareStatusNotification, payload: { status: Idle } }

@@ -1,0 +1,202 @@
+# SteVe 3.14.1 through its REST API (/steve/api/v1/operations/<Action>), which
+# takes the charge point list and its own parameter names: this maps the OCPP
+# 1.6 request onto them. HTTP Basic with the admin user's API password from the
+# STEVE_API_SECRET environment variable. SteVe sets charging profiles it
+# stores: `chargingProfilePk` names the one to send (tools/steve/register.sh
+# --charging-profile adds 1001, the profile the pack expects).
+driver: SteVe
+vars: { api: http://localhost:8180/steve/api/v1, user: admin, chargingProfilePk: 1001 }
+actions:
+  RemoteStartTransaction:
+    method: POST
+    url: '{{api}}/operations/RemoteStartTransaction'
+    basicAuth: &steve { user: '{{user}}', password: '{{env.STEVE_API_SECRET}}' }
+    json:
+      {
+        chargeBoxIdList: ['{{station}}'],
+        connectorId: '{{payload.connectorId?}}',
+        idTag: '{{payload.idTag}}',
+      }
+  RemoteStopTransaction:
+    method: POST
+    url: '{{api}}/operations/RemoteStopTransaction'
+    basicAuth: *steve
+    json: { chargeBoxIdList: ['{{station}}'], transactionId: '{{payload.transactionId}}' }
+  TriggerMessage:
+    method: POST
+    url: '{{api}}/operations/TriggerMessage'
+    basicAuth: *steve
+    json:
+      {
+        chargeBoxIdList: ['{{station}}'],
+        triggerMessage: '{{payload.requestedMessage}}',
+        connectorId: '{{payload.connectorId?}}',
+      }
+  ExtendedTriggerMessage:
+    method: POST
+    url: '{{api}}/operations/ExtendedTriggerMessage'
+    basicAuth: *steve
+    json:
+      {
+        chargeBoxIdList: ['{{station}}'],
+        triggerMessage: '{{payload.requestedMessage}}',
+        connectorId: '{{payload.connectorId?}}',
+      }
+  ChangeConfiguration:
+    method: POST
+    url: '{{api}}/operations/ChangeConfiguration'
+    basicAuth: *steve
+    json:
+      {
+        chargeBoxIdList: ['{{station}}'],
+        keyType: PREDEFINED,
+        confKey: '{{payload.key}}',
+        value: '{{payload.value}}',
+      }
+  GetConfiguration:
+    method: POST
+    url: '{{api}}/operations/GetConfiguration'
+    basicAuth: *steve
+    json: { chargeBoxIdList: ['{{station}}'], confKeyList: '{{payload.key?}}' }
+  UnlockConnector:
+    method: POST
+    url: '{{api}}/operations/UnlockConnector'
+    basicAuth: *steve
+    json: { chargeBoxIdList: ['{{station}}'], connectorId: '{{payload.connectorId}}' }
+  ChangeAvailability:
+    method: POST
+    url: '{{api}}/operations/ChangeAvailability'
+    basicAuth: *steve
+    json:
+      {
+        chargeBoxIdList: ['{{station}}'],
+        connectorId: '{{payload.connectorId}}',
+        availType: '{{payload.type}}',
+      }
+  Reset:
+    method: POST
+    url: '{{api}}/operations/Reset'
+    basicAuth: *steve
+    json: { chargeBoxIdList: ['{{station}}'], resetType: '{{payload.type}}' }
+  ClearCache:
+    method: POST
+    url: '{{api}}/operations/ClearCache'
+    basicAuth: *steve
+    json: { chargeBoxIdList: ['{{station}}'] }
+  SendLocalList:
+    method: POST
+    url: '{{api}}/operations/SendLocalList'
+    basicAuth: *steve
+    json:
+      {
+        chargeBoxIdList: ['{{station}}'],
+        listVersion: '{{payload.listVersion}}',
+        updateType: '{{payload.updateType}}',
+        addUpdateList: '{{payload.localAuthorizationList[*].idTag?}}',
+      }
+  GetLocalListVersion:
+    method: POST
+    url: '{{api}}/operations/GetLocalListVersion'
+    basicAuth: *steve
+    json: { chargeBoxIdList: ['{{station}}'] }
+  ReserveNow:
+    method: POST
+    url: '{{api}}/operations/ReserveNow'
+    basicAuth: *steve
+    json:
+      {
+        chargeBoxIdList: ['{{station}}'],
+        connectorId: '{{payload.connectorId}}',
+        expiry: '{{payload.expiryDate}}',
+        idTag: '{{payload.idTag}}',
+      }
+  CancelReservation:
+    method: POST
+    url: '{{api}}/operations/CancelReservation'
+    basicAuth: *steve
+    json: { chargeBoxIdList: ['{{station}}'], reservationId: '{{payload.reservationId}}' }
+  SetChargingProfile:
+    method: POST
+    url: '{{api}}/operations/SetChargingProfile'
+    basicAuth: *steve
+    json:
+      {
+        chargeBoxIdList: ['{{station}}'],
+        connectorId: '{{payload.connectorId}}',
+        chargingProfilePk: '{{chargingProfilePk}}',
+      }
+  GetCompositeSchedule:
+    method: POST
+    url: '{{api}}/operations/GetCompositeSchedule'
+    basicAuth: *steve
+    json:
+      {
+        chargeBoxIdList: ['{{station}}'],
+        connectorId: '{{payload.connectorId}}',
+        durationInSeconds: '{{payload.duration}}',
+        chargingRateUnit: '{{payload.chargingRateUnit?}}',
+      }
+  ClearChargingProfile:
+    method: POST
+    url: '{{api}}/operations/ClearChargingProfile'
+    basicAuth: *steve
+    json:
+      {
+        chargeBoxIdList: ['{{station}}'],
+        filterType: ChargingProfileId,
+        chargingProfilePk: '{{chargingProfilePk}}',
+      }
+  UpdateFirmware:
+    method: POST
+    url: '{{api}}/operations/UpdateFirmware'
+    basicAuth: *steve
+    json:
+      {
+        chargeBoxIdList: ['{{station}}'],
+        location: '{{payload.location}}',
+        retrieveDateTime: '{{payload.retrieveDate}}',
+        retries: '{{payload.retries?}}',
+        retryInterval: '{{payload.retryInterval?}}',
+      }
+  GetDiagnostics:
+    method: POST
+    url: '{{api}}/operations/GetDiagnostics'
+    basicAuth: *steve
+    json: { chargeBoxIdList: ['{{station}}'], location: '{{payload.location}}' }
+  GetLog:
+    method: POST
+    url: '{{api}}/operations/GetLog'
+    basicAuth: *steve
+    json:
+      {
+        chargeBoxIdList: ['{{station}}'],
+        logType: '{{payload.logType}}',
+        location: '{{payload.log.remoteLocation}}',
+      }
+  InstallCertificate:
+    method: POST
+    url: '{{api}}/operations/InstallCertificate'
+    basicAuth: *steve
+    json:
+      {
+        chargeBoxIdList: ['{{station}}'],
+        certificateType: '{{payload.certificateType}}',
+        certificate: '{{payload.certificate}}',
+      }
+  GetInstalledCertificateIds:
+    method: POST
+    url: '{{api}}/operations/GetInstalledCertificateIds'
+    basicAuth: *steve
+    json: { chargeBoxIdList: ['{{station}}'], certificateType: '{{payload.certificateType}}' }
+  SignedUpdateFirmware:
+    method: POST
+    url: '{{api}}/operations/SignedUpdateFirmware'
+    basicAuth: *steve
+    json:
+      {
+        chargeBoxIdList: ['{{station}}'],
+        location: '{{payload.firmware.location}}',
+        retrieveDateTime: '{{payload.firmware.retrieveDateTime}}',
+        signature: '{{payload.firmware.signature}}',
+        signingCertificate: '{{payload.firmware.signingCertificate}}',
+      }

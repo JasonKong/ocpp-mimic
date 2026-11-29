@@ -487,3 +487,43 @@ describe('parseCommand', () => {
     expect(parseCommand(['-v'])).toEqual({ kind: 'version' });
   });
 });
+
+describe('precert', () => {
+  it('reads the configuration and the options', () => {
+    expect(parseCommand(['precert'])).toEqual({
+      kind: 'precert',
+      interactive: false,
+      cases: [],
+      allowCsms: [],
+    });
+    expect(
+      parseCommand([
+        'precert',
+        'mine.yaml',
+        '--interactive',
+        '--case',
+        'TC_B_01',
+        '--report-dir',
+        'out',
+        '--junit',
+        'out/precert.xml',
+        '--log-dir',
+        'logs',
+      ]),
+    ).toEqual({
+      kind: 'precert',
+      config: 'mine.yaml',
+      interactive: true,
+      cases: ['TC_B_01'],
+      reportDir: 'out',
+      junit: 'out/precert.xml',
+      logDir: 'logs',
+      allowCsms: [],
+    });
+    expect(parseCommand(['precert', '--case', 'B01'])).toMatchObject({
+      kind: 'error',
+      message: '--case takes a test case id such as TC_B_01, got B01',
+    });
+    expect(parseCommand(['precert', 'a.yaml', 'b.yaml'])).toMatchObject({ kind: 'error' });
+  });
+});

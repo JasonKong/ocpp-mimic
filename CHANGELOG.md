@@ -6,6 +6,9 @@ Every user-visible change to ocpp-mimic is listed here, newest first. The format
 
 ### Added
 
+- **The CSMS pre-certification pack**: `ocpp-mimic precert [config]` rehearses OCA's `_CSMS` test cases of OCPP 2.0.1 Part 6 (Core, Local Authorization List Management, Smart Charging, Reservation) against a CSMS, with a 1.6 part by feature profile. A configuration (`precert.yaml`) names the CSMS, its security profile, the stations and idTokens it knows, and a driver that makes it send each command through its API; drivers for the built-in CSMS, CitrineOS and SteVe ship with it, and `--interactive` lets a person do the CSMS's part instead. The report groups the outcomes by certification profile and test case (`--report-dir`, `--junit`). `ocpp-mimic samples` copies the pack, and CI runs it against the built-in CSMS and CitrineOS, and its 1.6 part against SteVe.
+- **The `csmsAction` scenario step**: the CSMS under test must send this CALL, through a driver or an operator. A driver is a YAML file mapping each CSMS action to HTTP requests, with templates that also take paths (`{{payload.evseId}}`, `{{list[*].idTag}}`, `{{x?}}` for an optional value). An `http` step's `expect.status` may list several statuses.
+- **The built-in CSMS knows idTokens**: `idTokens` in its options gives tokens a status and a group for Authorize, StartTransaction and TransactionEvent.
 - **Security profiles against CitrineOS**: the CitrineOS test stack serves security profiles 1 to 3 with the committed test PKI (`tools/citrineos/websocket-servers.json`), and `scenarios/citrineos/security-profiles.yaml` follows TC_A_01, A_03, A_04, A_07 to A_10 and A_19 for a CSMS against it. `tools/citrineos/register.sh --station <id>` adds the stations CitrineOS must know.
 - **A refuse-password switch** (`refusePassword` in `setBehaviour`, the API and the Web UI's failures): a new password (1.6 AuthorizationKey, 2.x BasicAuthPassword) is Rejected.
 - **A Security panel in the Web UI's station view**: the Security Profile, installed certificates, the last connection error and the latest security events, and a form to raise one. Station snapshots carry `securityProfile`.
@@ -28,6 +31,9 @@ Every user-visible change to ocpp-mimic is listed here, newest first. The format
 
 ### Fixed
 
+- An `expect` with `answer` paired a CSMS CALL with the first answer of the same message id, which a CSMS may use again on a new connection (the built-in CSMS does); it now takes the first answer after the CALL.
+- The built-in CSMS answers a DataTransfer with UnknownVendorId instead of Accepted: it implements no vendor's extensions (P02.FR.06).
+- A 2.x station reboots for a firmware update only once the CSMS has answered its InstallRebooting notification (or MessageTimeout has passed), so the CSMS hears it before the connection goes.
 - Clock-aligned meter values of a 2.x station: an idle EVSE reports in MeterValues whenever AlignedDataCtrlr.Interval is set (J01.FR.14), and AlignedDataCtrlr.SendDuringIdle true stops clock-aligned values while any transaction runs (J01.FR.20). Before, SendDuringIdle turned the idle values on and did nothing during transactions.
 - A 2.x station whose boot the CSMS Rejected answers the CSMS's calls with CALLERROR SecurityError (B03.FR.08).
 - A 2.x station accepted any BasicAuthPassword up to 40 characters; it now takes only a passwordString of 16 to 40 characters (A00.FR.205).

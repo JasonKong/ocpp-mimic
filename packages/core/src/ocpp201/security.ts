@@ -417,11 +417,13 @@ export function createSecurity201(options: Security201Options): Security201 {
   let update: { requestId: number; cancelled: boolean } | undefined;
   let installedPendingReport = restored?.installedPendingReport;
 
-  function reportFirmware(status: FirmwareStatusEnumType, requestId: number): void {
+  /** Sends the status; the promise settles with the CSMS's answer (or at once offline). */
+  function reportFirmware(status: FirmwareStatusEnumType, requestId: number): Promise<unknown> {
     firmwareStatus = status;
     lastFirmware = { status, requestId };
-    void options.send('FirmwareStatusNotification', { status, requestId });
+    const sent = options.send('FirmwareStatusNotification', { status, requestId });
     changed();
+    return sent ?? Promise.resolve(undefined);
   }
 
   async function withRetries(
@@ -442,20 +444,20 @@ export function createSecurity201(options: Security201Options): Security201 {
     const { firmware, requestId } = request;
     const finish = (status: FirmwareStatusEnumType) => {
       options.firmwareAbandoned?.();
-      reportFirmware(status, requestId);
+      void reportFirmware(status, requestId);
       firmwareStatus = 'Idle';
       if (update === current) update = undefined;
     };
     const waitUntil = async (at: string | undefined, scheduled: FirmwareStatusEnumType) => {
       const ms = at === undefined ? 0 : Date.parse(at) - now();
       if (ms > 0) {
-        reportFirmware(scheduled, requestId);
+        void reportFirmware(scheduled, requestId);
         await delay(ms);
       }
     };
     await waitUntil(firmware.retrieveDateTime, 'DownloadScheduled');
     if (current.cancelled) return;
-    reportFirmware('Downloading', requestId);
+    void reportFirmware('Downloading', requestId);
     let image: Uint8Array | undefined;
     const downloaded = await withRetries(
       async () => {
@@ -472,7 +474,7 @@ export function createSecurity201(options: Security201Options): Security201 {
     );
     if (current.cancelled) return;
     if (!downloaded) return finish('DownloadFailed');
-    reportFirmware('Downloaded', requestId);
+    void reportFirmware('Downloaded', requestId);
     // Signed firmware is checked against its signature (L01.FR.04); unsigned firmware is L02.
     if (firmware.signature !== undefined && firmware.signingCertificate !== undefined) {
       const verified =
@@ -484,16 +486,16 @@ export function createSecurity201(options: Security201Options): Security201 {
         securityEvent('InvalidFirmwareSignature', firmware.location.slice(0, 200));
         return;
       }
-      reportFirmware('SignatureVerified', requestId);
+      void reportFirmware('SignatureVerified', requestId);
     }
     await waitUntil(firmware.installDateTime, 'InstallScheduled');
     // Installing waits for the transactions to end (L01.FR.06), scheduled meanwhile (TC_L_15_CS).
     if (firmwareStatus !== 'InstallScheduled' && options.transactionsRunning?.() === true) {
-      reportFirmware('InstallScheduled', requestId);
+      void reportFirmware('InstallScheduled', requestId);
     }
     await options.noTransactions();
     if (current.cancelled) return;
-    reportFirmware('Installing', requestId);
+    void reportFirmware('Installing', requestId);
     await delay(settings.installMs);
     if (current.cancelled) return;
     if (settings.install === 'fail') return finish('InstallationFailed');
@@ -501,9 +503,10 @@ export function createSecurity201(options: Security201Options): Security201 {
     firmwareVersion = firmwareVersionFrom(firmware.location, firmwareVersion);
     // The new firmware reports Installed after the reboot (L01.FR.32 a).
     installedPendingReport = requestId;
-    reportFirmware('InstallRebooting', requestId);
-    log(`firmware ${firmwareVersion} installed; rebooting`);
     update = undefined;
+    // The CSMS hears InstallRebooting before the connection goes (or MessageTimeout passes).
+    await reportFirmware('InstallRebooting', requestId);
+    log(`firmware ${firmwareVersion} installed; rebooting`);
     options.reboot();
   }
 
@@ -914,7 +917,7 @@ export function createSecurity201(options: Security201Options): Security201 {
 
     bootAccepted() {
       if (installedPendingReport === undefined) return;
-      reportFirmware('Installed', installedPendingReport);
+      void reportFirmware('Installed', installedPendingReport);
       installedPendingReport = undefined;
       firmwareStatus = 'Idle';
       securityEvent('FirmwareUpdated', `firmware ${firmwareVersion ?? 'unknown'}`);

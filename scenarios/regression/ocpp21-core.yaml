@@ -97,11 +97,12 @@ steps:
 name: P02 A 2.1 station sends a DataTransfer to the CSMS
 station: { id: REG21-DATA, persona: regression-2.1 }
 steps:
-  - dataTransfer: { vendorId: org.example.mimic, messageId: hello, data: { n: 1 } }
+  # The built-in CSMS knows no vendor's extensions (P02.FR.06).
+  - dataTransfer: { vendorId: org.example.unknown, messageId: hello, data: { n: 1 } }
   - expect:
       sent: DataTransfer
-      payload: { vendorId: org.example.mimic, messageId: hello, data: { n: 1 } }
-      answer: { status: Accepted }
+      payload: { vendorId: org.example.unknown, messageId: hello, data: { n: 1 } }
+      answer: { status: UnknownVendorId }
   - csmsReply: { action: DataTransfer, payload: { status: UnknownMessageId }, times: 1 }
   - dataTransfer: { vendorId: org.example.mimic, messageId: unknown }
   - expect:

@@ -144,6 +144,43 @@ jobs:
           path: reports/scenarios.xml
           if-no-files-found: warn
 
+  precert:
+    name: precert pack
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      # The pre-certification pack against the built-in CSMS, through its driver.
+      - name: Run the 2.0.1 and 1.6 pack against the built-in CSMS
+        run: |
+          set -o pipefail
+          node packages/cli/dist/main.js precert \
+            --report-dir reports/precert-2.0.1 --junit reports/precert-2.0.1.xml | tee reports-console.txt
+          node packages/cli/dist/main.js precert scenarios/precert/builtin-1.6.yaml \
+            --report-dir reports/precert-1.6 --junit reports/precert-1.6.xml | tee -a reports-console.txt
+      - name: Add the reports to the job summary
+        if: always()
+        run: |
+          for version in 2.0.1 1.6; do
+            if [ -f "reports/precert-$version/precert.md" ]; then
+              cat "reports/precert-$version/precert.md" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+      - name: Upload the reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: precert-reports
+          path: reports/
+          if-no-files-found: warn
+
   adversarial:
     name: adversarial pack
     runs-on: ubuntu-latest

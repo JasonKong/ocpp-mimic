@@ -23,7 +23,7 @@ idTokens:
   expired: AA00100E
   # A token the CSMS does not know
   unknown: AA0010FF
-  # A group: its idToken (type Central) and two Accepted members
-  group: { id: PRECERT-GROUP, members: [AA001101, AA001102] }
+  # A group: its idToken (type Central), two Accepted members and a Blocked one
+  group: { id: PRECERT-GROUP, members: [AA001101, AA001102], blocked: AA001103 }
   # The station's Master Pass group (AuthCtrlr.MasterPassGroupId) and a token in it
   masterPass: { group: PRECERT-MASTER, token: AA0011AA }

@@ -1,0 +1,14 @@
+# precert.yaml for the pack's 1.6 part against the SteVe test stack
+# (tools/steve): what the SteVe workflow runs. Needs STEVE_API_SECRET in the
+# environment, the charge points PRECERT-STEVE-1-<n> and PRECERT-STEVE-2-<n>
+# (n from 1 to 11) and the tags below registered, and charging profile 1001
+# (tools/steve/register.sh --charging-profile).
+csms: ws://localhost:8180/steve/websocket/CentralSystemService
+ocpp: '1.6'
+driver: steve
+vars: { api: http://localhost:8180/steve/api/v1 }
+stations: [PRECERT-STEVE-1, PRECERT-STEVE-2]
+# Each scenario gets its own charge points, registered as above.
+stationsPerScenario: true
+idTokens:
+  valid: [TAG-P01, TAG-P02, TAG-P03, TAG-P04, TAG-P05, TAG-P06, TAG-P07, TAG-P08]

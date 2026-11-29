@@ -27,6 +27,22 @@ describe('scenario validation', () => {
     });
   });
 
+  it('reads csmsAction steps and http expectations with several statuses', () => {
+    const scenario = valid({
+      steps: [
+        { csmsAction: { action: 'Reset', payload: { type: 'Soft' }, within: '2m' } },
+        { csmsAction: { action: 'ClearCache' } },
+        { http: { url: 'http://localhost/x', expect: { status: [200, 502] } } },
+      ],
+    });
+    expect(scenario.steps).toEqual([
+      { kind: 'csmsAction', action: 'Reset', payload: { type: 'Soft' }, withinMs: 120_000 },
+      { kind: 'csmsAction', action: 'ClearCache', payload: {} },
+      { kind: 'http', method: 'GET', url: 'http://localhost/x', expect: { status: [200, 502] } },
+    ]);
+    expect(stepLabel(scenario.steps[0]!)).toBe('csmsAction Reset');
+  });
+
   it('turns every step kind into a typed step', () => {
     const scenario = valid({
       stations: [

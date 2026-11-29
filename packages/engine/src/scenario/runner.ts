@@ -115,10 +115,16 @@ export interface RunOptions {
    * How `csmsAction` steps reach the CSMS under test: a driver's HTTP requests
    * on its API, or an operator who is told what to make the CSMS do.
    */
-  csmsActions?: { driver: CsmsDriver } | { operator: (instruction: string) => void };
+  csmsActions?: { driver: CsmsDriver } | { operator: CsmsOperator };
   /** The idTokens a scenario's built-in CSMS knows (status and group), for the precert pack. */
   builtinIdTokens?: BuiltinCsmsOptions['idTokens'];
 }
+
+/** Told what to make the CSMS do: the instruction to show, and the same as data. */
+export type CsmsOperator = (
+  instruction: string,
+  request: { station: string; action: string; payload: unknown },
+) => void;
 
 /** How long an operator gets to make the CSMS send a CALL (csmsAction). */
 export const OPERATOR_WITHIN_MS = 300_000;
@@ -717,7 +723,11 @@ export async function runScenario(
         throw new StepFailure('csmsAction needs a CSMS driver or an operator (ocpp-mimic precert)');
       }
       if ('operator' in handler) {
-        handler.operator(operatorInstruction(step.action, station.id, step.payload));
+        handler.operator(operatorInstruction(step.action, station.id, step.payload), {
+          station: station.id,
+          action: step.action,
+          payload: step.payload,
+        });
         const withinMs = Math.min(step.withinMs ?? OPERATOR_WITHIN_MS, Math.max(0, timeLeft()));
         const until = now() + withinMs;
         for (;;) {
@@ -886,9 +896,11 @@ export async function runScenario(
           }
           let answer: unknown;
           if (needAnswer) {
+            // The first answer after the CALL: a CSMS may use an id again on a new connection.
             const reply = log.frames.find(
               (f) =>
                 f.stationId === station.id &&
+                f.seq > call.seq &&
                 f.uniqueId === call.uniqueId &&
                 (f.messageType === 3 || f.messageType === 4),
             );

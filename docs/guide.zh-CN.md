@@ -39,7 +39,7 @@ ocpp-mimic --version
 ocpp-mimic samples scenarios
 ```
 
-`ocpp-mimic samples <目录>` 把示例 persona、示例场景、场景模板、压测计划、导入映射和日志复制到 `<目录>`，已有的文件保留不动。目录用 `scenarios` 时，本手册里的路径（`scenarios/personas`、`scenarios/examples`、`scenarios/load` 等）可以直接使用。Node.js 低于 24 时，命令会说明需要哪个版本。指定版本用 `npm install --global ocpp-mimic@0.4.2` 安装。从 0.4.2 起这个包在 [npm](https://www.npmjs.com/package/ocpp-mimic) 上，每个 [GitHub Release](https://github.com/JasonKong/ocpp-mimic/releases) 也都附带它：0.4.2 之前的版本从对应的发布安装，例如 `npm install --global https://github.com/JasonKong/ocpp-mimic/releases/download/v0.4.0/ocpp-mimic-0.4.0.tgz`。npm 包、发布附带的包（从 0.5.0 起）和 Docker 镜像都可以对照构建它们的 workflow 进行验证：方法见 [SECURITY.md](../SECURITY.md#verifying-a-release)。
+`ocpp-mimic samples <目录>` 把示例 persona、示例场景、场景模板、压测计划、导入映射、日志和预认证用例包复制到 `<目录>`，已有的文件保留不动。目录用 `scenarios` 时，本手册里的路径（`scenarios/personas`、`scenarios/examples`、`scenarios/load` 等）可以直接使用。Node.js 低于 24 时，命令会说明需要哪个版本。指定版本用 `npm install --global ocpp-mimic@0.4.2` 安装。从 0.4.2 起这个包在 [npm](https://www.npmjs.com/package/ocpp-mimic) 上，每个 [GitHub Release](https://github.com/JasonKong/ocpp-mimic/releases) 也都附带它：0.4.2 之前的版本从对应的发布安装，例如 `npm install --global https://github.com/JasonKong/ocpp-mimic/releases/download/v0.4.0/ocpp-mimic-0.4.0.tgz`。npm 包、发布附带的包（从 0.5.0 起）和 Docker 镜像都可以对照构建它们的 workflow 进行验证：方法见 [SECURITY.md](../SECURITY.md#verifying-a-release)。
 
 **在 Docker 里运行**：见下面的[在 Docker 里运行](#在-docker-里运行)。
 
@@ -664,6 +664,7 @@ ocpp-mimic run my-tests/ --csms ws://127.0.0.1:8081 --var APP=http://127.0.0.1:3
 | --- | --- |
 | `csmsCall: { action, payload, answer \| error \| noAnswer }` | CSMS 下发一条命令，并检查应答、期望的 CALLERROR 错误码，或在 `noAnswer` 时间内没有应答 |
 | `csmsReply: { action, payload \| error \| ignore, times }` | CSMS 如何应答桩接下来 `times` 次 `action` 调用（默认全部） |
+| `csmsAction: { action, payload, within }` | 被测 CSMS 必须发出这条 CALL：由 precert 驱动触发，或者在 `--interactive` 下由操作员完成（见“演练 CSMS 认证”）；之后用 `expect: { received }` 检查 |
 
 `http` 用来调用被测系统，例如你的应用里发起充电的 API：
 
@@ -724,6 +725,34 @@ CSMS 步骤（`csmsCall`、`csmsReply`）只能配合内置 CSMS 使用；测你
 | **连接器可用性** | 默认用 NotifyEvent 上报；对还在用旧消息的 CSMS，在 persona 里设 `connectorStatus: StatusNotification` |
 
 不模拟：双向充放电（V2X）、DER 控制、换电、即插即充（Plug & Charge）证书和本地控制器。设计方案的“OCPP 2.1 coverage”逐块列出了覆盖情况。OCA 还没有发布 2.1 的测试用例，所以 [conformance.md](conformance.md) 按各功能块的用例衡量 2.1（`conformance/ocpp21.yaml`）：2.1 场景的名称带有用例 ID（例如 `C25`），或者带有属于这个用例的 2.0.1 测试用例，就算覆盖了这个用例。
+
+### 演练 CSMS 认证：precert 用例包
+
+`ocpp-mimic precert` 运行预认证用例包：OCA 在 OCPP 2.0.1 Part 6 里为 ocpp-mimic 实现的认证配置（Core、Local Authorization List Management、Smart Charging 和 Reservation）列出的 `_CSMS` 测试用例，写成任何 CSMS 都能跑的场景，由 ocpp-mimic 扮演充电桩。这只是演练，不是认证（认证由 OCA 的测试工具决定），用来尽早发现你的 CSMS 会在哪里失败。只能针对你自己运行或者获准测试的 CSMS 运行。
+
+```bash
+ocpp-mimic precert                                   # 对内置 CSMS 运行 2.0.1 部分
+ocpp-mimic samples samples                           # 把用例包复制到 samples/precert
+ocpp-mimic precert my-precert.yaml --report-dir out  # 对你的 CSMS 运行
+```
+
+配置文件 `precert.yaml` 说明测哪个 CSMS、ocpp-mimic 怎样驱动它；可以从 `samples/precert/builtin.yaml` 开始：
+
+| 键 | 含义 |
+| --- | --- |
+| `csms` | `builtin`，或 CSMS 的 `ws://` / `wss://` 地址（不在本机时还要加 `--allow-csms`） |
+| `ocpp` | `2.0.1`，或者 `1.6`：1.6 部分按各功能 profile 的操作编写（OCA 的 1.6 测试用例不公开） |
+| `driver` | ocpp-mimic 怎样让 CSMS 发出每条命令：`builtin`、`citrineos`、`steve`，或你自己写的驱动文件 |
+| `vars` | 驱动要用的值，例如 CSMS API 的地址 |
+| `stations` | CSMS 认识的两个桩 ID；对接受任意 ID 的 CSMS，`stationsPerScenario: true` 让每个场景用自己的桩（`<id>-<n>`） |
+| `security` | `profile` 0 到 3，按等级需要给出 `password`、`ca`、`cert` 和 `key` |
+| `idTokens` | CSMS 接受的 token（`valid`，每个场景依次取用）、一个 `blocked`、一个 `expired`、一个 `unknown`、一个 `group`（组的 idToken、两个成员和一个被封的成员），以及 `masterPass` 组和其中的 token |
+
+用例包的场景用 `csmsAction` 步骤说明 CSMS 该做什么（`csmsAction: { action: Reset, payload: { type: Immediate } }`），然后在桩这一侧 expect 这条 CALL。驱动把每个动作变成对 CSMS API 的 HTTP 请求，写法和场景的 `http` 步骤一样，可以有一个每个场景执行一次的 `login`；模板可用 `station`、`action`、`ocpp`、`payload` 以及其中的路径，例如 `{{payload.evseId}}`。格式见 `samples/precert/README.md`，`drivers/citrineos.yaml` 和 `drivers/steve.yaml` 是完整的例子。
+
+没有驱动时，用 `--interactive` 由你来完成 CSMS 那一侧：每条命令 ocpp-mimic 都会提示要让 CSMS 发什么（"Make the CSMS send Reset to CS-1: {"type":"Immediate"}"），并最多等待五分钟。`--case TC_B_20` 只运行这个测试用例的场景，可以重复给出多个。
+
+每次运行逐个场景输出一行，再按认证配置汇总，有测试用例失败时退出码为 1。`--report-dir` 写出 `precert.md`（按配置列出每个测试用例的结果和失败原因）和 `precert.json`；`--junit` 写出 JUnit 报告，每个配置一个 suite；`--log-dir` 保存每个场景的报文。本项目的 CI 对内置 CSMS 和 CitrineOS 运行这个用例包，并对 SteVe 运行它的 1.6 部分。
 
 ## 8. 故障注入
 
@@ -1092,6 +1121,7 @@ curl -s $API/stations/SIM-100/sessions
 | `ocpp-mimic replay <日志>` | 对 CSMS 回放日志 |
 | `ocpp-mimic calibrate <日志>...` | 从日志推导 persona |
 | `ocpp-mimic adversarial` | 用故意作恶的桩测试 CSMS（[对抗用例包](#对抗用例包故意作恶的桩)）；`--csms`、`--ocpp`、`--station`（两个）、`--password`、`--id-token`、`--case`、`--report-dir`、`--junit`、`--timeout`、`--allow-csms` |
+| `ocpp-mimic precert [config]` | 用预认证用例包演练 CSMS 认证（[演练 CSMS 认证](#演练-csms-认证precert-用例包)）；`--interactive`、`--case`、`--report-dir`、`--junit`、`--log-dir`、`--allow-csms` |
 | `ocpp-mimic samples <目录>` | 把示例和模板复制到一个目录里修改 |
 | `ocpp-mimic demo` | 同时启动内置 CSMS 和引擎，供演示页使用；`--port`（默认 7300）、`--csms-port`（默认 9100）、引擎的 `--host`（默认 127.0.0.1；CSMS 始终只在环回地址上）和 `--api-token`（默认取 `OCPP_MIMIC_API_TOKEN`） |
 

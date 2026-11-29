@@ -472,6 +472,24 @@ describe('built-in CSMS with OCPP 2.0.1 stations', () => {
     });
   });
 
+  it('answers the status and group it knows for a token (precert)', async () => {
+    csms = await startBuiltinCsms({
+      idTokens: { BLOCKED: { status: 'Blocked' }, MEMBER: { status: 'Accepted', group: 'G1' } },
+    });
+    const rpc = await connect201('CP-201');
+    const info = async (id: string) =>
+      ((await rpc.call('Authorize', { idToken: token(id) })) as { payload: unknown }).payload;
+    expect(await info('BLOCKED')).toEqual({ idTokenInfo: { status: 'Blocked' } });
+    expect(await info('MEMBER')).toEqual({
+      idTokenInfo: { status: 'Accepted', groupIdToken: { idToken: 'G1', type: 'Central' } },
+    });
+    expect(await info('ANYONE')).toEqual({ idTokenInfo: { status: 'Accepted' } });
+    // It knows no vendor's DataTransfer.
+    expect(await rpc.call('DataTransfer', { vendorId: 'acme' })).toMatchObject({
+      payload: { status: 'UnknownVendorId' },
+    });
+  });
+
   it('picks the version the station offers and refuses others', async () => {
     csms = await startBuiltinCsms();
     const v16 = await open(`${csms.url}/CP-16`, ['ocpp1.6']);

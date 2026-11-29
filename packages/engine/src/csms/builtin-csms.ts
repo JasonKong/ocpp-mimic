@@ -448,7 +448,8 @@ function defaultHandlers(options: BuiltinCsmsOptions): Record<string, CsmsHandle
       transactionId: nextTransactionId++,
     }),
     StopTransaction: () => ({ idTagInfo: { status: 'Accepted' } }),
-    DataTransfer: () => ({ status: 'Accepted' }),
+    // It knows no vendor's extensions (P02.FR.06 in 2.x, the same in 1.6).
+    DataTransfer: () => ({ status: 'UnknownVendorId' }),
   };
 }
 
@@ -471,7 +472,8 @@ function defaultHandlers201(options: BuiltinCsmsOptions): Record<string, CsmsHan
     // A token in the event is authorized like an Authorize (E01.FR.05 and on).
     TransactionEvent: (payload) =>
       payload.idToken === undefined ? {} : { idTokenInfo: idTokenInfo(payload.idToken) },
-    DataTransfer: () => ({ status: 'Accepted' }),
+    // It knows no vendor's extensions (P02.FR.06 in 2.x, the same in 1.6).
+    DataTransfer: () => ({ status: 'UnknownVendorId' }),
     StatusNotification: empty,
     MeterValues: empty,
     NotifyReport: empty,

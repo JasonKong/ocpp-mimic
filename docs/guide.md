@@ -37,7 +37,7 @@ ocpp-mimic --version
 ocpp-mimic samples scenarios
 ```
 
-`ocpp-mimic samples <dir>` copies the sample personas, example scenarios, scenario templates, load plans, import mappings and logs into `<dir>`, keeping files that are already there. With `scenarios` as the directory, the paths in this guide (`scenarios/personas`, `scenarios/examples`, `scenarios/load`, ...) work as written. On a Node.js older than 24 the command says which version it needs. A specific version installs as `npm install --global ocpp-mimic@0.4.2`. The package is on [npm](https://www.npmjs.com/package/ocpp-mimic) from 0.4.2, and each [GitHub Release](https://github.com/JasonKong/ocpp-mimic/releases) carries it too: a version before 0.4.2 installs from its own release, as `npm install --global https://github.com/JasonKong/ocpp-mimic/releases/download/v0.4.0/ocpp-mimic-0.4.0.tgz`. The npm package, the release's package (from 0.5.0) and the Docker image can each be checked against the workflow that built them: [SECURITY.md](../SECURITY.md#verifying-a-release) shows how.
+`ocpp-mimic samples <dir>` copies the sample personas, example scenarios, scenario templates, load plans, import mappings, logs and the pre-certification pack into `<dir>`, keeping files that are already there. With `scenarios` as the directory, the paths in this guide (`scenarios/personas`, `scenarios/examples`, `scenarios/load`, ...) work as written. On a Node.js older than 24 the command says which version it needs. A specific version installs as `npm install --global ocpp-mimic@0.4.2`. The package is on [npm](https://www.npmjs.com/package/ocpp-mimic) from 0.4.2, and each [GitHub Release](https://github.com/JasonKong/ocpp-mimic/releases) carries it too: a version before 0.4.2 installs from its own release, as `npm install --global https://github.com/JasonKong/ocpp-mimic/releases/download/v0.4.0/ocpp-mimic-0.4.0.tgz`. The npm package, the release's package (from 0.5.0) and the Docker image can each be checked against the workflow that built them: [SECURITY.md](../SECURITY.md#verifying-a-release) shows how.
 
 **In Docker**: see [Running in Docker](#running-in-docker) below.
 
@@ -662,6 +662,7 @@ Built-in CSMS steps:
 | --- | --- |
 | `csmsCall: { action, payload, answer \| error \| noAnswer }` | The CSMS sends a command and checks the answer, an expected CALLERROR code, or that no answer comes within `noAnswer` |
 | `csmsReply: { action, payload \| error \| ignore, times }` | How the CSMS answers the station's next `times` calls of `action` (default: all) |
+| `csmsAction: { action, payload, within }` | The CSMS under test must send this CALL: a precert driver makes it, or an operator with `--interactive` (see "Rehearsing CSMS certification"); an `expect: { received }` checks it |
 
 `http` calls the system under test, for example your app's API that starts a session:
 
@@ -722,6 +723,34 @@ A 2.1 station keeps all of 2.0.1 and adds:
 | **Connector availability** | Reported with NotifyEvent by default; `connectorStatus: StatusNotification` in the persona for CSMSs that expect the older message |
 
 Not simulated: bidirectional charging (V2X), DER control, battery swap, Plug & Charge certificates and local controllers. The design's "OCPP 2.1 coverage" lists every block. OCA has not published test cases for 2.1, so [conformance.md](conformance.md) measures it by the use cases of each functional block (`conformance/ocpp21.yaml`): a 2.1 scenario covers a use case when its name carries the use case id, such as `C25`, or a 2.0.1 test case of that use case.
+
+### Rehearsing CSMS certification: the precert pack
+
+`ocpp-mimic precert` runs the pre-certification pack: OCA's `_CSMS` test cases of OCPP 2.0.1 Part 6 for the certification profiles ocpp-mimic implements (Core, Local Authorization List Management, Smart Charging and Reservation), written as scenarios any CSMS can run, with ocpp-mimic playing the charging stations. It is a rehearsal, not certification (OCA's test tool decides that), and it shows early where your CSMS would fail. Only run it against a CSMS you run or may test.
+
+```bash
+ocpp-mimic precert                                   # the 2.0.1 part against the built-in CSMS
+ocpp-mimic samples samples                           # copies the pack to samples/precert
+ocpp-mimic precert my-precert.yaml --report-dir out  # against your CSMS
+```
+
+A configuration, `precert.yaml`, says which CSMS and how ocpp-mimic reaches it; start from `samples/precert/builtin.yaml`:
+
+| Key | What |
+| --- | --- |
+| `csms` | `builtin`, or the CSMS's `ws://` or `wss://` address (beyond this machine, also pass `--allow-csms`) |
+| `ocpp` | `2.0.1`, or `1.6` for the 1.6 part, which follows the operations of each feature profile (OCA's 1.6 test cases are not public) |
+| `driver` | How ocpp-mimic makes the CSMS send each command: `builtin`, `citrineos`, `steve` or a driver file of your own |
+| `vars` | Values the driver uses, such as the address of the CSMS's API |
+| `stations` | Two station ids the CSMS knows; `stationsPerScenario: true` gives each scenario its own (`<id>-<n>`) for a CSMS that takes any id |
+| `security` | `profile` 0 to 3, with `password`, `ca`, `cert` and `key` as the profile needs |
+| `idTokens` | Tokens the CSMS accepts (`valid`, each scenario takes the next ones), one `blocked`, one `expired`, one `unknown`, a `group` (its idToken, two members and a blocked one) and a `masterPass` group and token |
+
+The pack's scenarios say what the CSMS must do with a `csmsAction` step (`csmsAction: { action: Reset, payload: { type: Immediate } }`) and then expect the CALL at the station. A driver turns each action into HTTP requests on the CSMS's API, written like the scenario `http` step, with an optional `login` once per scenario; templates take `station`, `action`, `ocpp`, `payload` and paths into them such as `{{payload.evseId}}`. `samples/precert/README.md` explains the format, and `drivers/citrineos.yaml` and `drivers/steve.yaml` are complete examples.
+
+Without a driver, `--interactive` lets you do the CSMS's part: for each command ocpp-mimic prints what to make the CSMS send ("Make the CSMS send Reset to CS-1: {"type":"Immediate"}") and waits up to five minutes for it. `--case TC_B_20` runs only the scenarios of that test case; repeat it for more.
+
+Each run prints a line per scenario and a summary per certification profile, and exits 1 when a test case fails. `--report-dir` writes `precert.md` (per profile, every test case with its outcome, then what failed) and `precert.json`; `--junit` writes a JUnit report with a suite per profile; `--log-dir` keeps each scenario's frames. The project's CI runs the pack against the built-in CSMS and CitrineOS, and its 1.6 part against SteVe.
 
 ## 8. Fault injection
 
@@ -1090,6 +1119,7 @@ curl -s $API/stations/SIM-100/sessions
 | `ocpp-mimic replay <log>` | Replay a log against a CSMS |
 | `ocpp-mimic calibrate <log>...` | Derive a persona from logs |
 | `ocpp-mimic adversarial` | Test a CSMS with stations that misbehave on purpose ([the adversarial pack](#the-adversarial-pack-stations-that-misbehave-on-purpose)); `--csms`, `--ocpp`, `--station` (two), `--password`, `--id-token`, `--case`, `--report-dir`, `--junit`, `--timeout`, `--allow-csms` |
+| `ocpp-mimic precert [config]` | Rehearse CSMS certification with the pre-certification pack ([rehearsing CSMS certification](#rehearsing-csms-certification-the-precert-pack)); `--interactive`, `--case`, `--report-dir`, `--junit`, `--log-dir`, `--allow-csms` |
 | `ocpp-mimic samples <dir>` | Copy the samples and templates into a directory to edit |
 | `ocpp-mimic demo` | The built-in CSMS and the engine together, for the Demo page; `--port` (default 7300), `--csms-port` (default 9100), `--host` for the engine (default 127.0.0.1; the CSMS stays on loopback) and `--api-token` (default `OCPP_MIMIC_API_TOKEN`) |
 
