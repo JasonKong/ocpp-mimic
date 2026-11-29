@@ -84,7 +84,7 @@ Whoever runs ocpp-mimic, and whoever holds its API token, controls every station
 | 3.2 | S | `ws://localhost:80@other.example` passed the allow list while the station connected to `other.example` | **Fixed** in #356: the parsed address is compared, not its text (`fleet.test.ts`) |
 | 3.3 | T, I | A CSMS's TLS certificate is not checked | **Mitigated**: Node verifies it by default, against the CA given or installed; profiles 2 and 3 require wss:// and TLS 1.2 |
 | 3.4 | I | Profile 1 sends the Basic Auth password over plain ws:// | **Accepted**: OCPP's profile 1 does exactly that; testers who care use profile 2 |
-| 3.5 | T | A hostile CSMS sends malformed or unexpected frames (A3) | **Mitigated**: every frame is checked against OCA's schemas (`oca-schemas.test.ts`). **Task T145** fuzzes the parser and the validators |
+| 3.5 | T | A hostile CSMS sends malformed or unexpected frames (A3) | **Mitigated**: every frame is checked against OCA's schemas (`oca-schemas.test.ts`). T145 fuzzes the parser and the RPC layer with random text, and real stations of each version with random requests OCA's schemas accept: each is answered, with an answer OCA accepts or a CALLERROR other than InternalError, and the station stays connected (`ocppj.fuzz.test.ts`, `stations.fuzz.test.ts`) |
 | 3.6 | D | A CSMS sends huge frames (100 MiB by default), or deeply nested ones | **Mitigated** in T144: 1 MiB by default (`serve --max-frame`), more closes the connection with 1009; nesting as 2.8 (`limits.test.ts`) |
 | 3.7 | E | A CSMS changes a station's credentials or certificates (AuthorizationKey, BasicAuthPassword, SetNetworkProfile, CertificateSigned) | **Accepted**: that is the protocol, and the station is virtual |
 | 3.8 | E | A persona with `firmware.transfer: real` downloads from any URL the CSMS names | **Accepted**: off by default (no built-in persona has it), and a real station does the same |
@@ -107,7 +107,7 @@ Whoever runs ocpp-mimic, and whoever holds its API token, controls every station
 | 5.3 | T | Paths in scenarios (certificates, replay logs) and output paths are not confined | **Accepted**: scenarios are trusted, and these paths are how scenarios name their files |
 | 5.4 | D | An import mapping's `pattern` is a regular expression that can backtrack for a long time | **Accepted**: mappings come from the user |
 | 5.5 | I | `ocpp-mimic import` leaves 2.x identifiers and secrets unmasked (`idToken.idToken` and `groupIdToken`, so eMAIDs too, `additionalIdToken`, BasicAuthPassword in SetVariables, network profile and APN passwords), and skips masking when a file says it is masked, even with `--mask` | **Fixed** in #357 |
-| 5.6 | T | A malformed scenario, persona, load plan, tariff or log crashes ocpp-mimic | **Task T145** fuzzes the readers |
+| 5.6 | T | A malformed scenario, persona, load plan, tariff or log crashes ocpp-mimic | **Mitigated** in T145: random documents give problems, never an exception (`readers.fuzz.test.ts`) |
 
 ### E6 Data ocpp-mimic writes
 
@@ -146,6 +146,6 @@ Whoever runs ocpp-mimic, and whoever holds its API token, controls every station
 | Foreign Host and Origin (1.2), file paths and hook URLs through the API (1.9, 1.10), the CSMS token sent unprobed (4.3), store file permissions (6.1) | T147 |
 | Frame, nesting and file size limits (1.7, 2.8, 3.6, 5.2) | T144, done |
 | An invalid WebSocket frame ended the CSMS or the engine (1.11, 2.10), found during T144 | Fixed in T144 (#340) |
-| The parser, validators and readers under random input (3.5, 5.6) | T145 |
+| The parser, validators and readers under random input (3.5, 5.6) | T145, done. Its findings: a session fee above maxCost took the price past it, rounded parts could add up past maxCost, minCost was decided on another total than the one reported, and the OCA check refused multiples of 0.1 such as 0.3 |
 | Actions by tag, missing workflow permissions, `acceptance.yml` input, base image by tag (7.3 to 7.5) | T146 |
 | The CSMS's password comparison and second connections under one id (2.2, 2.3) | T151 |

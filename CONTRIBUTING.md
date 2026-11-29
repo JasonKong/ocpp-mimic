@@ -12,6 +12,8 @@ pnpm build
 pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm test:scenarios
 ```
 
+Fuzz tests (`*.fuzz.test.ts`) feed random input to the OCPP-J parser and the RPC layer, the readers of scenarios, personas, load plans, tariffs and logs, the reference price, and real stations of each version (requests made from OCA's request schemas, whose answers must pass OCA's response schemas). `pnpm test` runs a few hundred cases of each with a fixed seed. `FUZZ_RUNS=20000 FUZZ_SEED=<n> pnpm vitest run fuzz` runs more; the **Fuzz** workflow, started by hand in GitHub Actions, does that with a random seed and prints it in its summary, so a failure replays with the same seed. Fix what it finds with a test that keeps it found.
+
 `pnpm serve` starts the engine with the Web UI on <http://127.0.0.1:7300>. The [user guide](docs/guide.md) explains how to use it, and the [design](docs/design.md) how it works.
 
 ## How changes are made

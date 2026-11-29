@@ -184,6 +184,60 @@ describe('the cost of a transaction', () => {
     });
   });
 
+  it('keeps the fixed fee within maxCost too (found by fuzzing)', () => {
+    const tariff: Tariff21 = {
+      tariffId: 'FEE',
+      currency: 'EUR',
+      fixedFee: { prices: [{ priceFixed: 3 }] },
+      energy: { prices: [{ priceKwh: 0.5 }] },
+      maxCost: { exclTax: 2 },
+    };
+    const meter = createCostMeter({ tariff, place: UTC, start: at(0, 0, true) });
+    meter.advance(at(60 * MIN, 10_000, true));
+    expect(meter.details(true).totalCost).toMatchObject({
+      typeOfCost: 'MaxCost',
+      fixed: { exclTax: 2 },
+      total: { exclTax: 2, inclTax: 2 },
+    });
+  });
+
+  it('keeps a total of rounded parts within maxCost (found by fuzzing)', () => {
+    // 0.805 + 0.015 + 0.005 = 0.825 stays under 0.83, but each part rounds up: 0.81 + 0.02 + 0.01.
+    const tariff: Tariff21 = {
+      tariffId: 'ROUND',
+      currency: 'EUR',
+      energy: { prices: [{ priceKwh: 0.08 }] },
+      chargingTime: { prices: [{ priceMinute: 0.01 }] },
+      idleTime: { prices: [{ priceMinute: 0.01 }] },
+      maxCost: { exclTax: 0.83 },
+    };
+    const meter = createCostMeter({ tariff, place: UTC, start: at(0, 0, true) });
+    meter.advance(at(90_000, 10_063, false, { charging: true }));
+    meter.advance(at(90_000, 10_063, false));
+    meter.advance(at(120_000, 10_063, false));
+    const total = meter.details(true).totalCost;
+    expect(total.total?.exclTax).toBeLessThanOrEqual(0.83);
+    expect(total.typeOfCost).toBe('MaxCost');
+  });
+
+  it('decides minCost on the total the report shows (found by fuzzing)', () => {
+    // 1.7949 + 0.0507 = 1.8456 rounds to 1.85, but the parts round to 1.79 + 0.05 = 1.84.
+    const tariff: Tariff21 = {
+      tariffId: 'MINROUND',
+      currency: 'EUR',
+      energy: { prices: [{ priceKwh: 0.93 }] },
+      chargingTime: { prices: [{ priceMinute: 0.76 }] },
+      minCost: { exclTax: 1.85 },
+      maxCost: { exclTax: 1.85 },
+    };
+    const meter = createCostMeter({ tariff, place: UTC, start: at(0, 0, true) });
+    meter.advance(at(4000, 1930, true));
+    expect(meter.details(true).totalCost).toMatchObject({
+      typeOfCost: 'MinCost',
+      total: { exclTax: 1.85 },
+    });
+  });
+
   it('replaces a lower total with minCost at the end only (I12.FR.38)', () => {
     const tariff: Tariff21 = {
       tariffId: 'MIN',

@@ -1822,6 +1822,8 @@ M11 之后确定：在开新的功能方向之前，先让 ocpp-mimic 经得起�
 
 - 已实现（T144）：ocpp-mimic 打开或接受的每个 WebSocket 都有帧大小上限：桩和内置 CSMS 默认 1 MiB（`DEFAULT_MAX_FRAME_BYTES`），可用 `serve --max-frame` 和 `csms --max-frame` 修改；引擎的事件从客户端最多接受 64 KiB。回归套件里最大的帧是 8,220 字节（一条 2.1 NotifyReport）。`parseFrame` 拒绝嵌套超过 `MAX_FRAME_DEPTH`（64 层；OCA 最深的消息 ReportChargingProfiles 嵌套 13 层）的帧，在任何代码遍历之前用非递归的方式计算深度；CALL 会得到 FormationViolation。`read-limited.ts` 限制整个读入内存的文件：场景、persona、压测计划、资费、映射和 PEM 文件 8 MiB，日志 256 MiB。顺带发现：CSMS 的桩连接和引擎的事件连接没有 `error` 监听，一个非法的 WebSocket 帧（保留的 opcode，或超过上限的帧）就能让进程退出；现在只会关闭那一条连接。威胁模型把 1.7、2.8、3.6 和 5.2 标为已缓解，并记下了这个新发现（1.11、2.10）。
 
+- 已实现（T145）：用 fast-check 写的 property 测试（`*.fuzz.test.ts`）。在 core 里覆盖：每个版本的 OCPP-J 解析器和 RPC 层（随机文本：从不抛异常，发回的都是合法的帧）；场景、persona、压测计划、资费、使用模型覆盖和日志的读取器（随机文档：只返回问题，从不抛异常）；随机资费和随机 1.6 会话下的参考价格（不为负，会话进行中不下降，遵守 minCost 和 maxCost）。在 engine 里，`stations.fuzz.test.ts` 用按 OCA 请求 schema 生成的请求驱动四个真实的桩（`regression-1.6`、`regression-2.0.1`、`regression-2.1`、`tariffs-2.1`）：每个请求都必须在 5 秒内得到应答，应答要么通过 OCA 的应答 schema，要么是 InternalError 以外的 CALLERROR，并且不能断开连接。会让桩重启或换 CSMS 的请求留给各自的场景。CI 用固定种子每项运行 40 到 300 次；Fuzz workflow（手动触发）用随机种子运行 `FUZZ_RUNS` 次并打印种子。发现并修复的问题（对应用例都保留了）：计费器加每次费用（以及预约费用）时没有受 maxCost 限制；报告的总价是各部分四舍五入到分后的和，可能超过 maxCost，而与 minCost 比较时用的是另一种舍入；OCA 检查会把 0.3 这样的 0.1 的倍数判为不合法，这是浮点误差造成的，现在允许九位小数的误差。
+
 ## M13 一致性
 
 M12 之后确定：度量 ocpp-mimic 覆盖了多少 OCPP，并让 CSMS 团队可以用它预演认证。OCA 用自己的测试工具（OCTT）认证充电桩和 CSMS，模拟器不在认证范围内。在 CSMS 测试用例（`TC_…_CSMS`）里，测试工具扮演充电桩，这正是 ocpp-mimic 的角色，所以已经按这些用例写的场景可以变成一套适用于任何 CSMS 的用例包。M13 发布为 0.6.0。
