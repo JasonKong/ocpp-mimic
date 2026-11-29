@@ -28,13 +28,21 @@ import TransactionEvents from './TransactionEvents.vue';
 
 const render = (component: Component, props: Record<string, unknown>) =>
   renderToString(createSSRApp({ render: () => h(component, props) }));
-/** The visible text, whitespace collapsed. */
+/** The visible text, whitespace collapsed: tags and comments skipped by a scan, not a regex. */
 const text = (html: string) => {
-  // Comments and tags out until none is left, so a removal cannot leave a new one behind.
-  let visible = html;
-  for (let previous = ''; previous !== visible;) {
-    previous = visible;
-    visible = visible.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]*>/g, ' ');
+  let visible = '';
+  for (let i = 0; i < html.length;) {
+    if (html.startsWith('<!--', i)) {
+      const close = html.indexOf('-->', i + 4);
+      i = close === -1 ? html.length : close + 3;
+    } else if (html[i] === '<') {
+      const close = html.indexOf('>', i + 1);
+      i = close === -1 ? html.length : close + 1;
+      visible += ' ';
+    } else {
+      visible += html[i];
+      i += 1;
+    }
   }
   return visible.replace(/\s+/g, ' ').trim();
 };

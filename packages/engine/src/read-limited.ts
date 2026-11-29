@@ -2,8 +2,8 @@
  * Files ocpp-mimic reads whole into memory, with a size limit so a huge or
  * wrong file is refused with a clear message instead of exhausting memory.
  */
-import { closeSync, fstatSync, openSync, readFileSync } from 'node:fs';
-import { open } from 'node:fs/promises';
+import { closeSync, createReadStream, fstatSync, openSync, readFileSync } from 'node:fs';
+import { stat } from 'node:fs/promises';
 
 /** Scenarios, personas, load plans, tariffs, import mappings, PEM files. */
 export const CONFIG_FILE_LIMIT = 8 * 1024 * 1024;
@@ -19,15 +19,30 @@ function check(size: number, limit: number): void {
   }
 }
 
-/** A file's bytes, if it is at most `limit` bytes; sized and read through one handle. */
+/**
+ * A file's bytes, if it is at most `limit` bytes: read as a stream that stops
+ * once it passes the limit, so the limit holds even for a file that grows.
+ */
 export async function readBytesLimited(path: string, limit: number): Promise<Buffer> {
-  const handle = await open(path, 'r');
-  try {
-    check((await handle.stat()).size, limit);
-    return await handle.readFile();
-  } finally {
-    await handle.close();
+  const chunks: Buffer[] = [];
+  let size = 0;
+  const stream = createReadStream(path);
+  for await (const chunk of stream as AsyncIterable<Buffer>) {
+    size += chunk.length;
+    if (size > limit) {
+      stream.destroy();
+      // The size, for the message only: the read has already stopped.
+      check(
+        await stat(path).then(
+          (info) => Math.max(info.size, size),
+          () => size,
+        ),
+        limit,
+      );
+    }
+    chunks.push(chunk);
   }
+  return Buffer.concat(chunks, size);
 }
 
 /** A text file, if it is at most `limit` bytes. */
