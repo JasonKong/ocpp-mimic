@@ -24,12 +24,12 @@ import {
   createPortTracker,
   DEFAULT_PAYMENTS,
   DEMO_SITE_ID,
-  DEMO_TARIFF_TEXT,
   DEMO_WEB_PAYMENT_SECRET,
   DEMO_SPEEDS,
   DEMO_TAG,
   DEMO_VERSIONS,
   demoStations,
+  demoTariffFrom,
   driverToken,
   frameLabel,
   FREE_VEND_TAG,
@@ -55,6 +55,8 @@ import {
   type FrameLabel,
   type PowerSample,
 } from '../demo.js';
+import { describeTariff, fitsForm, tariffToForm, type TariffForm } from '../tariff.js';
+import TariffFields from './TariffFields.vue';
 
 const STORAGE_KEY = 'ocpp-mimic.demo';
 
@@ -394,7 +396,58 @@ const stateChip = (payment: Payment) =>
   GOOD_STATES.has(payment.state) ? 'good' : BAD_STATES.has(payment.state) ? 'bad' : 'plain';
 function togglePayments() {
   setup.payments = setup.payments === null ? { ...DEFAULT_PAYMENTS } : null;
+  editingTariff.value = false;
 }
+
+/**
+ * The site's tariff, edited in the tariff form: each valid change becomes the
+ * setup's tariff, sent with the next build; a problem holds the build back.
+ */
+const editingTariff = ref(false);
+const tariffForm = ref<TariffForm>(tariffToForm(DEFAULT_PAYMENTS.tariff));
+const tariffProblem = computed(() => {
+  if (!editingTariff.value || setup.payments === null) return undefined;
+  const result = demoTariffFrom(tariffForm.value);
+  return 'problem' in result ? result.problem : undefined;
+});
+watch(
+  tariffForm,
+  (form) => {
+    if (!editingTariff.value || setup.payments === null) return;
+    const result = demoTariffFrom(form);
+    if ('tariff' in result) setup.payments.tariff = result.tariff;
+  },
+  { deep: true },
+);
+function toggleTariff() {
+  if (setup.payments === null) return;
+  // Opening starts from the setup's tariff; closing drops what was not valid.
+  tariffForm.value = tariffToForm(setup.payments.tariff);
+  editingTariff.value = !editingTariff.value;
+}
+function defaultTariff() {
+  tariffForm.value = tariffToForm(DEFAULT_PAYMENTS.tariff);
+}
+/** Below this energy (kWh in the form, Wh to the CSMS) a session is not charged. */
+const freeUnderKWh = computed({
+  get: () => (setup.payments?.minEnergyWh ?? 0) / 1000,
+  set: (kWh: number) => {
+    if (setup.payments === null) return;
+    setup.payments.minEnergyWh =
+      typeof kWh === 'number' && Number.isFinite(kWh) && kWh > 0 ? Math.round(kWh * 1000) : 0;
+  },
+});
+/** The tariff the CSMS prices the built site with, in one line. */
+const builtTariffText = computed(() => {
+  const settings = paymentsState.value?.settings;
+  if (settings === undefined) return '';
+  const tariff = fitsForm(settings.tariff)
+    ? describeTariff(settings.tariff)
+    : `${settings.tariff.tariffId}, with 2.1 conditions`;
+  return settings.minEnergyWh > 0
+    ? `${tariff}; free under ${settings.minEnergyWh / 1000} kWh`
+    : tariff;
+});
 
 /** A new site limit, as a grid operator might set one: the CSMS re-allocates at once. */
 async function applyCapacity() {
@@ -814,7 +867,7 @@ onUnmounted(() => {
               step="5"
               aria-label="Amount held on the card"
             />
-            NZD
+            {{ setup.payments.tariff.currency }}
           </label>
           <label class="label">
             Past the hold
@@ -836,12 +889,38 @@ onUnmounted(() => {
             />
             min
           </label>
-          <span class="muted">{{ DEMO_TARIFF_TEXT }}</span>
+          <label class="label">
+            Free under
+            <input
+              v-model.number="freeUnderKWh"
+              class="amount-input"
+              type="number"
+              min="0"
+              step="0.1"
+              aria-label="Energy below which a session is not charged"
+            />
+            kWh
+          </label>
+          <span class="muted tariff-text">{{ describeTariff(setup.payments.tariff) }}</span>
+          <button class="link" :aria-expanded="editingTariff" @click="toggleTariff">
+            {{ editingTariff ? 'Close the tariff' : 'Edit the tariff' }}
+          </button>
         </template>
         <span v-else class="muted">
           The CSMS holds on the driver's card, prices each session and captures the price, with test
           cards only
         </span>
+      </div>
+      <div v-if="setup.payments && editingTariff" class="tariff-editor">
+        <TariffFields v-model="tariffForm" />
+        <p v-if="tariffProblem" class="problem" role="alert">{{ tariffProblem }}</p>
+        <div class="row">
+          <span class="muted"
+            >The CSMS prices every payment with it, the 2.1 payment terminal's settlement too, from
+            the next build.</span
+          >
+          <button @click="defaultTariff">Use the default tariff</button>
+        </div>
       </div>
       <div class="row">
         <label class="label">
@@ -877,7 +956,11 @@ onUnmounted(() => {
           CSMS
           <input v-model.trim="setup.csmsUrl" spellcheck="false" aria-label="CSMS address" />
         </label>
-        <button class="primary" :disabled="busy || setup.csmsUrl === ''" @click="build">
+        <button
+          class="primary"
+          :disabled="busy || setup.csmsUrl === '' || tariffProblem !== undefined"
+          @click="build"
+        >
           {{ built ? (changed ? 'Rebuild with these settings' : 'Start again') : 'Build the site' }}
         </button>
       </div>
@@ -1247,6 +1330,7 @@ onUnmounted(() => {
           </template>
           <template v-if="built.payments && paymentsState">
             <h4>Payments</h4>
+            <p class="muted tariff-line">{{ builtTariffText }}</p>
             <div class="metrics">
               <div class="metric">
                 <span>Revenue</span>
@@ -2014,6 +2098,21 @@ onUnmounted(() => {
 }
 .amount-input {
   width: 64px;
+}
+.tariff-editor {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+}
+.tariff-editor .problem {
+  margin: 0;
+  color: var(--bad);
+  font-size: 13px;
+}
+.tariff-line {
+  margin: 0 0 6px;
 }
 .pay-line {
   display: flex;

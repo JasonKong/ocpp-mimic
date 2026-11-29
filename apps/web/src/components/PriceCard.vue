@@ -4,6 +4,7 @@ import type { OcppVersion, ReferenceTariff, SessionDetail } from '../api.js';
 import { formatTime } from '../format.js';
 import { fitsForm, formatMoney, formToTariff, tariffToForm, type TariffForm } from '../tariff.js';
 import { versionInfo } from '../versions.js';
+import TariffFields from './TariffFields.vue';
 
 /**
  * What the session costs: the CSMS's cost as it sent it (totalCost,
@@ -81,38 +82,7 @@ function save() {
     </header>
 
     <form v-if="editing && form" class="tariff" @submit.prevent="save">
-      <label>Currency <input v-model="form.currency" maxlength="3" class="short" /></label>
-      <label>Session fee <input v-model="form.fixedFee" inputmode="decimal" /></label>
-      <label>Per kWh <input v-model="form.priceKwh" inputmode="decimal" /></label>
-      <label
-        >Off-peak per kWh <input v-model="form.offPeakKwh" inputmode="decimal" /> from
-        <input
-          v-model="form.offPeakFrom"
-          class="short"
-          placeholder="21:00"
-          aria-label="Off-peak from" />
-        to
-        <input v-model="form.offPeakTo" class="short" placeholder="07:00" aria-label="Off-peak to"
-      /></label>
-      <label>Per charging minute <input v-model="form.chargingMinute" inputmode="decimal" /></label>
-      <label>Idle fee per minute <input v-model="form.idleMinute" inputmode="decimal" /></label>
-      <label
-        >Tax <input v-model="form.taxName" class="short" aria-label="Tax name" />
-        <input
-          v-model="form.taxPercent"
-          inputmode="decimal"
-          class="short"
-          aria-label="Tax percent"
-        />
-        %</label
-      >
-      <label>Minimum <input v-model="form.minCost" inputmode="decimal" /></label>
-      <label>Maximum <input v-model="form.maxCost" inputmode="decimal" /></label>
-      <p class="hint">
-        Prices before tax; an empty field leaves that part out. It is a 2.1 TariffType; the off-peak
-        hours are the station's local time (UTC for 1.6) and become a time-of-day condition on the
-        energy price.
-      </p>
+      <TariffFields v-model="form" />
       <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
       <button class="primary" type="submit">Save the tariff</button>
     </form>
@@ -312,26 +282,13 @@ h4 {
 }
 .tariff {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 8px;
   padding: 10px;
   border: 1px dashed var(--border);
   border-radius: 8px;
 }
-.tariff label {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font-size: 12px;
-  color: var(--muted);
-}
-.tariff .short {
-  width: 5em;
-}
-.tariff .hint,
-.tariff .problem,
 .tariff button {
-  grid-column: 1 / -1;
+  justify-self: start;
 }
 .problem {
   margin: 0;

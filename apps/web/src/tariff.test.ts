@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { ReferenceTariff } from './api.js';
-import { fitsForm, formatMoney, formToTariff, tariffToForm } from './tariff.js';
+import {
+  describeTariff,
+  fitsForm,
+  formatMoney,
+  formToTariff,
+  priceText,
+  tariffToForm,
+} from './tariff.js';
 
 const TARIFF: ReferenceTariff = {
   tariffId: 'reference',
@@ -123,5 +130,42 @@ describe('the tariff form', () => {
     expect(
       fitsForm({ ...simple, minCost: { exclTax: 2, taxRates: [{ type: 'GST', tax: 15 }] } }),
     ).toBe(false);
+  });
+});
+
+describe('a tariff in one line', () => {
+  it('writes prices with at least two decimals, and more when they have them', () => {
+    expect(priceText(0.4)).toBe('0.40');
+    expect(priceText(2)).toBe('2.00');
+    expect(priceText(0.355)).toBe('0.355');
+  });
+
+  it('names each part, the tax and the limits, prices before tax', () => {
+    expect(describeTariff(TARIFF)).toBe(
+      'NZD 1.00 a session, 0.35 a kWh, 0.50 an idle minute, with 15 % GST, at most 80.00',
+    );
+    const result = formToTariff({
+      ...tariffToForm(TARIFF),
+      currency: 'EUR',
+      fixedFee: '',
+      offPeakKwh: '0.2',
+      offPeakFrom: '22:00',
+      offPeakTo: '07:00',
+      chargingMinute: '0.05',
+      taxName: 'VAT',
+      taxPercent: '21',
+      minCost: '2',
+    });
+    if (!('tariff' in result)) throw new Error(result.problem);
+    expect(describeTariff(result.tariff)).toBe(
+      'EUR 0.35 a kWh (0.20 from 22:00 to 07:00), 0.05 a charging minute, 0.50 an idle minute, ' +
+        'with 21 % VAT, at least 2.00, at most 80.00',
+    );
+  });
+
+  it('says when nothing is charged', () => {
+    expect(describeTariff({ tariffId: 'free', currency: 'NZD' })).toBe(
+      'NZD, no prices: nothing is charged',
+    );
   });
 });

@@ -13,8 +13,10 @@ import type {
   OverHoldPolicy,
   Payment,
   PaymentEvent,
+  ReferenceTariff,
   StationSnapshot,
 } from './api.js';
+import { fitsForm, formToTariff, tariffToForm, type TariffForm } from './tariff.js';
 
 export type StartMode = 'free-vend' | 'card' | 'app' | 'valet' | 'payment' | 'qr' | 'autocharge';
 
@@ -115,18 +117,68 @@ export interface DemoSetup {
   payments: DemoPayments | null;
 }
 
-/** How the demo site's CSMS takes payments, with the CSMS's default tariff. */
+/** How the demo site's CSMS takes payments, and its tariff. */
 export interface DemoPayments {
   holdAmount: number;
   overHold: OverHoldPolicy;
   idleGraceMinutes: number;
+  /** Below this energy nothing is charged and the hold is released. */
+  minEnergyWh: number;
+  /** What the CSMS prices sessions with; always one the tariff form can show. */
+  tariff: ReferenceTariff;
 }
+
+/** The CSMS's default tariff for payments, made up: a session fee, energy and idle time, with GST. */
+export const DEMO_TARIFF: ReferenceTariff = {
+  tariffId: 'DEMO-NZD',
+  currency: 'NZD',
+  fixedFee: { prices: [{ priceFixed: 0.5 }], taxRates: [{ type: 'GST', tax: 15 }] },
+  energy: { prices: [{ priceKwh: 0.4 }], taxRates: [{ type: 'GST', tax: 15 }] },
+  idleTime: { prices: [{ priceMinute: 0.2 }], taxRates: [{ type: 'GST', tax: 15 }] },
+};
 
 export const DEFAULT_PAYMENTS: DemoPayments = {
   holdAmount: 50,
   overHold: 'recharge',
   idleGraceMinutes: 0,
+  minEnergyWh: 0,
+  tariff: DEMO_TARIFF,
 };
+
+/** The demo site's tariff from the tariff form, or the first problem with it. */
+export function demoTariffFrom(
+  form: TariffForm,
+): { tariff: ReferenceTariff } | { problem: string } {
+  const result = formToTariff(form);
+  return 'problem' in result
+    ? result
+    : { tariff: { ...result.tariff, tariffId: `DEMO-${result.tariff.currency}` } };
+}
+
+/** JSON with the keys of every object in order, to compare two values. */
+const canonical = (value: unknown): string =>
+  JSON.stringify(value, (_key, v: unknown) =>
+    isObject(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b))) : v,
+  );
+
+/**
+ * A stored tariff, if the tariff form gives it back as it is (so nothing in it
+ * is lost or misread); else none, and the default applies.
+ */
+function storedTariff(value: unknown): ReferenceTariff | undefined {
+  if (!isObject(value) || typeof value.currency !== 'string') return undefined;
+  try {
+    const tariff = value as unknown as ReferenceTariff;
+    if (!fitsForm(tariff)) return undefined;
+    const result = demoTariffFrom(tariffToForm(tariff));
+    return 'tariff' in result && canonical(result.tariff) === canonical(tariff)
+      ? result.tariff
+      : undefined;
+  } catch {
+    // Not a tariff at all: parts that are not lists of prices.
+    return undefined;
+  }
+}
 
 export const OVER_HOLD_OPTIONS: readonly { id: OverHoldPolicy; label: string }[] = [
   { id: 'recharge', label: 'Charge it all at the end' },
@@ -141,10 +193,6 @@ export const CARD_OUTCOME_OPTIONS: readonly { id: CardOutcome; label: string }[]
   { id: 'requires-action', label: 'Asks to confirm' },
   { id: 'fail-capture', label: 'Fails at capture' },
 ];
-
-/** The CSMS's default tariff, as the setup describes it. */
-export const DEMO_TARIFF_TEXT =
-  'NZD 0.50 a session, 0.40 a kWh, 0.20 an idle minute, with 15 % GST';
 
 export const DEFAULT_SETUP: DemoSetup = {
   site: 'Demo site',
@@ -206,6 +254,8 @@ export function normalizeSetup(value: unknown): DemoSetup {
             value.payments.idleGraceMinutes,
             DEFAULT_PAYMENTS.idleGraceMinutes,
           ),
+          minEnergyWh: pick(amount, value.payments.minEnergyWh, DEFAULT_PAYMENTS.minEnergyWh),
+          tariff: storedTariff(value.payments.tariff) ?? DEFAULT_PAYMENTS.tariff,
         }
       : null,
   };
