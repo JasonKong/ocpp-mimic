@@ -1934,6 +1934,8 @@ M12 之后确定：度量 ocpp-mimic 覆盖了多少 OCPP，并让 CSMS 团队�
 
 - 已实现（T157）：CitrineOS v2.1.0 从文件存储里的 `websocket-servers.json` 读取 websocket 服务器配置，所以测试环境挂载了自己的文件（`tools/citrineos/websocket-servers.json`）：安全等级 0 在 8081，1 在 8082，2 在 8443，3 在 8444，后两个使用仓库里的测试 PKI（localhost 的服务器证书，用测试 CA 验证客户端证书），以只读方式挂载；没有复制 CitrineOS 的任何代码。在安全等级 1 到 3 上，CitrineOS 只接受它认识的桩，要求客户端证书的 CN 等于桩 ID，而且只为已存在的桩保存密码（`/commands/setStationPassword`）；它没有创建桩的 REST 接口，所以 `register.sh --station` 用 SQL 按 `scenarios/citrineos/stations.txt` 添加这些桩，每个场景在桩接入之前用 `setOnCharger` 登记桩的密码。`scenarios/citrineos/security-profiles.yaml` 覆盖 TC_A_01、A_03、A_04、A_07 到 A_10 和 A_19 的 `_CSMS` 方向：正确和错误的密码、TLS、受信任和不受信任的客户端证书、CitrineOS 设置的新密码、桩拒绝的新密码（新增的 `refusePassword` 开关），以及通过 SetNetworkProfile、NetworkConfigurationPriority 和 Reset 从安全等级 1 升级到 2。编写这些场景时发现，2.x 的桩接受新的 BasicAuthPassword 后不会断开连接；现在在安全等级 1 和 2 上会用新密码重连（A01），内置 CSMS 也会把桩接受的 BasicAuthPassword 当作这个桩的新密码（A01.FR.03），和 1.6 的 AuthorizationKey 一样。未覆盖：A_02 和 A_06 需要发送别的用户名、或使用低于 1.2 的 TLS 的桩；A_11 到 A_14 需要 CitrineOS 签发桩证书，而 v2.1.0 只能通过 ACME（Let's Encrypt）签发，CI 访问不到。关闭 #178。
 
+- 已实现（T160）：桩的快照增加了 `securityProfile`，即桩当前连接使用的安全等级：1.6 取 SecurityProfile 配置项，2.x 取正在使用的网络配置槽位。Web UI 的桩视图增加了 Security 面板（`SecurityPanel.vue`），显示安全等级、已安装的证书（`certificates`）、最近一次连接失败的原因（`connectionError`）和最新的安全事件（`securityEvents`，新的在前），还有一个通过 `POST /api/stations/<id>/security-events` 上报安全事件的表单，提供建议的事件名，也可以填写其他名称。关闭 #96。
+
 ## 观测与 UI
 
 UI 只是引擎 API 的一个客户端，所有操作都能通过 REST / WebSocket API 和 CLI 完成。

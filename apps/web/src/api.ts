@@ -106,6 +106,20 @@ export interface StationSnapshot {
   injections?: { id: string; injection: { type: string }; until?: string; remaining?: number }[];
   /** Whether the CSMS is ocpp-mimic's built-in one, which can start sessions remotely from here. */
   csms?: 'builtin' | 'external';
+  /** The Security Profile the station connects with now (0 to 3). */
+  securityProfile?: number;
+  /** How many CA certificates of each type are installed, and whether the station has its own. */
+  certificates?: { centralSystemRoots: number; manufacturerRoots: number; chargePoint: boolean };
+  /** The latest security events, newest last. */
+  securityEvents?: SecurityEvent[];
+  /** Why the last connection attempt failed, while the station is not connected. */
+  connectionError?: string;
+}
+
+export interface SecurityEvent {
+  timestamp: string;
+  type: string;
+  techInfo?: string;
 }
 
 export interface FaultInfo {
@@ -541,6 +555,11 @@ export const api = {
     request<StationSnapshot>('POST', `${station(id)}/injections`, injection),
   setEnergyMultiplier: (id: string, energyMultiplier: number) =>
     request<StationSnapshot>('PATCH', `${station(id)}/energy-multiplier`, { energyMultiplier }),
+  securityEvent: (id: string, type: string, techInfo?: string) =>
+    request<StationSnapshot>('POST', `${station(id)}/security-events`, {
+      type,
+      ...(techInfo !== undefined && techInfo !== '' && { techInfo }),
+    }),
   setBehaviour: (id: string, changes: Partial<Behaviour>) =>
     request<StationSnapshot>('PATCH', `${station(id)}/behaviour`, changes),
   /** A persona's EV by name, an EV profile of its own, or no EV. */

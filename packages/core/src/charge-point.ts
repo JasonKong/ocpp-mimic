@@ -401,6 +401,8 @@ export interface ChargePointSnapshot {
   certificates: { centralSystemRoots: number; manufacturerRoots: number; chargePoint: boolean };
   /** The latest security events, newest last (at most 20). */
   securityEvents: SecurityLogEntry[];
+  /** The Security Profile the station connects with now (0 to 3). */
+  securityProfile: number;
   behaviour: ChargePointBehaviour;
   energyMultiplier: number;
   /** GetLocalListVersion's answer and the number of entries. */
@@ -2456,6 +2458,7 @@ export function createChargePoint(options: ChargePointOptions): ChargePoint16 {
           chargePoint: chargePointCertificate !== undefined,
         },
         securityEvents: securityLog.slice(-20).map((entry) => ({ ...entry })),
+        securityProfile: configInt(config, 'SecurityProfile'),
         behaviour: { ...behaviour },
         energyMultiplier: energy.multiplier,
         localList: {

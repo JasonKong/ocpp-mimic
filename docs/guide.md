@@ -275,6 +275,8 @@ On a 2.1 station, depending on the persona's features:
 
 Below the connectors, a 2.x station shows its **transaction events** (time, EVSE, transaction id, seqNo, eventType, triggerReason, chargingState, stoppedReason) and the **Device Model browser**: variables grouped by component, a filter, each variable's value, mutability and characteristics. A ReadWrite variable can be changed there as a local operator would.
 
+The **Security** panel shows the Security Profile the station connects with, its installed certificates (CSMS roots, manufacturer roots, and whether it has its own), why the last connection attempt failed, and its latest security events, newest first. **Raise** reports a security event of your choice, with optional technical info, as `POST /api/stations/<id>/security-events` does: a critical one goes to the CSMS.
+
 The **message log** at the bottom lists every frame in and out, with a short summary, its version badge, and marks for schema problems, CALLERRORs and injected or dropped frames. Click a row to see its JSON. **Export JSONL** downloads the log in ocpp-mimic's log format.
 
 ### Sessions view

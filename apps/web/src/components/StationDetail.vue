@@ -12,6 +12,7 @@ import {
 } from '../api.js';
 import { formatEnergy, formatPower, statusTone } from '../format.js';
 import { evseLabel, versionInfo } from '../versions.js';
+import SecurityPanel from './SecurityPanel.vue';
 import VersionBadge from './VersionBadge.vue';
 
 const props = defineProps<{
@@ -529,6 +530,13 @@ function inject() {
         </div>
       </article>
     </div>
+
+    <SecurityPanel
+      :station="station"
+      @security-event="
+        (type, techInfo) => emit('action', 'securityEvent', undefined, { type, techInfo })
+      "
+    />
   </section>
 </template>
 

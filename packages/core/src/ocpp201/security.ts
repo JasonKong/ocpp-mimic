@@ -218,6 +218,7 @@ export interface Security201 {
     logStatus: string;
     certificates: { centralSystemRoots: number; manufacturerRoots: number; chargePoint: boolean };
     securityEvents: SecurityLogEntry[];
+    securityProfile: number;
   };
   persistent(): PersistedSecurity201;
 }
@@ -950,6 +951,8 @@ export function createSecurity201(options: Security201Options): Security201 {
         chargePoint: own !== undefined,
       },
       securityEvents: securityLog.slice(-20).map((entry) => ({ ...entry })),
+      // The profile of the network slot in use (B09, A05).
+      securityProfile: slotOf(currentSlot()).securityProfile,
     }),
 
     persistent: () => ({

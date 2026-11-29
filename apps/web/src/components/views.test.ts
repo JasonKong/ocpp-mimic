@@ -295,6 +295,38 @@ describe('the 2.0.1 views', () => {
   });
 });
 
+describe('the security panel', () => {
+  it('shows the Security Profile, certificates, connection error and latest events, newest first', async () => {
+    const station: StationSnapshot = {
+      ...station201,
+      securityProfile: 2,
+      certificates: { centralSystemRoots: 1, manufacturerRoots: 0, chargePoint: false },
+      connectionError: 'Unexpected server response: 401',
+      securityEvents: [
+        { timestamp: '2026-11-29T10:00:00.000Z', type: 'StartupOfTheDevice' },
+        {
+          timestamp: '2026-11-29T10:05:00.000Z',
+          type: 'TamperDetectionActivated',
+          techInfo: 'door opened',
+        },
+      ],
+    };
+    const shown = text(await render(StationDetail, { station, persona: undefined }));
+    expect(shown).toContain('Security Profile 2: TLS with Basic Auth');
+    expect(shown).toContain('1 CSMS root, 0 manufacturer root; no own certificate');
+    expect(shown).toContain('Last connection error Unexpected server response: 401');
+    expect(shown).toMatch(
+      /10:05:00 TamperDetectionActivated door opened 10:00:00 StartupOfTheDevice/,
+    );
+    expect(shown).toContain('Raise');
+  });
+
+  it('says when there are no security events yet', async () => {
+    const shown = text(await render(StationDetail, { station: station201, persona: undefined }));
+    expect(shown).toContain('Latest security events None yet.');
+  });
+});
+
 describe('the Sessions view', () => {
   const summary = (n: number, extra: Partial<SessionSummary> = {}): SessionSummary => ({
     stationId: 'SIM-201',

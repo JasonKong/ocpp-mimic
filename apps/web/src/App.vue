@@ -333,6 +333,10 @@ async function act(name: string, connectorId?: number, value?: unknown) {
         return api.setEnergyMultiplier(id, Number(value));
       case 'behaviour':
         return api.setBehaviour(id, value as Parameters<typeof api.setBehaviour>[1]);
+      case 'securityEvent': {
+        const event = value as { type: string; techInfo: string };
+        return api.securityEvent(id, event.type, event.techInfo);
+      }
       case 'plug':
         return api.plug(id, c, typeof value === 'string' ? value : undefined);
       case 'unplug':
