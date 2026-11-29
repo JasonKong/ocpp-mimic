@@ -168,10 +168,17 @@ export type ScenarioStep =
       vendorErrorCode?: string;
     })
   | (ActionBase & { kind: 'offline'; mode: 'clean' | 'half-open' })
-  | (ActionBase & { kind: 'online' | 'stopStation' | 'startStation' })
+  | (ActionBase & { kind: 'online' | 'stopStation' | 'startStation' | 'csmsDisconnect' })
   | (ActionBase & {
       kind: 'setBehaviour';
       behaviour: BehaviourSwitches;
+    })
+  | (ActionBase & {
+      /** The station sends a DataTransfer; an `expect` checks it and its answer. */
+      kind: 'dataTransfer';
+      vendorId: string;
+      messageId?: string;
+      data?: JsonValue;
     })
   | (StepBase & { kind: 'wait'; durationMs: number })
   | (StepBase & { kind: 'charge'; connector: number; durationMs: number })
@@ -546,7 +553,9 @@ const ARGUMENTS = {
   online: object({}, action),
   stopStation: object({}, action),
   startStation: object({}, action),
+  csmsDisconnect: object({}, action),
   setBehaviour: object({}, { ...switchFields, ...action }),
+  dataTransfer: object({ vendorId: nonEmpty }, { messageId: string(), data: anyJson, ...action }),
   charge: object({ duration: durationSchema }, { connector, station: nonEmpty }),
   expect: object(
     {},
@@ -643,7 +652,7 @@ const replaySchema = object(
   },
 );
 
-const CSMS_STEPS = new Set<StepKind>(['csmsCall', 'csmsReply']);
+const CSMS_STEPS = new Set<StepKind>(['csmsCall', 'csmsReply', 'csmsDisconnect']);
 const NO_STATION_STEPS = new Set<StepKind>(['wait', 'http']);
 
 // ---- Validation -------------------------------------------------------------
@@ -922,6 +931,7 @@ function parseStep(
     case 'online':
     case 'stopStation':
     case 'startStation':
+    case 'csmsDisconnect':
       return { kind: argsKind, ...base };
     case 'clearInjections':
       return { kind: argsKind, ...named, ...pick(args, ['station'] as const) } as ScenarioStep;
@@ -937,6 +947,14 @@ function parseStep(
       }
       return { kind: argsKind, ...base, behaviour } as ScenarioStep;
     }
+    case 'dataTransfer':
+      return {
+        kind: argsKind,
+        ...base,
+        vendorId: args.vendorId as string,
+        ...(args.messageId !== undefined && { messageId: args.messageId as string }),
+        ...(args.data !== undefined && { data: args.data as JsonValue }),
+      } as ScenarioStep;
     case 'charge':
       return {
         kind: argsKind,
@@ -1306,9 +1324,12 @@ export function stepLabel(step: ScenarioStep): string {
     case 'online':
     case 'stopStation':
     case 'startStation':
+    case 'csmsDisconnect':
       return `${at}${step.kind}`;
     case 'setBehaviour':
       return `${at}setBehaviour ${fields(step.behaviour)}`;
+    case 'dataTransfer':
+      return `${at}dataTransfer ${step.vendorId}${step.messageId === undefined ? '' : ` ${step.messageId}`}`;
     case 'wait':
       return `wait ${formatDuration(step.durationMs)}`;
     case 'charge':

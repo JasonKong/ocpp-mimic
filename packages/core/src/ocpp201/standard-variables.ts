@@ -123,6 +123,10 @@ export function standardVariables(input: StandardVariablesInput): VariableDefini
     variable(comm, 'ResetRetries', 'integer', rw('2'), { minLimit: 0 }),
     variable(comm, 'UnlockOnEVSideDisconnect', 'boolean', rw('true')),
     variable(comm, 'WebSocketPingInterval', 'integer', rw('30'), { unit: 's', minLimit: 0 }),
+    // Reconnecting after a connection loss (OCPP-J 5.3): 1 s, doubled up to 6 times, plus up to 1 s.
+    variable(comm, 'RetryBackOffWaitMinimum', 'integer', rw('1'), { unit: 's', minLimit: 0 }),
+    variable(comm, 'RetryBackOffRandomRange', 'integer', rw('1'), { unit: 's', minLimit: 0 }),
+    variable(comm, 'RetryBackOffRepeatTimes', 'integer', rw('6'), { minLimit: 0 }),
     variable(comm, 'FileTransferProtocols', 'MemberList', ro('HTTP,HTTPS'), {
       valuesList: 'FTP,FTPS,HTTP,HTTPS,SFTP',
     }),
@@ -395,6 +399,8 @@ export function standardVariables(input: StandardVariablesInput): VariableDefini
       variable(list, 'Entries', 'integer', ro(), { maxLimit: LOCAL_LIST_SIZE, ...dynamic }),
       variable(list, 'ItemsPerMessage', 'integer', ro('50', true)),
       variable(list, 'BytesPerMessage', 'integer', ro('8192', true)),
+      // A listed token that is not Accepted is not asked about again (C14.FR.03).
+      variable(list, 'DisablePostAuthorize', 'boolean', rw('false')),
     );
   }
 

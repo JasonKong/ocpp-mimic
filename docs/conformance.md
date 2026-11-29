@@ -16,43 +16,43 @@ OCA's 1.6 test case document is not in reach, so the measure is the operations o
 
 | Profile | Direction | Operations | Covered | Partial | Not covered | Out of scope |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| Core | Charge point | 16 | 15 | 0 | 1 | 0 |
-| Core | Central system | 16 | 8 | 0 | 8 | 0 |
+| Core | Charge point | 16 | 16 | 0 | 0 | 0 |
+| Core | Central system | 16 | 16 | 0 | 0 | 0 |
 | Firmware Management | Charge point | 4 | 4 | 0 | 0 | 0 |
 | Firmware Management | Central system | 4 | 4 | 0 | 0 | 0 |
 | Local Auth List Management | Charge point | 2 | 2 | 0 | 0 | 0 |
 | Local Auth List Management | Central system | 2 | 2 | 0 | 0 | 0 |
 | Reservation | Charge point | 2 | 2 | 0 | 0 | 0 |
-| Reservation | Central system | 2 | 1 | 0 | 1 | 0 |
+| Reservation | Central system | 2 | 2 | 0 | 0 | 0 |
 | Smart Charging | Charge point | 3 | 3 | 0 | 0 | 0 |
-| Smart Charging | Central system | 3 | 2 | 0 | 1 | 0 |
+| Smart Charging | Central system | 3 | 3 | 0 | 0 | 0 |
 | Remote Trigger | Charge point | 1 | 1 | 0 | 0 | 0 |
-| Remote Trigger | Central system | 1 | 0 | 0 | 1 | 0 |
+| Remote Trigger | Central system | 1 | 1 | 0 | 0 | 0 |
 | Security | Charge point | 11 | 11 | 0 | 0 | 0 |
-| Security | Central system | 11 | 6 | 0 | 5 | 0 |
-| **All** | Charge point | 39 | 38 | 0 | 1 | 0 |
-| **All** | Central system | 39 | 23 | 0 | 16 | 0 |
+| Security | Central system | 11 | 9 | 0 | 2 | 0 |
+| **All** | Charge point | 39 | 39 | 0 | 0 | 0 |
+| **All** | Central system | 39 | 37 | 0 | 2 | 0 |
 
 ### 1.6: Core
 
 | Operation | Summary | Charge point | Central system |
 | --- | --- | --- | --- |
-| Authorize | The charge point asks whether an idTag may charge | covered: [regression/csms-commands.yaml#8](../scenarios/regression/csms-commands.yaml), [regression/local-auth-list.yaml#3](../scenarios/regression/local-auth-list.yaml) | not covered: No SteVe scenario yet: T155 |
+| Authorize | The charge point asks whether an idTag may charge | covered: [regression/csms-commands.yaml#8](../scenarios/regression/csms-commands.yaml), [regression/local-auth-list.yaml#3](../scenarios/regression/local-auth-list.yaml) | covered: [steve/csms-commands.yaml#6](../scenarios/steve/csms-commands.yaml) |
 | BootNotification | The charge point registers after it starts | covered: [regression/certificates.yaml#2](../scenarios/regression/certificates.yaml), [regression/certificates.yaml#3](../scenarios/regression/certificates.yaml), [regression/certificates.yaml#5](../scenarios/regression/certificates.yaml), [regression/charge-point.yaml#1](../scenarios/regression/charge-point.yaml), [regression/csms-commands.yaml#3](../scenarios/regression/csms-commands.yaml), [regression/csms-commands.yaml#7](../scenarios/regression/csms-commands.yaml), [regression/csms-commands.yaml#8](../scenarios/regression/csms-commands.yaml), [regression/device-power.yaml#4](../scenarios/regression/device-power.yaml), [regression/device-power.yaml#5](../scenarios/regression/device-power.yaml), [regression/fault-injection.yaml#3](../scenarios/regression/fault-injection.yaml), [regression/fault-injection.yaml#4](../scenarios/regression/fault-injection.yaml), [regression/firmware.yaml#1](../scenarios/regression/firmware.yaml), [regression/security-messages.yaml#1](../scenarios/regression/security-messages.yaml), [regression/security.yaml#1](../scenarios/regression/security.yaml), [regression/security.yaml#9](../scenarios/regression/security.yaml), [regression/security.yaml#10](../scenarios/regression/security.yaml) | covered: [steve/csms-commands.yaml#5](../scenarios/steve/csms-commands.yaml), [steve/features.yaml#4](../scenarios/steve/features.yaml) |
-| ChangeAvailability | The central system makes a connector or the charge point (in)operative | covered: [regression/csms-commands.yaml#6](../scenarios/regression/csms-commands.yaml) | not covered: No SteVe scenario yet: T155 |
+| ChangeAvailability | The central system makes a connector or the charge point (in)operative | covered: [regression/csms-commands.yaml#6](../scenarios/regression/csms-commands.yaml) | covered: [steve/csms-commands.yaml#4](../scenarios/steve/csms-commands.yaml) |
 | ChangeConfiguration | The central system sets a configuration key | covered: [regression/csms-commands.yaml#4](../scenarios/regression/csms-commands.yaml), [regression/security.yaml#1](../scenarios/regression/security.yaml), [regression/security.yaml#9](../scenarios/regression/security.yaml), [regression/security.yaml#10](../scenarios/regression/security.yaml) | covered: [steve/csms-commands.yaml#3](../scenarios/steve/csms-commands.yaml) |
-| ClearCache | The central system empties the authorization cache | covered: [regression/fault-injection.yaml#1](../scenarios/regression/fault-injection.yaml), [regression/fault-injection.yaml#5](../scenarios/regression/fault-injection.yaml), [regression/fault-injection.yaml#6](../scenarios/regression/fault-injection.yaml), [regression/fault-injection.yaml#7](../scenarios/regression/fault-injection.yaml), [regression/fault-injection.yaml#8](../scenarios/regression/fault-injection.yaml) | not covered: No SteVe scenario yet: T155 |
-| DataTransfer | Vendor-specific data, either way | not covered: No scenario yet: T155 | not covered: No SteVe scenario yet: T155 |
+| ClearCache | The central system empties the authorization cache | covered: [regression/fault-injection.yaml#1](../scenarios/regression/fault-injection.yaml), [regression/fault-injection.yaml#5](../scenarios/regression/fault-injection.yaml), [regression/fault-injection.yaml#6](../scenarios/regression/fault-injection.yaml), [regression/fault-injection.yaml#7](../scenarios/regression/fault-injection.yaml), [regression/fault-injection.yaml#8](../scenarios/regression/fault-injection.yaml) | covered: [steve/csms-commands.yaml#6](../scenarios/steve/csms-commands.yaml) |
+| DataTransfer | Vendor-specific data, either way | covered: [regression/csms-commands.yaml#9](../scenarios/regression/csms-commands.yaml) | covered: [steve/csms-commands.yaml#6](../scenarios/steve/csms-commands.yaml) |
 | GetConfiguration | The central system reads configuration keys | covered: [regression/csms-commands.yaml#4](../scenarios/regression/csms-commands.yaml), [regression/fault-injection.yaml#8](../scenarios/regression/fault-injection.yaml), [regression/local-auth-list.yaml#4](../scenarios/regression/local-auth-list.yaml), [regression/security.yaml#1](../scenarios/regression/security.yaml) | covered: [steve/csms-commands.yaml#3](../scenarios/steve/csms-commands.yaml) |
 | Heartbeat | The charge point says it is alive and gets the time | covered: [regression/csms-commands.yaml#3](../scenarios/regression/csms-commands.yaml), [regression/fault-injection.yaml#2](../scenarios/regression/fault-injection.yaml), [regression/fault-injection.yaml#7](../scenarios/regression/fault-injection.yaml), [regression/fault-injection.yaml#9](../scenarios/regression/fault-injection.yaml), [regression/security-messages.yaml#2](../scenarios/regression/security-messages.yaml) | covered: [steve/csms-commands.yaml#2](../scenarios/steve/csms-commands.yaml), [steve/features.yaml#5](../scenarios/steve/features.yaml) |
-| MeterValues | The charge point sends meter readings | covered: [regression/charge-point.yaml#2](../scenarios/regression/charge-point.yaml), [regression/charge-point.yaml#8](../scenarios/regression/charge-point.yaml), [regression/csms-commands.yaml#3](../scenarios/regression/csms-commands.yaml), [regression/csms-commands.yaml#4](../scenarios/regression/csms-commands.yaml), [regression/device-power.yaml#1](../scenarios/regression/device-power.yaml) | not covered: No SteVe scenario yet: T155 |
+| MeterValues | The charge point sends meter readings | covered: [regression/charge-point.yaml#2](../scenarios/regression/charge-point.yaml), [regression/charge-point.yaml#8](../scenarios/regression/charge-point.yaml), [regression/csms-commands.yaml#3](../scenarios/regression/csms-commands.yaml), [regression/csms-commands.yaml#4](../scenarios/regression/csms-commands.yaml), [regression/device-power.yaml#1](../scenarios/regression/device-power.yaml) | covered: [steve/csms-commands.yaml#6](../scenarios/steve/csms-commands.yaml) |
 | RemoteStartTransaction | The central system starts a transaction | covered: [regression/csms-commands.yaml#1](../scenarios/regression/csms-commands.yaml), [regression/csms-commands.yaml#2](../scenarios/regression/csms-commands.yaml), [regression/reservation.yaml#3](../scenarios/regression/reservation.yaml), [regression/sessions.yaml#2](../scenarios/regression/sessions.yaml), [regression/sessions.yaml#3](../scenarios/regression/sessions.yaml) | covered: [steve/csms-commands.yaml#1](../scenarios/steve/csms-commands.yaml) |
-| RemoteStopTransaction | The central system stops a transaction | covered: [regression/csms-commands.yaml#1](../scenarios/regression/csms-commands.yaml) | not covered: No SteVe scenario yet: T155 |
-| Reset | The central system restarts the charge point, soft or hard | covered: [regression/csms-commands.yaml#7](../scenarios/regression/csms-commands.yaml), [regression/security-messages.yaml#1](../scenarios/regression/security-messages.yaml) | not covered: No SteVe scenario yet: T155 |
-| StartTransaction | The charge point reports a transaction start | covered: [regression/certificates.yaml#5](../scenarios/regression/certificates.yaml), [regression/charge-point.yaml#2](../scenarios/regression/charge-point.yaml), [regression/charge-point.yaml#3](../scenarios/regression/charge-point.yaml), [regression/charge-point.yaml#4](../scenarios/regression/charge-point.yaml), [regression/csms-commands.yaml#1](../scenarios/regression/csms-commands.yaml), [regression/csms-commands.yaml#2](../scenarios/regression/csms-commands.yaml), [regression/csms-commands.yaml#4](../scenarios/regression/csms-commands.yaml), [regression/csms-commands.yaml#7](../scenarios/regression/csms-commands.yaml), [regression/csms-commands.yaml#8](../scenarios/regression/csms-commands.yaml), [regression/device-power.yaml#1](../scenarios/regression/device-power.yaml), [regression/device-power.yaml#2](../scenarios/regression/device-power.yaml), [regression/device-power.yaml#4](../scenarios/regression/device-power.yaml), [regression/local-auth-list.yaml#1](../scenarios/regression/local-auth-list.yaml), [regression/reservation.yaml#1](../scenarios/regression/reservation.yaml), [regression/reservation.yaml#3](../scenarios/regression/reservation.yaml), [regression/sessions.yaml#1](../scenarios/regression/sessions.yaml), [regression/sessions.yaml#2](../scenarios/regression/sessions.yaml), [regression/smart-charging.yaml#1](../scenarios/regression/smart-charging.yaml), [regression/usage.yaml#1](../scenarios/regression/usage.yaml), [regression/usage.yaml#2](../scenarios/regression/usage.yaml) | covered: [steve/csms-commands.yaml#1](../scenarios/steve/csms-commands.yaml), [steve/csms-commands.yaml#5](../scenarios/steve/csms-commands.yaml) |
+| RemoteStopTransaction | The central system stops a transaction | covered: [regression/csms-commands.yaml#1](../scenarios/regression/csms-commands.yaml) | covered: [steve/csms-commands.yaml#1](../scenarios/steve/csms-commands.yaml) |
+| Reset | The central system restarts the charge point, soft or hard | covered: [regression/csms-commands.yaml#7](../scenarios/regression/csms-commands.yaml), [regression/security-messages.yaml#1](../scenarios/regression/security-messages.yaml) | covered: [steve/csms-commands.yaml#5](../scenarios/steve/csms-commands.yaml) |
+| StartTransaction | The charge point reports a transaction start | covered: [regression/certificates.yaml#5](../scenarios/regression/certificates.yaml), [regression/charge-point.yaml#2](../scenarios/regression/charge-point.yaml), [regression/charge-point.yaml#3](../scenarios/regression/charge-point.yaml), [regression/charge-point.yaml#4](../scenarios/regression/charge-point.yaml), [regression/csms-commands.yaml#1](../scenarios/regression/csms-commands.yaml), [regression/csms-commands.yaml#2](../scenarios/regression/csms-commands.yaml), [regression/csms-commands.yaml#4](../scenarios/regression/csms-commands.yaml), [regression/csms-commands.yaml#7](../scenarios/regression/csms-commands.yaml), [regression/csms-commands.yaml#8](../scenarios/regression/csms-commands.yaml), [regression/device-power.yaml#1](../scenarios/regression/device-power.yaml), [regression/device-power.yaml#2](../scenarios/regression/device-power.yaml), [regression/device-power.yaml#4](../scenarios/regression/device-power.yaml), [regression/local-auth-list.yaml#1](../scenarios/regression/local-auth-list.yaml), [regression/reservation.yaml#1](../scenarios/regression/reservation.yaml), [regression/reservation.yaml#3](../scenarios/regression/reservation.yaml), [regression/sessions.yaml#1](../scenarios/regression/sessions.yaml), [regression/sessions.yaml#2](../scenarios/regression/sessions.yaml), [regression/smart-charging.yaml#1](../scenarios/regression/smart-charging.yaml), [regression/usage.yaml#1](../scenarios/regression/usage.yaml), [regression/usage.yaml#2](../scenarios/regression/usage.yaml) | covered: [steve/csms-commands.yaml#1](../scenarios/steve/csms-commands.yaml), [steve/csms-commands.yaml#5](../scenarios/steve/csms-commands.yaml), [steve/csms-commands.yaml#6](../scenarios/steve/csms-commands.yaml) |
 | StatusNotification | The charge point reports a connector status or error | covered: [regression/certificates.yaml#5](../scenarios/regression/certificates.yaml), [regression/charge-point.yaml#1](../scenarios/regression/charge-point.yaml), [regression/charge-point.yaml#4](../scenarios/regression/charge-point.yaml), [regression/charge-point.yaml#8](../scenarios/regression/charge-point.yaml), [regression/csms-commands.yaml#3](../scenarios/regression/csms-commands.yaml), [regression/csms-commands.yaml#6](../scenarios/regression/csms-commands.yaml), [regression/device-power.yaml#3](../scenarios/regression/device-power.yaml), [regression/fault-injection.yaml#7](../scenarios/regression/fault-injection.yaml), [regression/reservation.yaml#1](../scenarios/regression/reservation.yaml), [regression/reservation.yaml#2](../scenarios/regression/reservation.yaml), [regression/security-messages.yaml#2](../scenarios/regression/security-messages.yaml) | covered: [steve/csms-commands.yaml#2](../scenarios/steve/csms-commands.yaml), [steve/csms-commands.yaml#4](../scenarios/steve/csms-commands.yaml), [steve/features.yaml#2](../scenarios/steve/features.yaml) |
-| StopTransaction | The charge point reports a transaction stop | covered: [regression/certificates.yaml#5](../scenarios/regression/certificates.yaml), [regression/charge-point.yaml#2](../scenarios/regression/charge-point.yaml), [regression/charge-point.yaml#3](../scenarios/regression/charge-point.yaml), [regression/charge-point.yaml#4](../scenarios/regression/charge-point.yaml), [regression/charge-point.yaml#5](../scenarios/regression/charge-point.yaml), [regression/charge-point.yaml#6](../scenarios/regression/charge-point.yaml), [regression/charge-point.yaml#7](../scenarios/regression/charge-point.yaml), [regression/charge-point.yaml#8](../scenarios/regression/charge-point.yaml), [regression/csms-commands.yaml#1](../scenarios/regression/csms-commands.yaml), [regression/csms-commands.yaml#5](../scenarios/regression/csms-commands.yaml), [regression/csms-commands.yaml#6](../scenarios/regression/csms-commands.yaml), [regression/csms-commands.yaml#7](../scenarios/regression/csms-commands.yaml), [regression/csms-commands.yaml#8](../scenarios/regression/csms-commands.yaml), [regression/device-power.yaml#4](../scenarios/regression/device-power.yaml), [regression/sessions.yaml#1](../scenarios/regression/sessions.yaml), [regression/usage.yaml#1](../scenarios/regression/usage.yaml), [regression/usage.yaml#2](../scenarios/regression/usage.yaml) | covered: [steve/csms-commands.yaml#1](../scenarios/steve/csms-commands.yaml), [steve/csms-commands.yaml#4](../scenarios/steve/csms-commands.yaml), [steve/csms-commands.yaml#5](../scenarios/steve/csms-commands.yaml) |
-| UnlockConnector | The central system unlocks a connector | covered: [regression/csms-commands.yaml#5](../scenarios/regression/csms-commands.yaml), [regression/station-failures.yaml#4](../scenarios/regression/station-failures.yaml) | not covered: No SteVe scenario yet: T155 |
+| StopTransaction | The charge point reports a transaction stop | covered: [regression/certificates.yaml#5](../scenarios/regression/certificates.yaml), [regression/charge-point.yaml#2](../scenarios/regression/charge-point.yaml), [regression/charge-point.yaml#3](../scenarios/regression/charge-point.yaml), [regression/charge-point.yaml#4](../scenarios/regression/charge-point.yaml), [regression/charge-point.yaml#5](../scenarios/regression/charge-point.yaml), [regression/charge-point.yaml#6](../scenarios/regression/charge-point.yaml), [regression/charge-point.yaml#7](../scenarios/regression/charge-point.yaml), [regression/charge-point.yaml#8](../scenarios/regression/charge-point.yaml), [regression/csms-commands.yaml#1](../scenarios/regression/csms-commands.yaml), [regression/csms-commands.yaml#5](../scenarios/regression/csms-commands.yaml), [regression/csms-commands.yaml#6](../scenarios/regression/csms-commands.yaml), [regression/csms-commands.yaml#7](../scenarios/regression/csms-commands.yaml), [regression/csms-commands.yaml#8](../scenarios/regression/csms-commands.yaml), [regression/device-power.yaml#4](../scenarios/regression/device-power.yaml), [regression/sessions.yaml#1](../scenarios/regression/sessions.yaml), [regression/usage.yaml#1](../scenarios/regression/usage.yaml), [regression/usage.yaml#2](../scenarios/regression/usage.yaml) | covered: [steve/csms-commands.yaml#1](../scenarios/steve/csms-commands.yaml), [steve/csms-commands.yaml#4](../scenarios/steve/csms-commands.yaml), [steve/csms-commands.yaml#5](../scenarios/steve/csms-commands.yaml), [steve/csms-commands.yaml#6](../scenarios/steve/csms-commands.yaml) |
+| UnlockConnector | The central system unlocks a connector | covered: [regression/csms-commands.yaml#5](../scenarios/regression/csms-commands.yaml), [regression/station-failures.yaml#4](../scenarios/regression/station-failures.yaml) | covered: [steve/csms-commands.yaml#4](../scenarios/steve/csms-commands.yaml) |
 
 ### 1.6: Firmware Management
 
@@ -75,21 +75,21 @@ OCA's 1.6 test case document is not in reach, so the measure is the operations o
 | Operation | Summary | Charge point | Central system |
 | --- | --- | --- | --- |
 | ReserveNow | The central system reserves a connector | covered: [regression/reservation.yaml#1](../scenarios/regression/reservation.yaml), [regression/reservation.yaml#2](../scenarios/regression/reservation.yaml), [regression/reservation.yaml#3](../scenarios/regression/reservation.yaml), [regression/reservation.yaml#4](../scenarios/regression/reservation.yaml) | covered: [steve/features.yaml#2](../scenarios/steve/features.yaml) |
-| CancelReservation | The central system cancels a reservation | covered: [regression/reservation.yaml#2](../scenarios/regression/reservation.yaml) | not covered: No SteVe scenario yet: T155 |
+| CancelReservation | The central system cancels a reservation | covered: [regression/reservation.yaml#2](../scenarios/regression/reservation.yaml) | covered: [steve/features.yaml#2](../scenarios/steve/features.yaml) |
 
 ### 1.6: Smart Charging
 
 | Operation | Summary | Charge point | Central system |
 | --- | --- | --- | --- |
 | SetChargingProfile | The central system sets a charging profile | covered: [regression/smart-charging.yaml#1](../scenarios/regression/smart-charging.yaml), [regression/smart-charging.yaml#2](../scenarios/regression/smart-charging.yaml) | covered: [steve/features.yaml#3](../scenarios/steve/features.yaml) |
-| ClearChargingProfile | The central system clears charging profiles | covered: [regression/smart-charging.yaml#1](../scenarios/regression/smart-charging.yaml) | not covered: No SteVe scenario yet: T155 |
+| ClearChargingProfile | The central system clears charging profiles | covered: [regression/smart-charging.yaml#1](../scenarios/regression/smart-charging.yaml) | covered: [steve/features.yaml#3](../scenarios/steve/features.yaml) |
 | GetCompositeSchedule | The central system asks for the resulting schedule | covered: [regression/smart-charging.yaml#1](../scenarios/regression/smart-charging.yaml), [regression/smart-charging.yaml#3](../scenarios/regression/smart-charging.yaml) | covered: [steve/features.yaml#3](../scenarios/steve/features.yaml) |
 
 ### 1.6: Remote Trigger
 
 | Operation | Summary | Charge point | Central system |
 | --- | --- | --- | --- |
-| TriggerMessage | The central system asks for a message now | covered: [regression/csms-commands.yaml#3](../scenarios/regression/csms-commands.yaml), [regression/device-power.yaml#3](../scenarios/regression/device-power.yaml), [regression/fault-injection.yaml#2](../scenarios/regression/fault-injection.yaml), [regression/fault-injection.yaml#7](../scenarios/regression/fault-injection.yaml), [regression/fault-injection.yaml#9](../scenarios/regression/fault-injection.yaml), [regression/firmware.yaml#2](../scenarios/regression/firmware.yaml) | not covered: No SteVe scenario yet: T155 |
+| TriggerMessage | The central system asks for a message now | covered: [regression/csms-commands.yaml#3](../scenarios/regression/csms-commands.yaml), [regression/device-power.yaml#3](../scenarios/regression/device-power.yaml), [regression/fault-injection.yaml#2](../scenarios/regression/fault-injection.yaml), [regression/fault-injection.yaml#7](../scenarios/regression/fault-injection.yaml), [regression/fault-injection.yaml#9](../scenarios/regression/fault-injection.yaml), [regression/firmware.yaml#2](../scenarios/regression/firmware.yaml) | covered: [steve/csms-commands.yaml#2](../scenarios/steve/csms-commands.yaml) |
 
 ### 1.6: Security
 
@@ -97,14 +97,14 @@ OCA's 1.6 test case document is not in reach, so the measure is the operations o
 | --- | --- | --- | --- |
 | SecurityEventNotification | The charge point reports a security event | covered: [regression/certificates.yaml#3](../scenarios/regression/certificates.yaml), [regression/certificates.yaml#4](../scenarios/regression/certificates.yaml), [regression/device-power.yaml#3](../scenarios/regression/device-power.yaml), [regression/device-power.yaml#4](../scenarios/regression/device-power.yaml), [regression/fault-injection.yaml#5](../scenarios/regression/fault-injection.yaml), [regression/security-messages.yaml#1](../scenarios/regression/security-messages.yaml) | covered: [steve/features.yaml#5](../scenarios/steve/features.yaml) |
 | SignCertificate | The charge point asks for a new certificate | covered: [regression/certificates.yaml#2](../scenarios/regression/certificates.yaml) | covered: [steve/features.yaml#5](../scenarios/steve/features.yaml) |
-| CertificateSigned | The central system sends the signed certificate | covered: [regression/certificates.yaml#2](../scenarios/regression/certificates.yaml) | not covered: No SteVe scenario yet: T155 |
-| InstallCertificate | The central system installs a root certificate | covered: [regression/certificates.yaml#1](../scenarios/regression/certificates.yaml) | not covered: No SteVe scenario yet: T155 |
+| CertificateSigned | The central system sends the signed certificate | covered: [regression/certificates.yaml#2](../scenarios/regression/certificates.yaml) | not covered: SteVe 3.14.1 does not sign CSRs, so it never sends CertificateSigned; the built-in CSMS covers the charge point side |
+| InstallCertificate | The central system installs a root certificate | covered: [regression/certificates.yaml#1](../scenarios/regression/certificates.yaml) | covered: [steve/features.yaml#5](../scenarios/steve/features.yaml) |
 | GetInstalledCertificateIds | The central system lists installed root certificates | covered: [regression/certificates.yaml#1](../scenarios/regression/certificates.yaml) | covered: [steve/features.yaml#5](../scenarios/steve/features.yaml) |
-| DeleteCertificate | The central system deletes a root certificate | covered: [regression/certificates.yaml#1](../scenarios/regression/certificates.yaml) | not covered: No SteVe scenario yet: T155 |
-| ExtendedTriggerMessage | The central system triggers a message, security ones included | covered: [regression/certificates.yaml#2](../scenarios/regression/certificates.yaml), [regression/security-messages.yaml#2](../scenarios/regression/security-messages.yaml) | not covered: No SteVe scenario yet: T155 |
+| DeleteCertificate | The central system deletes a root certificate | covered: [regression/certificates.yaml#1](../scenarios/regression/certificates.yaml) | not covered: Not driven through SteVe: its REST DeleteCertificate request format is not documented for the test stack; the built-in CSMS covers the charge point side |
+| ExtendedTriggerMessage | The central system triggers a message, security ones included | covered: [regression/certificates.yaml#2](../scenarios/regression/certificates.yaml), [regression/security-messages.yaml#2](../scenarios/regression/security-messages.yaml) | covered: [steve/features.yaml#5](../scenarios/steve/features.yaml) |
 | GetLog | The central system asks for a diagnostics or security log | covered: [regression/security-messages.yaml#3](../scenarios/regression/security-messages.yaml), [regression/security-messages.yaml#4](../scenarios/regression/security-messages.yaml), [regression/station-failures.yaml#4](../scenarios/regression/station-failures.yaml) | covered: [steve/features.yaml#5](../scenarios/steve/features.yaml) |
 | LogStatusNotification | The charge point reports the log upload | covered: [regression/security-messages.yaml#2](../scenarios/regression/security-messages.yaml), [regression/security-messages.yaml#3](../scenarios/regression/security-messages.yaml), [regression/security-messages.yaml#4](../scenarios/regression/security-messages.yaml) | covered: [steve/features.yaml#5](../scenarios/steve/features.yaml) |
-| SignedUpdateFirmware | The central system asks for a signed firmware update | covered: [regression/certificates.yaml#3](../scenarios/regression/certificates.yaml), [regression/certificates.yaml#4](../scenarios/regression/certificates.yaml), [regression/certificates.yaml#5](../scenarios/regression/certificates.yaml) | not covered: No SteVe scenario yet: T155 |
+| SignedUpdateFirmware | The central system asks for a signed firmware update | covered: [regression/certificates.yaml#3](../scenarios/regression/certificates.yaml), [regression/certificates.yaml#4](../scenarios/regression/certificates.yaml), [regression/certificates.yaml#5](../scenarios/regression/certificates.yaml) | covered: [steve/features.yaml#5](../scenarios/steve/features.yaml) |
 | SignedFirmwareStatusNotification | The charge point reports the signed firmware update | covered: [regression/certificates.yaml#3](../scenarios/regression/certificates.yaml), [regression/certificates.yaml#5](../scenarios/regression/certificates.yaml), [regression/security-messages.yaml#2](../scenarios/regression/security-messages.yaml) | covered: [steve/features.yaml#5](../scenarios/steve/features.yaml) |
 
 ## OCPP 2.0.1
@@ -113,178 +113,178 @@ From OCPP 2.0.1 Edition 3, Part 5 (2024-05-06) and Part 6.
 
 | Profile | Direction | Test cases | Covered | Partial | Not covered | Out of scope |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| Core | `_CS` | 222 | 64 | 0 | 158 | 0 |
-| Core | `_CSMS` | 131 | 89 | 0 | 42 | 0 |
-| Advanced Security | `_CS` | 7 | 2 | 0 | 5 | 0 |
+| Core | `_CS` | 222 | 204 | 1 | 5 | 12 |
+| Core | `_CSMS` | 131 | 110 | 0 | 13 | 8 |
+| Advanced Security | `_CS` | 7 | 7 | 0 | 0 | 0 |
 | Advanced Security | `_CSMS` | 4 | 2 | 0 | 2 | 0 |
-| Local Authorization List Management | `_CS` | 22 | 1 | 0 | 21 | 0 |
-| Local Authorization List Management | `_CSMS` | 9 | 5 | 0 | 4 | 0 |
-| Smart Charging | `_CS` | 36 | 14 | 0 | 22 | 0 |
-| Smart Charging | `_CSMS` | 22 | 16 | 0 | 6 | 0 |
-| Reservation | `_CS` | 22 | 13 | 0 | 9 | 0 |
+| Local Authorization List Management | `_CS` | 22 | 22 | 0 | 0 | 0 |
+| Local Authorization List Management | `_CSMS` | 9 | 8 | 0 | 1 | 0 |
+| Smart Charging | `_CS` | 36 | 36 | 0 | 0 | 0 |
+| Smart Charging | `_CSMS` | 22 | 22 | 0 | 0 | 0 |
+| Reservation | `_CS` | 22 | 22 | 0 | 0 | 0 |
 | Reservation | `_CSMS` | 9 | 9 | 0 | 0 | 0 |
-| **All** | `_CS` | 309 | 94 | 0 | 215 | 0 |
-| **All** | `_CSMS` | 175 | 121 | 0 | 54 | 0 |
+| **All** | `_CS` | 309 | 291 | 1 | 5 | 12 |
+| **All** | `_CSMS` | 175 | 151 | 0 | 16 | 8 |
 
 ### 2.0.1: Core
 
 | Test case | Summary | Charging station (`_CS`) | CSMS (`_CSMS`) |
 | --- | --- | --- | --- |
 | TC_A_01 | Security profile 1: the right station id and Basic Auth password connect | M · covered: [regression/ocpp201-security.yaml#1](../scenarios/regression/ocpp201-security.yaml) | M · covered: [citrineos/security-profiles.yaml#1](../scenarios/citrineos/security-profiles.yaml) |
-| TC_A_02 | The CSMS refuses a Basic Auth user name other than the station id |  | M · not covered: Needs a station that sends another user name than its id: T155 |
+| TC_A_02 | The CSMS refuses a Basic Auth user name other than the station id |  | M · not covered: Needs a station that sends a Basic Auth user other than its id; ocpp-mimic always sends its station id |
 | TC_A_03 | The CSMS refuses a wrong Basic Auth password |  | M · covered: [regression/ocpp201-security.yaml#2](../scenarios/regression/ocpp201-security.yaml), [citrineos/security-profiles.yaml#2](../scenarios/citrineos/security-profiles.yaml) |
-| TC_A_09 | A new BasicAuthPassword is taken and used on the next connection | M · not covered: No scenario yet: T155 | M · covered: [citrineos/security-profiles.yaml#6](../scenarios/citrineos/security-profiles.yaml) |
-| TC_A_10 | A BasicAuthPassword the station cannot use is refused | M · not covered: No scenario yet: T155 | M · covered: [citrineos/security-profiles.yaml#7](../scenarios/citrineos/security-profiles.yaml) |
+| TC_A_09 | A new BasicAuthPassword is taken and used on the next connection | M · covered: [regression/ocpp201-security.yaml#1](../scenarios/regression/ocpp201-security.yaml) | M · covered: [citrineos/security-profiles.yaml#6](../scenarios/citrineos/security-profiles.yaml) |
+| TC_A_10 | A BasicAuthPassword the station cannot use is refused | M · covered: [regression/ocpp201-security.yaml#24](../scenarios/regression/ocpp201-security.yaml) | M · covered: [citrineos/security-profiles.yaml#7](../scenarios/citrineos/security-profiles.yaml) |
 | TC_A_04 | Security profile 2: TLS with a server certificate the station trusts | M · covered: [regression/ocpp201-security.yaml#3](../scenarios/regression/ocpp201-security.yaml) | M · covered: [citrineos/security-profiles.yaml#3](../scenarios/citrineos/security-profiles.yaml) |
 | TC_A_05 | The station refuses a server certificate it does not trust | M · covered: [regression/ocpp201-security.yaml#3](../scenarios/regression/ocpp201-security.yaml) |  |
-| TC_A_06 | TLS below version 1.2 is refused | M · not covered: No scenario yet: T155 | M · not covered: Needs a station that offers TLS below 1.2: T155 |
+| TC_A_06 | TLS below version 1.2 is refused | M · not covered: Needs a CSMS that offers only TLS 1.0 or 1.1; the built-in CSMS serves TLS 1.2 and up. Profiles 2 and 3 set minVersion TLSv1.2 (security.test.ts) | M · not covered: Needs a station that offers TLS below 1.2; ocpp-mimic stations use TLS 1.2 or 1.3 only |
 | TC_A_19 | Moving up to a higher security profile through NetworkConfiguration | M · covered: [regression/ocpp201-security.yaml#5](../scenarios/regression/ocpp201-security.yaml) | M · covered: [citrineos/security-profiles.yaml#8](../scenarios/citrineos/security-profiles.yaml) |
-| TC_A_20 | No move to TLS without a CSMS root certificate installed | C · not covered: No scenario yet: T155 |  |
+| TC_A_20 | No move to TLS without a CSMS root certificate installed | C · covered: [regression/ocpp201-security.yaml#25](../scenarios/regression/ocpp201-security.yaml) |  |
 | TC_A_22 | A move down to a lower security profile is refused | M · covered: [regression/ocpp201-security.yaml#5](../scenarios/regression/ocpp201-security.yaml) |  |
 | TC_B_01 | Cold boot: BootNotification Accepted, then status and heartbeats | M · covered: [regression/ocpp201-provisioning.yaml#1](../scenarios/regression/ocpp201-provisioning.yaml) | M · covered: [citrineos/provisioning.yaml#1](../scenarios/citrineos/provisioning.yaml) |
-| TC_B_02 | Cold boot answered Pending: the station waits and boots again | M · covered: [regression/ocpp201-provisioning.yaml#2](../scenarios/regression/ocpp201-provisioning.yaml) | C · not covered: No scenario yet: T155 |
-| TC_B_03 | Cold boot answered Rejected: the station retries after the interval | M · not covered: No scenario yet: T155 |  |
-| TC_B_30 | While Pending or Rejected, other messages get SecurityError | M · not covered: No scenario yet: T155 | C · not covered: No scenario yet: T155 |
-| TC_B_31 | While Pending or Rejected, the CSMS can still trigger a boot |  | C · not covered: No scenario yet: T155 |
-| TC_B_51 | Statuses changed while offline longer than the threshold are reported | M · not covered: No scenario yet: T155 |  |
-| TC_B_52 | Statuses changed while offline shorter than the threshold are reported | M · not covered: No scenario yet: T155 |  |
+| TC_B_02 | Cold boot answered Pending: the station waits and boots again | M · covered: [regression/ocpp201-provisioning.yaml#2](../scenarios/regression/ocpp201-provisioning.yaml) | C · not covered: The CitrineOS test stack accepts every boot; the scenarios have no way to make it answer Pending |
+| TC_B_03 | Cold boot answered Rejected: the station retries after the interval | M · covered: [regression/ocpp201-provisioning.yaml#9](../scenarios/regression/ocpp201-provisioning.yaml) |  |
+| TC_B_30 | While Pending or Rejected, other messages get SecurityError | M · covered: [regression/ocpp201-provisioning.yaml#17](../scenarios/regression/ocpp201-provisioning.yaml) | C · not covered: The CitrineOS test stack accepts every boot; the scenarios have no way to make it answer Pending or Rejected |
+| TC_B_31 | While Pending or Rejected, the CSMS can still trigger a boot |  | C · not covered: The CitrineOS test stack accepts every boot; the scenarios have no way to make it answer Pending or Rejected |
+| TC_B_51 | Statuses changed while offline longer than the threshold are reported | M · covered: [regression/ocpp201-provisioning.yaml#10](../scenarios/regression/ocpp201-provisioning.yaml) |  |
+| TC_B_52 | Statuses changed while offline shorter than the threshold are reported | M · covered: [regression/ocpp201-provisioning.yaml#10](../scenarios/regression/ocpp201-provisioning.yaml) |  |
 | TC_B_06 | GetVariables for one variable | M · covered: [regression/ocpp201-provisioning.yaml#3](../scenarios/regression/ocpp201-provisioning.yaml) | M · covered: [citrineos/provisioning.yaml#6](../scenarios/citrineos/provisioning.yaml) |
 | TC_B_07 | GetVariables for several variables at once | M · covered: [regression/ocpp201-provisioning.yaml#3](../scenarios/regression/ocpp201-provisioning.yaml) | C · covered: [citrineos/provisioning.yaml#3](../scenarios/citrineos/provisioning.yaml) |
-| TC_B_32 | GetVariables for a component the station does not have | M · not covered: No scenario yet: T155 |  |
-| TC_B_33 | GetVariables for a variable the station does not have | M · not covered: No scenario yet: T155 |  |
-| TC_B_34 | GetVariables for an attribute type the variable lacks | M · not covered: No scenario yet: T155 |  |
+| TC_B_32 | GetVariables for a component the station does not have | M · covered: [regression/ocpp201-provisioning.yaml#7](../scenarios/regression/ocpp201-provisioning.yaml) |  |
+| TC_B_33 | GetVariables for a variable the station does not have | M · covered: [regression/ocpp201-provisioning.yaml#7](../scenarios/regression/ocpp201-provisioning.yaml) |  |
+| TC_B_34 | GetVariables for an attribute type the variable lacks | M · covered: [regression/ocpp201-provisioning.yaml#7](../scenarios/regression/ocpp201-provisioning.yaml) |  |
 | TC_B_09 | SetVariables for one variable | M · covered: [regression/ocpp201-provisioning.yaml#4](../scenarios/regression/ocpp201-provisioning.yaml) | M · covered: [citrineos/provisioning.yaml#6](../scenarios/citrineos/provisioning.yaml) |
 | TC_B_10 | SetVariables for several variables at once | M · covered: [regression/ocpp201-provisioning.yaml#4](../scenarios/regression/ocpp201-provisioning.yaml) | C · covered: [citrineos/provisioning.yaml#3](../scenarios/citrineos/provisioning.yaml) |
-| TC_B_35 | SetVariables on an unknown component | M · not covered: No scenario yet: T155 |  |
-| TC_B_36 | SetVariables on an unknown variable | M · not covered: No scenario yet: T155 |  |
-| TC_B_37 | SetVariables on an attribute type the variable lacks | M · not covered: No scenario yet: T155 |  |
-| TC_B_11 | SetVariables with a value in the wrong format | M · not covered: No scenario yet: T155 |  |
-| TC_B_39 | SetVariables on a read-only variable | M · not covered: No scenario yet: T155 |  |
+| TC_B_35 | SetVariables on an unknown component | M · covered: [regression/ocpp201-provisioning.yaml#8](../scenarios/regression/ocpp201-provisioning.yaml) |  |
+| TC_B_36 | SetVariables on an unknown variable | M · covered: [regression/ocpp201-provisioning.yaml#8](../scenarios/regression/ocpp201-provisioning.yaml) |  |
+| TC_B_37 | SetVariables on an attribute type the variable lacks | M · covered: [regression/ocpp201-provisioning.yaml#8](../scenarios/regression/ocpp201-provisioning.yaml) |  |
+| TC_B_11 | SetVariables with a value in the wrong format | M · covered: [regression/ocpp201-provisioning.yaml#8](../scenarios/regression/ocpp201-provisioning.yaml) |  |
+| TC_B_39 | SetVariables on a read-only variable | M · covered: [regression/ocpp201-provisioning.yaml#8](../scenarios/regression/ocpp201-provisioning.yaml) |  |
 | TC_B_12 | GetBaseReport ConfigurationInventory, sent as NotifyReport | M · covered: [regression/ocpp201-provisioning.yaml#5](../scenarios/regression/ocpp201-provisioning.yaml) | C · covered: [citrineos/provisioning.yaml#6](../scenarios/citrineos/provisioning.yaml) |
-| TC_B_13 | GetBaseReport FullInventory, sent as NotifyReport | M · not covered: No scenario yet: T155 | C · covered: [citrineos/provisioning.yaml#2](../scenarios/citrineos/provisioning.yaml) |
-| TC_B_15 | A base report the station does not support | C · not covered: No scenario yet: T155 |  |
-| TC_B_53 | The full inventory holds every mandatory Device Model variable | M · not covered: No scenario yet: T155 |  |
+| TC_B_13 | GetBaseReport FullInventory, sent as NotifyReport | M · covered: [regression/ocpp201-provisioning.yaml#5](../scenarios/regression/ocpp201-provisioning.yaml) | C · covered: [citrineos/provisioning.yaml#2](../scenarios/citrineos/provisioning.yaml) |
+| TC_B_15 | A base report the station does not support | C · out of scope: ocpp-mimic supports every base report (ConfigurationInventory, FullInventory, SummaryInventory), so it never answers NotSupported |  |
+| TC_B_53 | The full inventory holds every mandatory Device Model variable | M · covered: [regression/ocpp201-provisioning.yaml#19](../scenarios/regression/ocpp201-provisioning.yaml) |  |
 | TC_B_20 | Reset OnIdle with no transaction: the station reboots | M · covered: [regression/ocpp201-remote-control.yaml#5](../scenarios/regression/ocpp201-remote-control.yaml) | M · covered: [citrineos/remote-control.yaml#3](../scenarios/citrineos/remote-control.yaml) |
 | TC_B_21 | Reset OnIdle waits for the running transaction to end | M · covered: [regression/ocpp201-remote-control.yaml#5](../scenarios/regression/ocpp201-remote-control.yaml) | M · covered: [citrineos/remote-control.yaml#8](../scenarios/citrineos/remote-control.yaml) |
-| TC_B_22 | Reset Immediate ends the running transaction first | M · not covered: No scenario yet: T155 | M · covered: [citrineos/remote-control.yaml#8](../scenarios/citrineos/remote-control.yaml) |
-| TC_B_23 | An Unavailable station stays Unavailable after a reset | M · not covered: No scenario yet: T155 |  |
-| TC_B_41 | Reset OnIdle waits for several transactions to end | C · not covered: No scenario yet: T155 |  |
+| TC_B_22 | Reset Immediate ends the running transaction first | M · covered: [regression/ocpp201-provisioning.yaml#11](../scenarios/regression/ocpp201-provisioning.yaml) | M · covered: [citrineos/remote-control.yaml#8](../scenarios/citrineos/remote-control.yaml) |
+| TC_B_23 | An Unavailable station stays Unavailable after a reset | M · covered: [regression/ocpp201-provisioning.yaml#12](../scenarios/regression/ocpp201-provisioning.yaml) |  |
+| TC_B_41 | Reset OnIdle waits for several transactions to end | C · covered: [regression/ocpp201-provisioning.yaml#13](../scenarios/regression/ocpp201-provisioning.yaml) |  |
 | TC_B_25 | Reset of one EVSE with no transaction | C · covered: [regression/ocpp201-remote-control.yaml#6](../scenarios/regression/ocpp201-remote-control.yaml) | C · covered: [citrineos/remote-control.yaml#9](../scenarios/citrineos/remote-control.yaml) |
-| TC_B_26 | Reset OnIdle of one EVSE waits for its transaction | C · not covered: No scenario yet: T155 | C · not covered: No scenario yet: T155 |
+| TC_B_26 | Reset OnIdle of one EVSE waits for its transaction | C · covered: [regression/ocpp201-provisioning.yaml#14](../scenarios/regression/ocpp201-provisioning.yaml) | C · covered: [citrineos/remote-control.yaml#9](../scenarios/citrineos/remote-control.yaml) |
 | TC_B_27 | Reset Immediate of one EVSE ends its transaction | C · covered: [regression/ocpp201-remote-control.yaml#6](../scenarios/regression/ocpp201-remote-control.yaml) | C · covered: [citrineos/remote-control.yaml#9](../scenarios/citrineos/remote-control.yaml) |
-| TC_B_28 | Reset of an EVSE the station cannot reset alone | C · not covered: No scenario yet: T155 |  |
-| TC_B_29 | EVSE reset not supported while a transaction runs | C · not covered: No scenario yet: T155 |  |
+| TC_B_28 | Reset of an EVSE the station cannot reset alone | C · covered: [regression/ocpp201-provisioning.yaml#15](../scenarios/regression/ocpp201-provisioning.yaml) |  |
+| TC_B_29 | EVSE reset not supported while a transaction runs | C · covered: [regression/ocpp201-provisioning.yaml#15](../scenarios/regression/ocpp201-provisioning.yaml) |  |
 | TC_B_42 | SetNetworkProfile accepted by the station |  | M · covered: [citrineos/security.yaml#3](../scenarios/citrineos/security.yaml) |
-| TC_B_43 | SetNetworkProfile the station refuses | M · not covered: No scenario yet: T155 |  |
+| TC_B_43 | SetNetworkProfile the station refuses | M · covered: [regression/ocpp201-security.yaml#25](../scenarios/regression/ocpp201-security.yaml) |  |
 | TC_B_44 | The CSMS handles a failed SetNetworkProfile |  | M · covered: [citrineos/failures.yaml#1](../scenarios/citrineos/failures.yaml) |
-| TC_B_45 | Switching to a new connection profile with the same CSMS root | M · not covered: No scenario yet: T155 |  |
+| TC_B_45 | Switching to a new connection profile with the same CSMS root | M · covered: [regression/ocpp201-security.yaml#27](../scenarios/regression/ocpp201-security.yaml) |  |
 | TC_B_46 | Falling back to the previous profile when the new one fails | M · covered: [regression/ocpp201-security.yaml#6](../scenarios/regression/ocpp201-security.yaml) |  |
-| TC_B_47 | Falling back after NetworkProfileConnectionAttempts failed tries | C · not covered: No scenario yet: T155 |  |
-| TC_B_49 | Fallback when a profile for a new CSMS with a new root fails | C · not covered: No scenario yet: T155 |  |
-| TC_B_50 | Switching to a new CSMS with a new root certificate | M · not covered: No scenario yet: T155 |  |
-| TC_B_57 | Reconnecting with backoff after the connection is lost | M · not covered: No scenario yet: T155 |  |
-| TC_C_02 | A local start with an unknown or invalid idToken does not start | C · not covered: No scenario yet: T155 | M · covered: [citrineos/authorization.yaml#3](../scenarios/citrineos/authorization.yaml) |
-| TC_C_06 | A local start with a blocked idToken does not start | C · not covered: No scenario yet: T155 | M · covered: [citrineos/authorization.yaml#4](../scenarios/citrineos/authorization.yaml) |
-| TC_C_07 | A local start with an expired idToken does not start | C · not covered: No scenario yet: T155 | M · covered: [citrineos/authorization.yaml#4](../scenarios/citrineos/authorization.yaml) |
-| TC_E_38 | An authorized start while the EV is not ready to charge | C · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
-| TC_C_56 | An unknown idToken offered locally gets no energy | C · not covered: No scenario yet: T155 |  |
-| TC_C_05 | An invalid idToken: the cable is not locked | C · not covered: No scenario yet: T155 |  |
-| TC_C_04 | A different idToken does not stop the transaction | C · not covered: No scenario yet: T155 |  |
+| TC_B_47 | Falling back after NetworkProfileConnectionAttempts failed tries | C · covered: [regression/ocpp201-security.yaml#29](../scenarios/regression/ocpp201-security.yaml) |  |
+| TC_B_49 | Fallback when a profile for a new CSMS with a new root fails | C · partial: [regression/ocpp201-security.yaml#6](../scenarios/regression/ocpp201-security.yaml), The fallback to the previous network profile is covered (TC_B_46, TC_B_47); the built-in CSMS cannot refuse one connection and accept the next, which the second half needs |  |
+| TC_B_50 | Switching to a new CSMS with a new root certificate | M · covered: [regression/ocpp201-security.yaml#28](../scenarios/regression/ocpp201-security.yaml) |  |
+| TC_B_57 | Reconnecting with backoff after the connection is lost | M · covered: [regression/ocpp201-provisioning.yaml#18](../scenarios/regression/ocpp201-provisioning.yaml) |  |
+| TC_C_02 | A local start with an unknown or invalid idToken does not start | C · covered: [regression/ocpp201-authorization.yaml#7](../scenarios/regression/ocpp201-authorization.yaml) | M · covered: [citrineos/authorization.yaml#3](../scenarios/citrineos/authorization.yaml) |
+| TC_C_06 | A local start with a blocked idToken does not start | C · covered: [regression/ocpp201-authorization.yaml#7](../scenarios/regression/ocpp201-authorization.yaml) | M · covered: [citrineos/authorization.yaml#4](../scenarios/citrineos/authorization.yaml) |
+| TC_C_07 | A local start with an expired idToken does not start | C · covered: [regression/ocpp201-authorization.yaml#7](../scenarios/regression/ocpp201-authorization.yaml) | M · covered: [citrineos/authorization.yaml#4](../scenarios/citrineos/authorization.yaml) |
+| TC_E_38 | An authorized start while the EV is not ready to charge | C · covered: [regression/ocpp201-transactions.yaml#10](../scenarios/regression/ocpp201-transactions.yaml) | M · covered: [citrineos/coverage.yaml#5](../scenarios/citrineos/coverage.yaml) |
+| TC_C_56 | An unknown idToken offered locally gets no energy | C · covered: [regression/ocpp201-authorization.yaml#7](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_C_05 | An invalid idToken: the cable is not locked | C · covered: [regression/ocpp201-authorization.yaml#7](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_C_04 | A different idToken does not stop the transaction | C · covered: [regression/ocpp201-authorization.yaml#8](../scenarios/regression/ocpp201-authorization.yaml) |  |
 | TC_E_06 | The same idToken stops the transaction locally | C · covered: [regression/ocpp201-transactions.yaml#1](../scenarios/regression/ocpp201-transactions.yaml) |  |
 | TC_C_39 | An idToken of the same group stops the transaction | C · covered: [regression/ocpp201-authorization.yaml#4](../scenarios/regression/ocpp201-authorization.yaml) | M · covered: [citrineos/authorization.yaml#3](../scenarios/citrineos/authorization.yaml) |
-| TC_C_45 | A Master Pass cannot start a transaction | C · not covered: No scenario yet: T155 |  |
-| TC_C_42 | An idToken of another group does not stop the transaction | C · not covered: No scenario yet: T155 |  |
-| TC_C_26 | Offline, an unknown idToken follows OfflineTxForUnknownIdEnabled | C · not covered: No scenario yet: T155 |  |
-| TC_C_47 | A Master Pass stops all transactions, chosen on a display | C · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
-| TC_C_48 | A Master Pass stops chosen transactions, on a display | C · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
-| TC_C_49 | A Master Pass stops all transactions, no display | C · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
+| TC_C_45 | A Master Pass cannot start a transaction | C · covered: [regression/ocpp201-authorization.yaml#4](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_C_42 | An idToken of another group does not stop the transaction | C · covered: [regression/ocpp201-authorization.yaml#8](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_C_26 | Offline, an unknown idToken follows OfflineTxForUnknownIdEnabled | C · covered: [regression/ocpp201-authorization.yaml#9](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_C_47 | A Master Pass stops all transactions, chosen on a display | C · out of scope: ocpp-mimic has no driver display to choose transactions on; a Master Pass stops every one (TC_C_49) | M · out of scope: ocpp-mimic has no driver display to choose transactions on; a Master Pass stops every one (TC_C_49) |
+| TC_C_48 | A Master Pass stops chosen transactions, on a display | C · out of scope: ocpp-mimic has no driver display to choose transactions on; a Master Pass stops every one (TC_C_49) | M · out of scope: ocpp-mimic has no driver display to choose transactions on; a Master Pass stops every one (TC_C_49) |
+| TC_C_49 | A Master Pass stops all transactions, no display | C · covered: [regression/ocpp201-authorization.yaml#10](../scenarios/regression/ocpp201-authorization.yaml) | M · covered: [citrineos/coverage.yaml#3](../scenarios/citrineos/coverage.yaml) |
 | TC_C_32 | The authorization cache survives a reboot | C · covered: [regression/ocpp201-authorization.yaml#3](../scenarios/regression/ocpp201-authorization.yaml) |  |
-| TC_C_33 | The cache is updated from an AuthorizeResponse | C · not covered: No scenario yet: T155 |  |
-| TC_C_34 | The cache is updated from a TransactionEventResponse | C · not covered: No scenario yet: T155 |  |
-| TC_C_36 | Without LocalPreAuthorize, a cached idToken still waits for the CSMS | C · not covered: No scenario yet: T155 |  |
-| TC_C_46 | Cache entries expire after AuthCacheLifeTime | C · not covered: No scenario yet: T155 |  |
-| TC_C_37 | ClearCache accepted | C · not covered: No scenario yet: T155 | M · covered: [citrineos/authorization.yaml#1](../scenarios/citrineos/authorization.yaml) |
-| TC_C_38 | ClearCache rejected | C · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
-| TC_C_41 | A group idToken from the cache stops the transaction | C · not covered: No scenario yet: T155 |  |
-| TC_C_44 | A group idToken with a bad status in the cache | C · not covered: No scenario yet: T155 |  |
-| TC_C_08 | A cached Accepted idToken starts at once | C · covered: [regression/ocpp201-authorization.yaml#3](../scenarios/regression/ocpp201-authorization.yaml) | M · not covered: No scenario yet: T155 |
-| TC_C_09 | A cached idToken no longer valid, refused by the CSMS | C · not covered: No scenario yet: T155 |  |
-| TC_C_12 | A cached idToken no longer valid, accepted by the CSMS | C · not covered: No scenario yet: T155 |  |
-| TC_C_10 | A cached idToken that is now blocked | C · not covered: No scenario yet: T155 |  |
-| TC_C_11 | A cached idToken that has expired | C · not covered: No scenario yet: T155 |  |
+| TC_C_33 | The cache is updated from an AuthorizeResponse | C · covered: [regression/ocpp201-authorization.yaml#3](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_C_34 | The cache is updated from a TransactionEventResponse | C · covered: [regression/ocpp201-authorization.yaml#16](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_C_36 | Without LocalPreAuthorize, a cached idToken still waits for the CSMS | C · covered: [regression/ocpp201-authorization.yaml#11](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_C_46 | Cache entries expire after AuthCacheLifeTime | C · covered: [regression/ocpp201-authorization.yaml#12](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_C_37 | ClearCache accepted | C · covered: [regression/ocpp201-authorization.yaml#3](../scenarios/regression/ocpp201-authorization.yaml) | M · covered: [citrineos/authorization.yaml#1](../scenarios/citrineos/authorization.yaml) |
+| TC_C_38 | ClearCache rejected | C · covered: [regression/ocpp201-authorization.yaml#13](../scenarios/regression/ocpp201-authorization.yaml) | M · covered: [citrineos/coverage.yaml#2](../scenarios/citrineos/coverage.yaml) |
+| TC_C_41 | A group idToken from the cache stops the transaction | C · covered: [regression/ocpp201-authorization.yaml#17](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_C_44 | A group idToken with a bad status in the cache | C · covered: [regression/ocpp201-authorization.yaml#17](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_C_08 | A cached Accepted idToken starts at once | C · covered: [regression/ocpp201-authorization.yaml#3](../scenarios/regression/ocpp201-authorization.yaml) | M · covered: [citrineos/coverage.yaml#1](../scenarios/citrineos/coverage.yaml) |
+| TC_C_09 | A cached idToken no longer valid, refused by the CSMS | C · covered: [regression/ocpp201-authorization.yaml#14](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_C_12 | A cached idToken no longer valid, accepted by the CSMS | C · covered: [regression/ocpp201-authorization.yaml#14](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_C_10 | A cached idToken that is now blocked | C · covered: [regression/ocpp201-authorization.yaml#14](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_C_11 | A cached idToken that has expired | C · covered: [regression/ocpp201-authorization.yaml#14](../scenarios/regression/ocpp201-authorization.yaml) |  |
 | TC_C_13 | A cached Accepted idToken before the cable is connected | C · covered: [regression/ocpp201-authorization.yaml#2](../scenarios/regression/ocpp201-authorization.yaml) |  |
-| TC_C_15 | Invalid idToken with StopTxOnInvalidId false and MaxEnergyOnInvalidId above 0 | C · not covered: No scenario yet: T155 |  |
-| TC_C_16 | Invalid idToken with StopTxOnInvalidId true: the transaction stops | C · not covered: No scenario yet: T155 |  |
-| TC_C_17 | Invalid idToken with StopTxOnInvalidId false: charging goes on | C · not covered: No scenario yet: T155 |  |
-| TC_C_18 | Invalid idToken with StopTxOnInvalidId true and a MaxEnergyOnInvalidId | C · not covered: No scenario yet: T155 |  |
-| TC_C_20 | The CSMS answers an invalid idToken in a transaction |  | M · not covered: No scenario yet: T155 |
-| TC_C_57 | AuthCacheDisablePostAuthorize: a cached non-Accepted idToken is not asked again | C · not covered: No scenario yet: T155 |  |
-| TC_E_03 | Local start: cable first, then the idToken | C · not covered: No scenario yet: T155 | M · covered: [citrineos/transactions.yaml#2](../scenarios/citrineos/transactions.yaml) |
-| TC_E_04 | Local start: idToken first, then the cable | C · not covered: No scenario yet: T155 | M · covered: [citrineos/authorization.yaml#3](../scenarios/citrineos/authorization.yaml) |
+| TC_C_15 | Invalid idToken with StopTxOnInvalidId false and MaxEnergyOnInvalidId above 0 | C · covered: [regression/ocpp201-authorization.yaml#19](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_C_16 | Invalid idToken with StopTxOnInvalidId true: the transaction stops | C · covered: [regression/ocpp201-authorization.yaml#18](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_C_17 | Invalid idToken with StopTxOnInvalidId false: charging goes on | C · covered: [regression/ocpp201-authorization.yaml#19](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_C_18 | Invalid idToken with StopTxOnInvalidId true and a MaxEnergyOnInvalidId | C · covered: [regression/ocpp201-authorization.yaml#18](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_C_20 | The CSMS answers an invalid idToken in a transaction |  | M · covered: [citrineos/coverage.yaml#4](../scenarios/citrineos/coverage.yaml) |
+| TC_C_57 | AuthCacheDisablePostAuthorize: a cached non-Accepted idToken is not asked again | C · covered: [regression/ocpp201-authorization.yaml#15](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_E_03 | Local start: cable first, then the idToken | C · covered: [regression/ocpp201-transactions.yaml#9](../scenarios/regression/ocpp201-transactions.yaml) | M · covered: [citrineos/transactions.yaml#2](../scenarios/citrineos/transactions.yaml) |
+| TC_E_04 | Local start: idToken first, then the cable | C · covered: [regression/ocpp201-transactions.yaml#9](../scenarios/regression/ocpp201-transactions.yaml) | M · covered: [citrineos/authorization.yaml#3](../scenarios/citrineos/authorization.yaml) |
 | TC_E_05 | Local start: the cable does not come within EVConnectionTimeOut | C · covered: [regression/ocpp201-transactions.yaml#3](../scenarios/regression/ocpp201-transactions.yaml) |  |
-| TC_E_52 | With DisableRemoteAuthorization, an unknown idToken is not sent to the CSMS | C · not covered: No scenario yet: T155 |  |
+| TC_E_52 | With DisableRemoteAuthorization, an unknown idToken is not sent to the CSMS | C · covered: [regression/ocpp201-transactions.yaml#11](../scenarios/regression/ocpp201-transactions.yaml) |  |
 | TC_E_09 | TxStartPoint EVConnected: the transaction starts on plug-in | C · covered: [regression/ocpp201-transactions.yaml#2](../scenarios/regression/ocpp201-transactions.yaml) | M · covered: [citrineos/transactions.yaml#1](../scenarios/citrineos/transactions.yaml) |
 | TC_E_10 | TxStartPoint Authorized: a local idToken starts it | C · covered: [regression/ocpp201-transactions.yaml#3](../scenarios/regression/ocpp201-transactions.yaml) | M · covered: [citrineos/transactions.yaml#4](../scenarios/citrineos/transactions.yaml) |
-| TC_E_13 | TxStartPoint Authorized: a remote start starts it | C · not covered: No scenario yet: T155 |  |
-| TC_E_11 | TxStartPoint DataSigned: it starts with the signed meter value | C · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
+| TC_E_13 | TxStartPoint Authorized: a remote start starts it | C · covered: [regression/ocpp201-transactions.yaml#12](../scenarios/regression/ocpp201-transactions.yaml) |  |
+| TC_E_11 | TxStartPoint DataSigned: it starts with the signed meter value | C · out of scope: TxStartPoint DataSigned needs signed meter values, which are not simulated | M · out of scope: TxStartPoint DataSigned needs signed meter values, which are not simulated |
 | TC_E_01 | TxStartPoint PowerPathClosed: it starts once plugged in and authorized | C · covered: [regression/ocpp201-transactions.yaml#1](../scenarios/regression/ocpp201-transactions.yaml) | M · covered: [citrineos/transactions.yaml#2](../scenarios/citrineos/transactions.yaml) |
-| TC_E_02 | TxStartPoint EnergyTransfer: it starts when energy flows | C · not covered: No scenario yet: T155 | M · covered: [citrineos/transactions.yaml#3](../scenarios/citrineos/transactions.yaml) |
-| TC_E_12 | TxStartPoint ParkingBayOccupied: a parked car starts it | C · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
-| TC_E_14 | TxStopPoint EVConnected: unplugging at the station ends it | C · not covered: No scenario yet: T155 | M · covered: [citrineos/transactions.yaml#1](../scenarios/citrineos/transactions.yaml) |
-| TC_E_20 | Unplugging at the EV ends it, for an EV that can charge | C · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
-| TC_E_54 | Unplugging at the EV, for an EV that cannot charge | C · not covered: No scenario yet: T155 |  |
+| TC_E_02 | TxStartPoint EnergyTransfer: it starts when energy flows | C · covered: [regression/ocpp201-transactions.yaml#13](../scenarios/regression/ocpp201-transactions.yaml) | M · covered: [citrineos/transactions.yaml#3](../scenarios/citrineos/transactions.yaml) |
+| TC_E_12 | TxStartPoint ParkingBayOccupied: a parked car starts it | C · out of scope: No parking bay sensor is simulated | M · out of scope: No parking bay sensor is simulated |
+| TC_E_14 | TxStopPoint EVConnected: unplugging at the station ends it | C · covered: [regression/ocpp201-transactions.yaml#14](../scenarios/regression/ocpp201-transactions.yaml) | M · covered: [citrineos/transactions.yaml#1](../scenarios/citrineos/transactions.yaml) |
+| TC_E_20 | Unplugging at the EV ends it, for an EV that can charge | C · covered: [regression/ocpp201-transactions.yaml#14](../scenarios/regression/ocpp201-transactions.yaml) | M · covered: [citrineos/coverage.yaml#5](../scenarios/citrineos/coverage.yaml) |
+| TC_E_54 | Unplugging at the EV, for an EV that cannot charge | C · covered: [regression/ocpp201-transactions.yaml#14](../scenarios/regression/ocpp201-transactions.yaml) |  |
 | TC_E_15 | TxStopPoint Authorized: a local idToken ends it | C · covered: [regression/ocpp201-transactions.yaml#2](../scenarios/regression/ocpp201-transactions.yaml) | M · covered: [citrineos/transactions.yaml#2](../scenarios/citrineos/transactions.yaml) |
-| TC_E_21 | TxStopPoint Authorized: a remote stop ends it | C · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
-| TC_E_16 | Deauthorized: an idToken found invalid ends it | C · covered: [regression/ocpp201-transactions.yaml#4](../scenarios/regression/ocpp201-transactions.yaml) | M · not covered: No scenario yet: T155 |
+| TC_E_21 | TxStopPoint Authorized: a remote stop ends it | C · covered: [regression/ocpp201-transactions.yaml#15](../scenarios/regression/ocpp201-transactions.yaml) | M · covered: [citrineos/coverage.yaml#6](../scenarios/citrineos/coverage.yaml) |
+| TC_E_16 | Deauthorized: an idToken found invalid ends it | C · covered: [regression/ocpp201-transactions.yaml#4](../scenarios/regression/ocpp201-transactions.yaml) | M · not covered: Needs CitrineOS to deauthorize an idToken it accepted at the start; it answers the same status in Authorize and TransactionEvent (TC_C_20_CSMS covers an idToken it never knew) |
 | TC_E_17 | Deauthorized: unplugging at the EV ends it | C · covered: [regression/ocpp201-transactions.yaml#4](../scenarios/regression/ocpp201-transactions.yaml) | M · covered: [citrineos/transactions.yaml#5](../scenarios/citrineos/transactions.yaml) |
-| TC_E_39 | Deauthorized: no cable within EVConnectionTimeOut ends it | M · not covered: No scenario yet: T155 | M · covered: [citrineos/transactions.yaml#4](../scenarios/citrineos/transactions.yaml) |
-| TC_E_07 | TxStopPoint PowerPathClosed: a local stop ends it | C · not covered: No scenario yet: T155 | M · covered: [citrineos/transactions.yaml#2](../scenarios/citrineos/transactions.yaml) |
-| TC_E_35 | TxStopPoint PowerPathClosed: a remote stop ends it | C · not covered: No scenario yet: T155 |  |
-| TC_E_37 | TxStopPoint PowerPathClosed: unplugging at the EV ends it | C · not covered: No scenario yet: T155 |  |
-| TC_E_08 | TxStopPoint EnergyTransfer: energy stops after StopAuthorized | C · not covered: No scenario yet: T155 | M · covered: [citrineos/transactions.yaml#3](../scenarios/citrineos/transactions.yaml) |
-| TC_E_22 | TxStopPoint EnergyTransfer: the EV suspends charging | C · not covered: No scenario yet: T155 | M · covered: [citrineos/transactions.yaml#3](../scenarios/citrineos/transactions.yaml) |
-| TC_E_19 | TxStopPoint ParkingBayOccupied: the car leaves the bay | C · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
-| TC_E_24 | Unplugged at the EV with UnlockOnEVSideDisconnect true | C · not covered: No scenario yet: T155 |  |
-| TC_E_25 | Unplugged at the EV with UnlockOnEVSideDisconnect false | C · not covered: No scenario yet: T155 |  |
-| TC_E_26 | Unplugged at the EV with StopTxOnEVSideDisconnect false: suspended | C · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
-| TC_E_27 | Unplugged at the EV with a fixed cable: suspended | C · not covered: No scenario yet: T155 |  |
-| TC_E_41 | A transaction message never answered: retries stop at the maximum | M · not covered: No scenario yet: T155 |  |
+| TC_E_39 | Deauthorized: no cable within EVConnectionTimeOut ends it | M · covered: [regression/ocpp201-transactions.yaml#3](../scenarios/regression/ocpp201-transactions.yaml) | M · covered: [citrineos/transactions.yaml#4](../scenarios/citrineos/transactions.yaml) |
+| TC_E_07 | TxStopPoint PowerPathClosed: a local stop ends it | C · covered: [regression/ocpp201-transactions.yaml#16](../scenarios/regression/ocpp201-transactions.yaml) | M · covered: [citrineos/transactions.yaml#2](../scenarios/citrineos/transactions.yaml) |
+| TC_E_35 | TxStopPoint PowerPathClosed: a remote stop ends it | C · covered: [regression/ocpp201-transactions.yaml#16](../scenarios/regression/ocpp201-transactions.yaml) |  |
+| TC_E_37 | TxStopPoint PowerPathClosed: unplugging at the EV ends it | C · covered: [regression/ocpp201-transactions.yaml#16](../scenarios/regression/ocpp201-transactions.yaml) |  |
+| TC_E_08 | TxStopPoint EnergyTransfer: energy stops after StopAuthorized | C · covered: [regression/ocpp201-transactions.yaml#17](../scenarios/regression/ocpp201-transactions.yaml) | M · covered: [citrineos/transactions.yaml#3](../scenarios/citrineos/transactions.yaml) |
+| TC_E_22 | TxStopPoint EnergyTransfer: the EV suspends charging | C · covered: [regression/ocpp201-transactions.yaml#17](../scenarios/regression/ocpp201-transactions.yaml) | M · covered: [citrineos/transactions.yaml#3](../scenarios/citrineos/transactions.yaml) |
+| TC_E_19 | TxStopPoint ParkingBayOccupied: the car leaves the bay | C · out of scope: No parking bay sensor is simulated | M · out of scope: No parking bay sensor is simulated |
+| TC_E_24 | Unplugged at the EV with UnlockOnEVSideDisconnect true | C · out of scope: ocpp-mimic simulates one cable event: unplugging removes the cable from both ends, so there is no station-side lock left to open (UnlockOnEVSideDisconnect) |  |
+| TC_E_25 | Unplugged at the EV with UnlockOnEVSideDisconnect false | C · out of scope: ocpp-mimic simulates one cable event: unplugging removes the cable from both ends, so there is no station-side lock left to open (UnlockOnEVSideDisconnect) |  |
+| TC_E_26 | Unplugged at the EV with StopTxOnEVSideDisconnect false: suspended | C · covered: [regression/ocpp201-transactions.yaml#18](../scenarios/regression/ocpp201-transactions.yaml) | M · covered: [citrineos/coverage.yaml#7](../scenarios/citrineos/coverage.yaml) |
+| TC_E_27 | Unplugged at the EV with a fixed cable: suspended | C · out of scope: Fixed cables are not simulated: unplugging removes the cable from both ends |  |
+| TC_E_41 | A transaction message never answered: retries stop at the maximum | M · covered: [regression/ocpp201-transactions.yaml#19](../scenarios/regression/ocpp201-transactions.yaml) |  |
 | TC_E_42 | A transaction message answered before the retries run out | M · covered: [regression/ocpp201-transactions.yaml#7](../scenarios/regression/ocpp201-transactions.yaml) |  |
-| TC_E_50 | A transaction message answered with CALLERROR until the maximum | M · not covered: No scenario yet: T155 |  |
-| TC_E_51 | A transaction message answered after CALLERRORs, before the maximum | M · not covered: No scenario yet: T155 |  |
+| TC_E_50 | A transaction message answered with CALLERROR until the maximum | M · covered: [regression/ocpp201-transactions.yaml#20](../scenarios/regression/ocpp201-transactions.yaml) |  |
+| TC_E_51 | A transaction message answered after CALLERRORs, before the maximum | M · covered: [regression/ocpp201-transactions.yaml#21](../scenarios/regression/ocpp201-transactions.yaml) |  |
 | TC_E_40 | The connection drops during a transaction; messages follow later | M · covered: [regression/ocpp201-faults.yaml#4](../scenarios/regression/ocpp201-faults.yaml) |  |
 | TC_E_43 | A whole transaction while offline, sent after reconnecting | C · covered: [regression/ocpp201-transactions.yaml#6](../scenarios/regression/ocpp201-transactions.yaml) |  |
 | TC_E_44 | A transaction stopped while offline | C · covered: [regression/ocpp201-transactions.yaml#6](../scenarios/regression/ocpp201-transactions.yaml) |  |
-| TC_E_45 | Stopped offline with the same idToken that started it | C · not covered: No scenario yet: T155 |  |
-| TC_E_28 | GetTransactionStatus for an unknown transaction | M · not covered: No scenario yet: T155 |  |
-| TC_E_29 | GetTransactionStatus: ongoing, messages still queued | M · covered: [regression/ocpp201-transactions.yaml#5](../scenarios/regression/ocpp201-transactions.yaml) | C · not covered: No scenario yet: T155 |
-| TC_E_30 | GetTransactionStatus: ongoing, nothing queued | M · not covered: No scenario yet: T155 | C · covered: [citrineos/transactions.yaml#6](../scenarios/citrineos/transactions.yaml) |
-| TC_E_31 | GetTransactionStatus: ended, messages still queued | C · not covered: No scenario yet: T155 | C · not covered: No scenario yet: T155 |
-| TC_E_32 | GetTransactionStatus: ended, nothing queued | M · not covered: No scenario yet: T155 |  |
-| TC_E_33 | GetTransactionStatus without an id, messages queued | M · not covered: No scenario yet: T155 | C · not covered: No scenario yet: T155 |
+| TC_E_45 | Stopped offline with the same idToken that started it | C · covered: [regression/ocpp201-transactions.yaml#22](../scenarios/regression/ocpp201-transactions.yaml) |  |
+| TC_E_28 | GetTransactionStatus for an unknown transaction | M · covered: [regression/ocpp201-transactions.yaml#5](../scenarios/regression/ocpp201-transactions.yaml) |  |
+| TC_E_29 | GetTransactionStatus: ongoing, messages still queued | M · covered: [regression/ocpp201-transactions.yaml#5](../scenarios/regression/ocpp201-transactions.yaml) | C · not covered: Needs CitrineOS to ask GetTransactionStatus while the station still holds queued messages; it queues them only while offline, when CitrineOS cannot reach it |
+| TC_E_30 | GetTransactionStatus: ongoing, nothing queued | M · covered: [regression/ocpp201-transactions.yaml#5](../scenarios/regression/ocpp201-transactions.yaml) | C · covered: [citrineos/transactions.yaml#6](../scenarios/citrineos/transactions.yaml) |
+| TC_E_31 | GetTransactionStatus: ended, messages still queued | C · covered: [regression/ocpp201-transactions.yaml#5](../scenarios/regression/ocpp201-transactions.yaml) | C · not covered: Needs CitrineOS to ask GetTransactionStatus while the station still holds queued messages; it queues them only while offline, when CitrineOS cannot reach it |
+| TC_E_32 | GetTransactionStatus: ended, nothing queued | M · covered: [regression/ocpp201-transactions.yaml#5](../scenarios/regression/ocpp201-transactions.yaml) |  |
+| TC_E_33 | GetTransactionStatus without an id, messages queued | M · covered: [regression/ocpp201-transactions.yaml#5](../scenarios/regression/ocpp201-transactions.yaml) | C · not covered: Needs CitrineOS to ask GetTransactionStatus while the station still holds queued messages; it queues them only while offline, when CitrineOS cannot reach it |
 | TC_E_34 | GetTransactionStatus without an id, nothing queued | M · covered: [regression/ocpp201-transactions.yaml#5](../scenarios/regression/ocpp201-transactions.yaml) | C · covered: [citrineos/transactions.yaml#6](../scenarios/citrineos/transactions.yaml) |
 | TC_E_53 | The CSMS accepts seqNo 0 at the start of each transaction |  | M · covered: [citrineos/transactions.yaml#2](../scenarios/citrineos/transactions.yaml) |
 | TC_F_01 | Remote start after the cable is plugged in | C · covered: [regression/ocpp201-remote-control.yaml#2](../scenarios/regression/ocpp201-remote-control.yaml) | M · covered: [citrineos/remote-control.yaml#5](../scenarios/citrineos/remote-control.yaml) |
 | TC_F_02 | Remote start first, with AuthorizeRemoteStart true | C · covered: [regression/ocpp201-remote-control.yaml#1](../scenarios/regression/ocpp201-remote-control.yaml) | M · covered: [citrineos/remote-control.yaml#1](../scenarios/citrineos/remote-control.yaml) |
-| TC_F_03 | Remote start first, with AuthorizeRemoteStart false | C · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
-| TC_F_04 | Remote start first, then no cable within the timeout | M · not covered: No scenario yet: T155 | M · covered: [citrineos/remote-control.yaml#6](../scenarios/citrineos/remote-control.yaml) |
+| TC_F_03 | Remote start first, with AuthorizeRemoteStart false | C · covered: [regression/ocpp201-remote-control.yaml#8](../scenarios/regression/ocpp201-remote-control.yaml) | M · covered: [citrineos/coverage.yaml#8](../scenarios/citrineos/coverage.yaml) |
+| TC_F_04 | Remote start first, then no cable within the timeout | M · covered: [regression/ocpp201-remote-control.yaml#9](../scenarios/regression/ocpp201-remote-control.yaml) | M · covered: [citrineos/remote-control.yaml#6](../scenarios/citrineos/remote-control.yaml) |
 | TC_F_08 | Remote stop accepted | M · covered: [regression/ocpp201-remote-control.yaml#1](../scenarios/regression/ocpp201-remote-control.yaml) |  |
-| TC_F_09 | Remote stop of an unknown transaction rejected | M · not covered: No scenario yet: T155 |  |
+| TC_F_09 | Remote stop of an unknown transaction rejected | M · covered: [regression/ocpp201-remote-control.yaml#10](../scenarios/regression/ocpp201-remote-control.yaml) |  |
 | TC_F_05 | UnlockConnector during a transaction | C · covered: [regression/ocpp201-remote-control.yaml#3](../scenarios/regression/ocpp201-remote-control.yaml) |  |
 | TC_F_06 | UnlockConnector with no transaction: unlocked (Part 5 gives the condition, a detachable cable, without M or C) | C · covered: [regression/ocpp201-remote-control.yaml#3](../scenarios/regression/ocpp201-remote-control.yaml) | C · covered: [citrineos/remote-control.yaml#2](../scenarios/citrineos/remote-control.yaml) |
-| TC_F_07 | UnlockConnector with no transaction and no cable | C · not covered: No scenario yet: T155 |  |
+| TC_F_07 | UnlockConnector with no transaction and no cable | C · covered: [regression/ocpp201-remote-control.yaml#11](../scenarios/regression/ocpp201-remote-control.yaml) |  |
 | TC_F_10 | UnlockConnector with no transaction: unknown connector | C · covered: [regression/ocpp201-remote-control.yaml#3](../scenarios/regression/ocpp201-remote-control.yaml) |  |
 | TC_F_11 | TriggerMessage MeterValues for one EVSE | C · covered: [regression/ocpp201-remote-control.yaml#4](../scenarios/regression/ocpp201-remote-control.yaml) | C · covered: [citrineos/remote-control.yaml#7](../scenarios/citrineos/remote-control.yaml) |
-| TC_F_12 | TriggerMessage MeterValues for all EVSEs | C · not covered: No scenario yet: T155 | C · not covered: No scenario yet: T155 |
-| TC_F_13 | TriggerMessage TransactionEvent for one EVSE | C · not covered: No scenario yet: T155 | C · not covered: No scenario yet: T155 |
-| TC_F_14 | TriggerMessage TransactionEvent for all EVSEs | C · not covered: No scenario yet: T155 | C · not covered: No scenario yet: T155 |
-| TC_F_15 | TriggerMessage LogStatusNotification while idle | C · not covered: No scenario yet: T155 | C · covered: [citrineos/remote-control.yaml#7](../scenarios/citrineos/remote-control.yaml) |
-| TC_F_16 | TriggerMessage LogStatusNotification while uploading | C · not covered: No scenario yet: T155 |  |
-| TC_F_17 | TriggerMessage FirmwareStatusNotification with an EVSE given | C · not covered: No scenario yet: T155 |  |
-| TC_F_18 | TriggerMessage FirmwareStatusNotification while idle | C · not covered: No scenario yet: T155 | C · covered: [citrineos/remote-control.yaml#7](../scenarios/citrineos/remote-control.yaml) |
-| TC_F_19 | TriggerMessage FirmwareStatusNotification while downloading | C · not covered: No scenario yet: T155 |  |
+| TC_F_12 | TriggerMessage MeterValues for all EVSEs | C · covered: [regression/ocpp201-remote-control.yaml#12](../scenarios/regression/ocpp201-remote-control.yaml) | C · covered: [citrineos/remote-control.yaml#7](../scenarios/citrineos/remote-control.yaml) |
+| TC_F_13 | TriggerMessage TransactionEvent for one EVSE | C · covered: [regression/ocpp201-remote-control.yaml#13](../scenarios/regression/ocpp201-remote-control.yaml) | C · covered: [citrineos/remote-control.yaml#7](../scenarios/citrineos/remote-control.yaml) |
+| TC_F_14 | TriggerMessage TransactionEvent for all EVSEs | C · covered: [regression/ocpp201-remote-control.yaml#13](../scenarios/regression/ocpp201-remote-control.yaml) | C · covered: [citrineos/remote-control.yaml#7](../scenarios/citrineos/remote-control.yaml) |
+| TC_F_15 | TriggerMessage LogStatusNotification while idle | C · covered: [regression/ocpp201-remote-control.yaml#12](../scenarios/regression/ocpp201-remote-control.yaml) | C · covered: [citrineos/remote-control.yaml#7](../scenarios/citrineos/remote-control.yaml) |
+| TC_F_16 | TriggerMessage LogStatusNotification while uploading | C · covered: [regression/ocpp201-remote-control.yaml#16](../scenarios/regression/ocpp201-remote-control.yaml) |  |
+| TC_F_17 | TriggerMessage FirmwareStatusNotification with an EVSE given | C · covered: [regression/ocpp201-remote-control.yaml#14](../scenarios/regression/ocpp201-remote-control.yaml) |  |
+| TC_F_18 | TriggerMessage FirmwareStatusNotification while idle | C · covered: [regression/ocpp201-remote-control.yaml#14](../scenarios/regression/ocpp201-remote-control.yaml) | C · covered: [citrineos/remote-control.yaml#7](../scenarios/citrineos/remote-control.yaml) |
+| TC_F_19 | TriggerMessage FirmwareStatusNotification while downloading | C · covered: [regression/ocpp201-remote-control.yaml#15](../scenarios/regression/ocpp201-remote-control.yaml) |  |
 | TC_F_20 | TriggerMessage Heartbeat | M · covered: [regression/ocpp201-remote-control.yaml#4](../scenarios/regression/ocpp201-remote-control.yaml) | M · covered: [citrineos/remote-control.yaml#2](../scenarios/citrineos/remote-control.yaml) |
-| TC_F_23 | TriggerMessage StatusNotification for an Available connector | C · not covered: No scenario yet: T155 | C · covered: [citrineos/remote-control.yaml#7](../scenarios/citrineos/remote-control.yaml) |
+| TC_F_23 | TriggerMessage StatusNotification for an Available connector | C · covered: [regression/ocpp201-remote-control.yaml#12](../scenarios/regression/ocpp201-remote-control.yaml) | C · covered: [citrineos/remote-control.yaml#7](../scenarios/citrineos/remote-control.yaml) |
 | TC_F_24 | TriggerMessage StatusNotification for an Occupied connector | C · covered: [regression/ocpp201-remote-control.yaml#4](../scenarios/regression/ocpp201-remote-control.yaml) | C · covered: [citrineos/remote-control.yaml#2](../scenarios/citrineos/remote-control.yaml) |
 | TC_F_26 | TriggerMessage BootNotification after it was accepted: rejected | C · covered: [regression/ocpp201-remote-control.yaml#4](../scenarios/regression/ocpp201-remote-control.yaml) |  |
 | TC_F_27 | TriggerMessage for a message the station does not implement | C · covered: [regression/ocpp201-remote-control.yaml#4](../scenarios/regression/ocpp201-remote-control.yaml) | M · covered: [citrineos/remote-control.yaml#7](../scenarios/citrineos/remote-control.yaml) |
@@ -292,81 +292,81 @@ From OCPP 2.0.1 Edition 3, Part 5 (2024-05-06) and Part 6.
 | TC_G_02 | A connector goes from Occupied to Available | M · covered: [regression/ocpp201-faults.yaml#1](../scenarios/regression/ocpp201-faults.yaml) |  |
 | TC_G_20 | A connector that cannot lock its cable | - · covered: [regression/station-failures.yaml#2](../scenarios/regression/station-failures.yaml) | M · covered: [citrineos/failures.yaml#2](../scenarios/citrineos/failures.yaml) |
 | TC_G_03 | ChangeAvailability of an EVSE: Operative to Inoperative | M · covered: [regression/ocpp201-availability.yaml#2](../scenarios/regression/ocpp201-availability.yaml) | M · covered: [citrineos/provisioning.yaml#4](../scenarios/citrineos/provisioning.yaml) |
-| TC_G_09 | ChangeAvailability of an EVSE: already Operative | M · not covered: No scenario yet: T155 |  |
+| TC_G_09 | ChangeAvailability of an EVSE: already Operative | M · covered: [regression/ocpp201-availability.yaml#5](../scenarios/regression/ocpp201-availability.yaml) |  |
 | TC_G_04 | ChangeAvailability of an EVSE: Inoperative to Operative | M · covered: [regression/ocpp201-availability.yaml#2](../scenarios/regression/ocpp201-availability.yaml) | M · covered: [citrineos/provisioning.yaml#4](../scenarios/citrineos/provisioning.yaml) |
-| TC_G_10 | ChangeAvailability of an EVSE: already Inoperative | M · not covered: No scenario yet: T155 |  |
-| TC_G_11 | ChangeAvailability of an EVSE during a transaction: Scheduled | M · not covered: No scenario yet: T155 | M · covered: [citrineos/provisioning.yaml#8](../scenarios/citrineos/provisioning.yaml) |
-| TC_G_18 | An EVSE set Inoperative stays so after a reboot | M · not covered: No scenario yet: T155 |  |
+| TC_G_10 | ChangeAvailability of an EVSE: already Inoperative | M · covered: [regression/ocpp201-availability.yaml#5](../scenarios/regression/ocpp201-availability.yaml) |  |
+| TC_G_11 | ChangeAvailability of an EVSE during a transaction: Scheduled | M · covered: [regression/ocpp201-availability.yaml#7](../scenarios/regression/ocpp201-availability.yaml) | M · covered: [citrineos/provisioning.yaml#8](../scenarios/citrineos/provisioning.yaml) |
+| TC_G_18 | An EVSE set Inoperative stays so after a reboot | M · covered: [regression/ocpp201-availability.yaml#8](../scenarios/regression/ocpp201-availability.yaml) |  |
 | TC_G_05 | ChangeAvailability of the station: Operative to Inoperative | M · covered: [regression/ocpp201-availability.yaml#3](../scenarios/regression/ocpp201-availability.yaml) | M · covered: [citrineos/provisioning.yaml#5](../scenarios/citrineos/provisioning.yaml) |
-| TC_G_12 | ChangeAvailability of the station: already Operative | M · not covered: No scenario yet: T155 |  |
-| TC_G_06 | ChangeAvailability of the station: Inoperative to Operative | M · not covered: No scenario yet: T155 | M · covered: [citrineos/provisioning.yaml#5](../scenarios/citrineos/provisioning.yaml) |
-| TC_G_13 | ChangeAvailability of the station: already Inoperative | M · not covered: No scenario yet: T155 |  |
-| TC_G_21 | A station set Inoperative stays so after a reboot | M · not covered: No scenario yet: T155 |  |
-| TC_G_14 | ChangeAvailability of the station during a transaction: Scheduled | M · not covered: No scenario yet: T155 | M · covered: [citrineos/provisioning.yaml#8](../scenarios/citrineos/provisioning.yaml) |
+| TC_G_12 | ChangeAvailability of the station: already Operative | M · covered: [regression/ocpp201-availability.yaml#5](../scenarios/regression/ocpp201-availability.yaml) |  |
+| TC_G_06 | ChangeAvailability of the station: Inoperative to Operative | M · covered: [regression/ocpp201-availability.yaml#6](../scenarios/regression/ocpp201-availability.yaml) | M · covered: [citrineos/provisioning.yaml#5](../scenarios/citrineos/provisioning.yaml) |
+| TC_G_13 | ChangeAvailability of the station: already Inoperative | M · covered: [regression/ocpp201-availability.yaml#5](../scenarios/regression/ocpp201-availability.yaml) |  |
+| TC_G_21 | A station set Inoperative stays so after a reboot | M · covered: [regression/ocpp201-availability.yaml#8](../scenarios/regression/ocpp201-availability.yaml) |  |
+| TC_G_14 | ChangeAvailability of the station during a transaction: Scheduled | M · covered: [regression/ocpp201-availability.yaml#7](../scenarios/regression/ocpp201-availability.yaml) | M · covered: [citrineos/provisioning.yaml#8](../scenarios/citrineos/provisioning.yaml) |
 | TC_G_07 | ChangeAvailability of a connector: Operative to Inoperative | M · covered: [regression/ocpp201-availability.yaml#4](../scenarios/regression/ocpp201-availability.yaml) | M · covered: [citrineos/provisioning.yaml#7](../scenarios/citrineos/provisioning.yaml) |
-| TC_G_15 | ChangeAvailability of a connector: already Operative | M · not covered: No scenario yet: T155 |  |
-| TC_G_08 | ChangeAvailability of a connector: Inoperative to Operative | M · not covered: No scenario yet: T155 | M · covered: [citrineos/provisioning.yaml#7](../scenarios/citrineos/provisioning.yaml) |
-| TC_G_16 | ChangeAvailability of a connector: already Inoperative | M · not covered: No scenario yet: T155 |  |
-| TC_G_17 | ChangeAvailability of a connector during a transaction: Scheduled | M · not covered: No scenario yet: T155 | M · covered: [citrineos/provisioning.yaml#8](../scenarios/citrineos/provisioning.yaml) |
-| TC_G_19 | A connector set Inoperative stays so after a reboot | M · not covered: No scenario yet: T155 |  |
-| TC_J_01 | Clock-aligned meter values with no transaction | M · not covered: No scenario yet: T155 | M · covered: [citrineos/transactions.yaml#7](../scenarios/citrineos/transactions.yaml) |
-| TC_J_02 | Clock-aligned meter values during a transaction | M · not covered: No scenario yet: T155 | M · covered: [citrineos/transactions.yaml#7](../scenarios/citrineos/transactions.yaml) |
-| TC_J_03 | Clock-aligned meter values in the Ended event | M · not covered: No scenario yet: T155 | M · covered: [citrineos/transactions.yaml#7](../scenarios/citrineos/transactions.yaml) |
-| TC_J_04 | Signed clock-aligned meter values | C · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
-| TC_J_06 | No clock-aligned meter values in transaction events when configured so | C · not covered: No scenario yet: T155 |  |
-| TC_J_07 | Sampled meter values in the Started event, EVSE known | M · not covered: No scenario yet: T155 | M · covered: [citrineos/transactions.yaml#2](../scenarios/citrineos/transactions.yaml) |
-| TC_J_08 | Transaction.Begin values when the EVSE is not known yet | C · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
-| TC_J_09 | Sampled meter values in Updated events | M · not covered: No scenario yet: T155 | M · covered: [citrineos/transactions.yaml#2](../scenarios/citrineos/transactions.yaml) |
-| TC_J_10 | Sampled meter values in the Ended event | M · not covered: No scenario yet: T155 | M · covered: [citrineos/transactions.yaml#2](../scenarios/citrineos/transactions.yaml) |
-| TC_J_11 | Signed sampled meter values | C · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
-| TC_K_38 | A station without smart charging ignores a profile in a remote start | C · not covered: No scenario yet: T155 |  |
+| TC_G_15 | ChangeAvailability of a connector: already Operative | M · covered: [regression/ocpp201-availability.yaml#5](../scenarios/regression/ocpp201-availability.yaml) |  |
+| TC_G_08 | ChangeAvailability of a connector: Inoperative to Operative | M · covered: [regression/ocpp201-availability.yaml#6](../scenarios/regression/ocpp201-availability.yaml) | M · covered: [citrineos/provisioning.yaml#7](../scenarios/citrineos/provisioning.yaml) |
+| TC_G_16 | ChangeAvailability of a connector: already Inoperative | M · covered: [regression/ocpp201-availability.yaml#5](../scenarios/regression/ocpp201-availability.yaml) |  |
+| TC_G_17 | ChangeAvailability of a connector during a transaction: Scheduled | M · covered: [regression/ocpp201-availability.yaml#7](../scenarios/regression/ocpp201-availability.yaml) | M · covered: [citrineos/provisioning.yaml#8](../scenarios/citrineos/provisioning.yaml) |
+| TC_G_19 | A connector set Inoperative stays so after a reboot | M · covered: [regression/ocpp201-availability.yaml#8](../scenarios/regression/ocpp201-availability.yaml) |  |
+| TC_J_01 | Clock-aligned meter values with no transaction | M · covered: [regression/ocpp201-metering.yaml#1](../scenarios/regression/ocpp201-metering.yaml) | M · covered: [citrineos/transactions.yaml#7](../scenarios/citrineos/transactions.yaml) |
+| TC_J_02 | Clock-aligned meter values during a transaction | M · covered: [regression/ocpp201-metering.yaml#2](../scenarios/regression/ocpp201-metering.yaml) | M · covered: [citrineos/transactions.yaml#7](../scenarios/citrineos/transactions.yaml) |
+| TC_J_03 | Clock-aligned meter values in the Ended event | M · covered: [regression/ocpp201-metering.yaml#3](../scenarios/regression/ocpp201-metering.yaml) | M · covered: [citrineos/transactions.yaml#7](../scenarios/citrineos/transactions.yaml) |
+| TC_J_04 | Signed clock-aligned meter values | C · out of scope: Signed meter values are not simulated: the station sends no signedMeterValue | M · out of scope: Signed meter values are not simulated: the station sends no signedMeterValue |
+| TC_J_06 | No clock-aligned meter values in transaction events when configured so | C · covered: [regression/ocpp201-metering.yaml#1](../scenarios/regression/ocpp201-metering.yaml) |  |
+| TC_J_07 | Sampled meter values in the Started event, EVSE known | M · covered: [regression/ocpp201-metering.yaml#4](../scenarios/regression/ocpp201-metering.yaml) | M · covered: [citrineos/transactions.yaml#2](../scenarios/citrineos/transactions.yaml) |
+| TC_J_08 | Transaction.Begin values when the EVSE is not known yet | C · out of scope: A transaction always starts at a known EVSE in ocpp-mimic: the card is presented at one | M · out of scope: A transaction always starts at a known EVSE in ocpp-mimic: the card is presented at one |
+| TC_J_09 | Sampled meter values in Updated events | M · covered: [regression/ocpp201-metering.yaml#4](../scenarios/regression/ocpp201-metering.yaml) | M · covered: [citrineos/transactions.yaml#2](../scenarios/citrineos/transactions.yaml) |
+| TC_J_10 | Sampled meter values in the Ended event | M · covered: [regression/ocpp201-metering.yaml#4](../scenarios/regression/ocpp201-metering.yaml) | M · covered: [citrineos/transactions.yaml#2](../scenarios/citrineos/transactions.yaml) |
+| TC_J_11 | Signed sampled meter values | C · out of scope: Signed meter values are not simulated: the station sends no signedMeterValue | M · out of scope: Signed meter values are not simulated: the station sends no signedMeterValue |
+| TC_K_38 | A station without smart charging ignores a profile in a remote start | C · covered: [regression/ocpp201-smart-charging.yaml#14](../scenarios/regression/ocpp201-smart-charging.yaml) |  |
 | TC_L_01 | Secure firmware update downloads, verifies and installs | M · covered: [regression/ocpp201-security.yaml#8](../scenarios/regression/ocpp201-security.yaml) | M · covered: [citrineos/security.yaml#4](../scenarios/citrineos/security.yaml) |
-| TC_L_02 | Secure firmware update with a scheduled installation | M · not covered: No scenario yet: T155 | C · not covered: No scenario yet: T155 |
-| TC_L_03 | Secure firmware update with a scheduled download | M · not covered: No scenario yet: T155 | C · not covered: No scenario yet: T155 |
-| TC_L_04 | The CSMS handles a signing certificate the station finds revoked |  | M · not covered: No scenario yet: T155 |
+| TC_L_02 | Secure firmware update with a scheduled installation | M · covered: [regression/ocpp201-security.yaml#15](../scenarios/regression/ocpp201-security.yaml) | C · covered: [citrineos/coverage.yaml#10](../scenarios/citrineos/coverage.yaml) |
+| TC_L_03 | Secure firmware update with a scheduled download | M · covered: [regression/ocpp201-security.yaml#16](../scenarios/regression/ocpp201-security.yaml) | C · covered: [citrineos/coverage.yaml#11](../scenarios/citrineos/coverage.yaml) |
+| TC_L_04 | The CSMS handles a signing certificate the station finds revoked |  | M · not covered: The station does not check certificate revocation, so it never reports a revoked signing certificate |
 | TC_L_05 | A firmware update with an invalid signing certificate | M · covered: [regression/ocpp201-security.yaml#9](../scenarios/regression/ocpp201-security.yaml) | M · covered: [citrineos/security.yaml#5](../scenarios/citrineos/security.yaml) |
-| TC_L_06 | A firmware update with an invalid signature | M · not covered: No scenario yet: T155 | M · covered: [citrineos/security.yaml#6](../scenarios/citrineos/security.yaml) |
-| TC_L_07 | A firmware download that fails | M · not covered: No scenario yet: T155 | M · covered: [citrineos/security.yaml#7](../scenarios/citrineos/security.yaml) |
+| TC_L_06 | A firmware update with an invalid signature | M · covered: [regression/ocpp201-security.yaml#17](../scenarios/regression/ocpp201-security.yaml) | M · covered: [citrineos/security.yaml#6](../scenarios/citrineos/security.yaml) |
+| TC_L_07 | A firmware download that fails | M · covered: [regression/ocpp201-security.yaml#18](../scenarios/regression/ocpp201-security.yaml) | M · covered: [citrineos/security.yaml#7](../scenarios/citrineos/security.yaml) |
 | TC_L_08 | A firmware verification or installation that fails | M · covered: [regression/station-failures.yaml#3](../scenarios/regression/station-failures.yaml) | M · covered: [citrineos/failures.yaml#3](../scenarios/citrineos/failures.yaml) |
-| TC_L_09 | The CSMS handles a failed installation |  | M · not covered: No scenario yet: T155 |
-| TC_L_10 | A new UpdateFirmware cancels the running one | C · not covered: No scenario yet: T155 | M · covered: [citrineos/security.yaml#8](../scenarios/citrineos/security.yaml) |
-| TC_L_11 | A new UpdateFirmware the station cannot accept while busy | C · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
+| TC_L_09 | The CSMS handles a failed installation |  | M · covered: [citrineos/coverage.yaml#12](../scenarios/citrineos/coverage.yaml) |
+| TC_L_10 | A new UpdateFirmware cancels the running one | C · covered: [regression/ocpp201-security.yaml#19](../scenarios/regression/ocpp201-security.yaml) | M · covered: [citrineos/security.yaml#8](../scenarios/citrineos/security.yaml) |
+| TC_L_11 | A new UpdateFirmware the station cannot accept while busy | C · not covered: ocpp-mimic always cancels a running update for a new one (TC_L_10); a station that cannot is not simulated | M · not covered: ocpp-mimic always cancels a running update for a new one (TC_L_10); a station that cannot is not simulated |
 | TC_L_18 | UpdateFirmware without a signing certificate and signature | M · covered: [regression/ocpp201-security.yaml#13](../scenarios/regression/ocpp201-security.yaml) |  |
-| TC_L_12 | Firmware waits for the transaction, new sessions allowed | C · not covered: No scenario yet: T155 |  |
-| TC_L_13 | Firmware waits for the transaction, no new sessions | C · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
-| TC_L_14 | Installation waits for the transaction, new sessions allowed | C · not covered: No scenario yet: T155 |  |
+| TC_L_12 | Firmware waits for the transaction, new sessions allowed | C · not covered: ocpp-mimic downloads firmware while transactions run and waits only to install (TC_L_14, TC_L_15); a station that cannot download then is not simulated |  |
+| TC_L_13 | Firmware waits for the transaction, no new sessions | C · not covered: ocpp-mimic downloads firmware while transactions run and waits only to install (TC_L_14, TC_L_15); a station that cannot download then is not simulated | M · not covered: ocpp-mimic downloads firmware while transactions run and waits only to install (TC_L_14, TC_L_15); a station that cannot download then is not simulated |
+| TC_L_14 | Installation waits for the transaction, new sessions allowed | C · covered: [regression/ocpp201-security.yaml#20](../scenarios/regression/ocpp201-security.yaml) |  |
 | TC_L_15 | Installation waits for the transaction, no new sessions | C · covered: [regression/ocpp201-security.yaml#12](../scenarios/regression/ocpp201-security.yaml) |  |
-| TC_L_16 | Firmware installed while a transaction runs | C · not covered: No scenario yet: T155 |  |
+| TC_L_16 | Firmware installed while a transaction runs | C · not covered: ocpp-mimic waits for transactions to end before it installs (L01.FR.06, TC_L_14); installing during a transaction is not simulated |  |
 | TC_M_12 | GetInstalledCertificateIds for CSMS root certificates | M · covered: [regression/ocpp201-security.yaml#7](../scenarios/regression/ocpp201-security.yaml) | - · covered: [citrineos/security.yaml#9](../scenarios/citrineos/security.yaml) |
-| TC_M_13 | GetInstalledCertificateIds for manufacturer root certificates | M · not covered: No scenario yet: T155 | M · covered: [citrineos/security.yaml#1](../scenarios/citrineos/security.yaml) |
-| TC_M_17 | GetInstalledCertificateIds for CSMS and manufacturer roots | M · not covered: No scenario yet: T155 |  |
-| TC_M_18 | GetInstalledCertificateIds for every certificate type | M · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
-| TC_M_19 | GetInstalledCertificateIds when nothing matches | M · not covered: No scenario yet: T155 | M · covered: [citrineos/security.yaml#9](../scenarios/citrineos/security.yaml) |
+| TC_M_13 | GetInstalledCertificateIds for manufacturer root certificates | M · covered: [regression/ocpp201-security.yaml#14](../scenarios/regression/ocpp201-security.yaml) | M · covered: [citrineos/security.yaml#1](../scenarios/citrineos/security.yaml) |
+| TC_M_17 | GetInstalledCertificateIds for CSMS and manufacturer roots | M · covered: [regression/ocpp201-security.yaml#14](../scenarios/regression/ocpp201-security.yaml) |  |
+| TC_M_18 | GetInstalledCertificateIds for every certificate type | M · covered: [regression/ocpp201-security.yaml#14](../scenarios/regression/ocpp201-security.yaml) | M · covered: [citrineos/security.yaml#9](../scenarios/citrineos/security.yaml) |
+| TC_M_19 | GetInstalledCertificateIds when nothing matches | M · covered: [regression/ocpp201-security.yaml#14](../scenarios/regression/ocpp201-security.yaml) | M · covered: [citrineos/security.yaml#9](../scenarios/citrineos/security.yaml) |
 | TC_M_20 | DeleteCertificate accepted | M · covered: [regression/ocpp201-security.yaml#7](../scenarios/regression/ocpp201-security.yaml) | M · covered: [citrineos/security.yaml#1](../scenarios/citrineos/security.yaml) |
 | TC_M_21 | The CSMS handles a failed DeleteCertificate |  | M · covered: [citrineos/failures.yaml#5](../scenarios/citrineos/failures.yaml) |
-| TC_M_22 | DeleteCertificate for a certificate that is not installed | M · not covered: No scenario yet: T155 |  |
+| TC_M_22 | DeleteCertificate for a certificate that is not installed | M · covered: [regression/ocpp201-security.yaml#14](../scenarios/regression/ocpp201-security.yaml) |  |
 | TC_M_01 | InstallCertificate of a CSMS root certificate | M · covered: [regression/ocpp201-security.yaml#7](../scenarios/regression/ocpp201-security.yaml) | M · covered: [citrineos/security.yaml#9](../scenarios/citrineos/security.yaml) |
-| TC_M_02 | InstallCertificate of a manufacturer root certificate | M · not covered: No scenario yet: T155 | M · covered: [citrineos/security.yaml#1](../scenarios/citrineos/security.yaml) |
+| TC_M_02 | InstallCertificate of a manufacturer root certificate | M · covered: [regression/ocpp201-security.yaml#14](../scenarios/regression/ocpp201-security.yaml) | M · covered: [citrineos/security.yaml#1](../scenarios/citrineos/security.yaml) |
 | TC_M_05 | The CSMS handles a failed InstallCertificate |  | M · covered: [citrineos/failures.yaml#4](../scenarios/citrineos/failures.yaml) |
-| TC_M_07 | InstallCertificate of a certificate that is not valid | M · not covered: No scenario yet: T155 |  |
-| TC_M_09 | AdditionalRootCertificateCheck: a root not signed by the old one is refused | C · not covered: No scenario yet: T155 |  |
-| TC_M_30 | AdditionalRootCertificateCheck: reconnecting with the new root works | C · not covered: No scenario yet: T155 |  |
-| TC_M_31 | AdditionalRootCertificateCheck: falls back to the old root | C · not covered: No scenario yet: T155 |  |
+| TC_M_07 | InstallCertificate of a certificate that is not valid | M · covered: [regression/ocpp201-security.yaml#14](../scenarios/regression/ocpp201-security.yaml) |  |
+| TC_M_09 | AdditionalRootCertificateCheck: a root not signed by the old one is refused | C · covered: [regression/ocpp201-security.yaml#21](../scenarios/regression/ocpp201-security.yaml) |  |
+| TC_M_30 | AdditionalRootCertificateCheck: reconnecting with the new root works | C · covered: [regression/ocpp201-security.yaml#21](../scenarios/regression/ocpp201-security.yaml) |  |
+| TC_M_31 | AdditionalRootCertificateCheck: falls back to the old root | C · covered: [regression/ocpp201-security.yaml#22](../scenarios/regression/ocpp201-security.yaml) |  |
 | TC_N_25 | GetLog DiagnosticsLog uploaded | M · covered: [regression/ocpp201-security.yaml#10](../scenarios/regression/ocpp201-security.yaml) | M · covered: [citrineos/security.yaml#10](../scenarios/citrineos/security.yaml) |
 | TC_N_34 | The CSMS handles a rejected GetLog |  | M · covered: [citrineos/failures.yaml#6](../scenarios/citrineos/failures.yaml) |
-| TC_N_26 | GetLog DiagnosticsLog whose upload fails | M · not covered: No scenario yet: T155 |  |
-| TC_N_35 | GetLog SecurityLog uploaded | M · not covered: No scenario yet: T155 | M · covered: [citrineos/security.yaml#2](../scenarios/citrineos/security.yaml) |
-| TC_N_36 | A second GetLog cancels the first | C · not covered: No scenario yet: T155 | M · covered: [citrineos/security.yaml#10](../scenarios/citrineos/security.yaml) |
+| TC_N_26 | GetLog DiagnosticsLog whose upload fails | M · covered: [regression/ocpp201-remote-control.yaml#18](../scenarios/regression/ocpp201-remote-control.yaml) |  |
+| TC_N_35 | GetLog SecurityLog uploaded | M · covered: [regression/ocpp201-remote-control.yaml#17](../scenarios/regression/ocpp201-remote-control.yaml) | M · covered: [citrineos/security.yaml#2](../scenarios/citrineos/security.yaml) |
+| TC_N_36 | A second GetLog cancels the first | C · covered: [regression/ocpp201-remote-control.yaml#17](../scenarios/regression/ocpp201-remote-control.yaml) | M · covered: [citrineos/security.yaml#10](../scenarios/citrineos/security.yaml) |
 | TC_N_27 | CustomerInformation report with data | C · covered: [regression/ocpp201-remote-control.yaml#7](../scenarios/regression/ocpp201-remote-control.yaml) | M · covered: [citrineos/remote-control.yaml#4](../scenarios/citrineos/remote-control.yaml) |
 | TC_N_28 | CustomerInformation report with no data | C · covered: [regression/ocpp201-remote-control.yaml#7](../scenarios/regression/ocpp201-remote-control.yaml) | M · covered: [citrineos/remote-control.yaml#10](../scenarios/citrineos/remote-control.yaml) |
-| TC_N_29 | The CSMS handles a rejected CustomerInformation |  | M · not covered: No scenario yet: T155 |
-| TC_N_30 | CustomerInformation clears and reports, with data | C · covered: [regression/ocpp201-remote-control.yaml#7](../scenarios/regression/ocpp201-remote-control.yaml) | M · not covered: No scenario yet: T155 |
-| TC_N_31 | CustomerInformation clears and reports, with no data | C · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
-| TC_N_32 | CustomerInformation clears without a report | M · not covered: No scenario yet: T155 | M · covered: [citrineos/remote-control.yaml#10](../scenarios/citrineos/remote-control.yaml) |
-| TC_N_62 | CustomerInformation by customerIdentifier clears and reports | C · not covered: No scenario yet: T155 | C · not covered: No scenario yet: T155 |
-| TC_P_01 | DataTransfer to the station: unknown vendor or message | M · not covered: No scenario yet: T155 |  |
-| TC_P_02 | DataTransfer to the CSMS: unknown vendor or message |  | M · covered: [citrineos/remote-control.yaml#11](../scenarios/citrineos/remote-control.yaml) |
-| TC_P_03 | customData in messages is taken and ignored | M · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
+| TC_N_29 | The CSMS handles a rejected CustomerInformation |  | M · covered: [citrineos/remote-control.yaml#10](../scenarios/citrineos/remote-control.yaml) |
+| TC_N_30 | CustomerInformation clears and reports, with data | C · covered: [regression/ocpp201-remote-control.yaml#7](../scenarios/regression/ocpp201-remote-control.yaml) | M · covered: [citrineos/remote-control.yaml#10](../scenarios/citrineos/remote-control.yaml) |
+| TC_N_31 | CustomerInformation clears and reports, with no data | C · covered: [regression/ocpp201-remote-control.yaml#19](../scenarios/regression/ocpp201-remote-control.yaml) | M · covered: [citrineos/remote-control.yaml#10](../scenarios/citrineos/remote-control.yaml) |
+| TC_N_32 | CustomerInformation clears without a report | M · covered: [regression/ocpp201-remote-control.yaml#19](../scenarios/regression/ocpp201-remote-control.yaml) | M · covered: [citrineos/remote-control.yaml#10](../scenarios/citrineos/remote-control.yaml) |
+| TC_N_62 | CustomerInformation by customerIdentifier clears and reports | C · covered: [regression/ocpp201-remote-control.yaml#19](../scenarios/regression/ocpp201-remote-control.yaml) | C · covered: [citrineos/coverage.yaml#13](../scenarios/citrineos/coverage.yaml) |
+| TC_P_01 | DataTransfer to the station: unknown vendor or message | M · covered: [regression/ocpp201-remote-control.yaml#20](../scenarios/regression/ocpp201-remote-control.yaml) |  |
+| TC_P_02 | DataTransfer to the CSMS: unknown vendor or message |  | M · covered: [citrineos/remote-control.yaml#12](../scenarios/citrineos/remote-control.yaml) |
+| TC_P_03 | customData in messages is taken and ignored | M · covered: [regression/ocpp201-remote-control.yaml#20](../scenarios/regression/ocpp201-remote-control.yaml) | M · not covered: The station sends no customData in its messages |
 
 ### 2.0.1: Advanced Security
 
@@ -374,41 +374,41 @@ From OCPP 2.0.1 Edition 3, Part 5 (2024-05-06) and Part 6.
 | --- | --- | --- | --- |
 | TC_A_07 | Security profile 3: TLS with a client certificate the CSMS accepts | M · covered: [regression/ocpp201-security.yaml#4](../scenarios/regression/ocpp201-security.yaml) | M · covered: [citrineos/security-profiles.yaml#4](../scenarios/citrineos/security-profiles.yaml) |
 | TC_A_08 | The CSMS refuses a client certificate it does not trust |  | M · covered: [citrineos/security-profiles.yaml#5](../scenarios/citrineos/security-profiles.yaml) |
-| TC_A_11 | The station renews its certificate through SignCertificate and CertificateSigned | M · covered: [regression/ocpp201-security.yaml#4](../scenarios/regression/ocpp201-security.yaml) | M · not covered: CitrineOS v2.1.0 signs station certificates only through ACME (Let's Encrypt), out of CI's reach: T155 |
-| TC_A_14 | The station refuses a signed certificate that is not valid | M · not covered: No scenario yet: T155 | M · not covered: CitrineOS v2.1.0 signs station certificates only through ACME (Let's Encrypt), out of CI's reach: T155 |
-| TC_A_15 | The station handles a rejected SignCertificateRequest | M · not covered: No scenario yet: T155 |  |
-| TC_A_23 | The station retries when no CertificateSigned arrives in time | C · not covered: No scenario yet: T155 |  |
-| TC_A_21 | No move to security profile 3 without a station certificate installed | C · not covered: No scenario yet: T155 |  |
-| TC_M_23 | DeleteCertificate of the station certificate is refused | M · not covered: No scenario yet: T155 |  |
+| TC_A_11 | The station renews its certificate through SignCertificate and CertificateSigned | M · covered: [regression/ocpp201-security.yaml#4](../scenarios/regression/ocpp201-security.yaml) | M · not covered: CitrineOS signs station certificates only through ACME, which the test stack does not run; the built-in CSMS covers the station side (TC_A_11_CS) |
+| TC_A_14 | The station refuses a signed certificate that is not valid | M · covered: [regression/ocpp201-security.yaml#30](../scenarios/regression/ocpp201-security.yaml) | M · not covered: CitrineOS signs station certificates only through ACME, which the test stack does not run; the built-in CSMS covers the station side (TC_A_14_CS) |
+| TC_A_15 | The station handles a rejected SignCertificateRequest | M · covered: [regression/ocpp201-security.yaml#31](../scenarios/regression/ocpp201-security.yaml) |  |
+| TC_A_23 | The station retries when no CertificateSigned arrives in time | C · covered: [regression/ocpp201-security.yaml#32](../scenarios/regression/ocpp201-security.yaml) |  |
+| TC_A_21 | No move to security profile 3 without a station certificate installed | C · covered: [regression/ocpp201-security.yaml#26](../scenarios/regression/ocpp201-security.yaml) |  |
+| TC_M_23 | DeleteCertificate of the station certificate is refused | M · covered: [regression/ocpp201-security.yaml#23](../scenarios/regression/ocpp201-security.yaml) |  |
 
 ### 2.0.1: Local Authorization List Management
 
 | Test case | Summary | Charging station (`_CS`) | CSMS (`_CSMS`) |
 | --- | --- | --- | --- |
-| TC_C_21 | Offline, an Accepted idToken from the local list starts | M · not covered: No scenario yet: T155 |  |
-| TC_C_22 | Offline, an Invalid idToken from the local list does not start | M · not covered: No scenario yet: T155 |  |
-| TC_C_23 | Offline, a Blocked idToken from the local list does not start | M · not covered: No scenario yet: T155 |  |
-| TC_C_24 | Offline, an Expired idToken from the local list does not start | M · not covered: No scenario yet: T155 |  |
-| TC_C_25 | The local list takes priority over the cache | M · not covered: No scenario yet: T155 |  |
-| TC_C_27 | Online, an Accepted idToken from the local list starts at once | M · not covered: No scenario yet: T155 |  |
-| TC_C_28 | Online, a listed invalid idToken, refused by the CSMS | M · not covered: No scenario yet: T155 |  |
-| TC_C_31 | Online, a listed invalid idToken, accepted by the CSMS | M · not covered: No scenario yet: T155 |  |
-| TC_C_29 | Online, a Blocked idToken from the local list | M · not covered: No scenario yet: T155 |  |
-| TC_C_30 | Online, an Expired idToken from the local list | M · not covered: No scenario yet: T155 |  |
-| TC_C_58 | LocalAuthListDisablePostAuthorize: a listed non-Accepted idToken is not asked again | C · not covered: No scenario yet: T155 |  |
-| TC_C_40 | A group idToken from the local list stops the transaction | M · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
-| TC_C_43 | A group idToken with a bad status in the local list | M · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
+| TC_C_21 | Offline, an Accepted idToken from the local list starts | M · covered: [regression/ocpp201-authorization.yaml#20](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_C_22 | Offline, an Invalid idToken from the local list does not start | M · covered: [regression/ocpp201-authorization.yaml#20](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_C_23 | Offline, a Blocked idToken from the local list does not start | M · covered: [regression/ocpp201-authorization.yaml#20](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_C_24 | Offline, an Expired idToken from the local list does not start | M · covered: [regression/ocpp201-authorization.yaml#20](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_C_25 | The local list takes priority over the cache | M · covered: [regression/ocpp201-authorization.yaml#21](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_C_27 | Online, an Accepted idToken from the local list starts at once | M · covered: [regression/ocpp201-authorization.yaml#22](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_C_28 | Online, a listed invalid idToken, refused by the CSMS | M · covered: [regression/ocpp201-authorization.yaml#22](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_C_31 | Online, a listed invalid idToken, accepted by the CSMS | M · covered: [regression/ocpp201-authorization.yaml#22](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_C_29 | Online, a Blocked idToken from the local list | M · covered: [regression/ocpp201-authorization.yaml#22](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_C_30 | Online, an Expired idToken from the local list | M · covered: [regression/ocpp201-authorization.yaml#22](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_C_58 | LocalAuthListDisablePostAuthorize: a listed non-Accepted idToken is not asked again | C · covered: [regression/ocpp201-authorization.yaml#22](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_C_40 | A group idToken from the local list stops the transaction | M · covered: [regression/ocpp201-authorization.yaml#23](../scenarios/regression/ocpp201-authorization.yaml) | M · covered: [citrineos/coverage.yaml#14](../scenarios/citrineos/coverage.yaml) |
+| TC_C_43 | A group idToken with a bad status in the local list | M · covered: [regression/ocpp201-authorization.yaml#23](../scenarios/regression/ocpp201-authorization.yaml) | M · covered: [citrineos/coverage.yaml#14](../scenarios/citrineos/coverage.yaml) |
 | TC_D_01 | SendLocalList with a full list | M · covered: [regression/ocpp201-authorization.yaml#1](../scenarios/regression/ocpp201-authorization.yaml) | M · covered: [citrineos/authorization.yaml#2](../scenarios/citrineos/authorization.yaml) |
-| TC_D_02 | SendLocalList differential update adds or changes entries | M · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
-| TC_D_03 | SendLocalList differential update removes entries | M · not covered: No scenario yet: T155 | M · covered: [citrineos/authorization.yaml#2](../scenarios/citrineos/authorization.yaml) |
-| TC_D_04 | SendLocalList full with an empty list clears it | M · not covered: No scenario yet: T155 | M · covered: [citrineos/authorization.yaml#5](../scenarios/citrineos/authorization.yaml) |
-| TC_D_05 | SendLocalList differential with no entries | M · not covered: No scenario yet: T155 |  |
-| TC_D_06 | SendLocalList with a version that does not follow on | M · not covered: No scenario yet: T155 |  |
-| TC_D_07 | The local list survives a reboot | M · not covered: No scenario yet: T155 |  |
-| TC_D_08 | GetLocalListVersion reports the version | M · not covered: No scenario yet: T155 | C · covered: [citrineos/authorization.yaml#2](../scenarios/citrineos/authorization.yaml) |
+| TC_D_02 | SendLocalList differential update adds or changes entries | M · covered: [regression/ocpp201-authorization.yaml#5](../scenarios/regression/ocpp201-authorization.yaml) | M · covered: [citrineos/authorization.yaml#2](../scenarios/citrineos/authorization.yaml) |
+| TC_D_03 | SendLocalList differential update removes entries | M · covered: [regression/ocpp201-authorization.yaml#5](../scenarios/regression/ocpp201-authorization.yaml) | M · covered: [citrineos/authorization.yaml#2](../scenarios/citrineos/authorization.yaml) |
+| TC_D_04 | SendLocalList full with an empty list clears it | M · covered: [regression/ocpp201-authorization.yaml#5](../scenarios/regression/ocpp201-authorization.yaml) | M · covered: [citrineos/authorization.yaml#5](../scenarios/citrineos/authorization.yaml) |
+| TC_D_05 | SendLocalList differential with no entries | M · covered: [regression/ocpp201-authorization.yaml#5](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_D_06 | SendLocalList with a version that does not follow on | M · covered: [regression/ocpp201-authorization.yaml#5](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_D_07 | The local list survives a reboot | M · covered: [regression/ocpp201-authorization.yaml#5](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_D_08 | GetLocalListVersion reports the version | M · covered: [regression/ocpp201-authorization.yaml#5](../scenarios/regression/ocpp201-authorization.yaml) | C · covered: [citrineos/authorization.yaml#2](../scenarios/citrineos/authorization.yaml) |
 | TC_D_09 | The CSMS handles a station with no local list |  | M · covered: [citrineos/authorization.yaml#2](../scenarios/citrineos/authorization.yaml) |
-| TC_D_10 | GetLocalListVersion while the local list is disabled | M · not covered: No scenario yet: T155 |  |
-| TC_N_46 | ClearCustomerInformation also removes the idToken from the local list |  | M · not covered: No scenario yet: T155 |
+| TC_D_10 | GetLocalListVersion while the local list is disabled | M · covered: [regression/ocpp201-authorization.yaml#6](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_N_46 | ClearCustomerInformation also removes the idToken from the local list |  | M · not covered: Needs the CSMS to follow a customer clear with a SendLocalList that removes the idToken; the station keeps its list until then (N10.FR.03) |
 
 ### 2.0.1: Smart Charging
 
@@ -418,48 +418,48 @@ From OCPP 2.0.1 Edition 3, Part 5 (2024-05-06) and Part 6.
 | TC_K_10 | SetChargingProfile TxDefaultProfile on all EVSEs | M · covered: [regression/ocpp201-smart-charging.yaml#3](../scenarios/regression/ocpp201-smart-charging.yaml) | C · covered: [citrineos/smart-charging.yaml#4](../scenarios/citrineos/smart-charging.yaml) |
 | TC_K_60 | SetChargingProfile TxProfile for a running transaction | M · covered: [regression/ocpp201-smart-charging.yaml#1](../scenarios/regression/ocpp201-smart-charging.yaml) | M · covered: [citrineos/smart-charging.yaml#2](../scenarios/citrineos/smart-charging.yaml) |
 | TC_K_02 | SetChargingProfile TxProfile with no transaction: rejected | M · covered: [regression/ocpp201-smart-charging.yaml#2](../scenarios/regression/ocpp201-smart-charging.yaml) |  |
-| TC_K_11 | SetChargingProfile TxProfile on all EVSEs at once: rejected | M · not covered: No scenario yet: T155 |  |
+| TC_K_11 | SetChargingProfile TxProfile on all EVSEs at once: rejected | M · covered: [regression/ocpp201-smart-charging.yaml#7](../scenarios/regression/ocpp201-smart-charging.yaml) |  |
 | TC_K_03 | SetChargingProfile ChargingStationMaxProfile | M · covered: [regression/ocpp201-smart-charging.yaml#3](../scenarios/regression/ocpp201-smart-charging.yaml) | M · covered: [citrineos/smart-charging.yaml#4](../scenarios/citrineos/smart-charging.yaml) |
-| TC_K_19 | SetChargingProfile with a Recurring profile | M · not covered: No scenario yet: T155 | M · covered: [citrineos/smart-charging.yaml#4](../scenarios/citrineos/smart-charging.yaml) |
-| TC_K_12 | SetChargingProfile with a rate unit the station does not support | C · not covered: No scenario yet: T155 |  |
-| TC_K_13 | Charging profiles survive a reboot | M · not covered: No scenario yet: T155 |  |
+| TC_K_19 | SetChargingProfile with a Recurring profile | M · covered: [regression/ocpp201-smart-charging.yaml#7](../scenarios/regression/ocpp201-smart-charging.yaml) | M · covered: [citrineos/smart-charging.yaml#4](../scenarios/citrineos/smart-charging.yaml) |
+| TC_K_12 | SetChargingProfile with a rate unit the station does not support | C · covered: [regression/ocpp201-smart-charging.yaml#11](../scenarios/regression/ocpp201-smart-charging.yaml) |  |
+| TC_K_13 | Charging profiles survive a reboot | M · covered: [regression/ocpp201-smart-charging.yaml#7](../scenarios/regression/ocpp201-smart-charging.yaml) |  |
 | TC_K_14 | SetChargingProfile on an EVSE that does not exist | M · covered: [regression/ocpp201-smart-charging.yaml#2](../scenarios/regression/ocpp201-smart-charging.yaml) |  |
-| TC_K_28 | A TxDefaultProfile set while a transaction runs applies to it | M · not covered: No scenario yet: T155 |  |
-| TC_K_15 | The CSMS handles a station without smart charging |  | M · not covered: No scenario yet: T155 |
+| TC_K_28 | A TxDefaultProfile set while a transaction runs applies to it | M · covered: [regression/ocpp201-smart-charging.yaml#12](../scenarios/regression/ocpp201-smart-charging.yaml) |  |
+| TC_K_15 | The CSMS handles a station without smart charging |  | M · covered: [citrineos/coverage.yaml#9](../scenarios/citrineos/coverage.yaml) |
 | TC_K_16 | SetChargingProfile TxProfile for an unknown transaction | M · covered: [regression/ocpp201-smart-charging.yaml#2](../scenarios/regression/ocpp201-smart-charging.yaml) |  |
-| TC_K_21 | A profile takes effect from its validFrom | M · not covered: No scenario yet: T155 |  |
-| TC_K_22 | A profile stops at its validTo | M · not covered: No scenario yet: T155 |  |
-| TC_K_23 | A profile follows its startSchedule | M · not covered: No scenario yet: T155 |  |
+| TC_K_21 | A profile takes effect from its validFrom | M · covered: [regression/ocpp201-smart-charging.yaml#12](../scenarios/regression/ocpp201-smart-charging.yaml) |  |
+| TC_K_22 | A profile stops at its validTo | M · covered: [regression/ocpp201-smart-charging.yaml#12](../scenarios/regression/ocpp201-smart-charging.yaml) |  |
+| TC_K_23 | A profile follows its startSchedule | M · covered: [regression/ocpp201-smart-charging.yaml#13](../scenarios/regression/ocpp201-smart-charging.yaml) |  |
 | TC_K_70 | The CSMS sets several profiles on one station |  | M · covered: [citrineos/smart-charging.yaml#5](../scenarios/citrineos/smart-charging.yaml) |
-| TC_K_04 | SetChargingProfile with the same id replaces the profile | M · not covered: No scenario yet: T155 | M · covered: [citrineos/smart-charging.yaml#5](../scenarios/citrineos/smart-charging.yaml) |
+| TC_K_04 | SetChargingProfile with the same id replaces the profile | M · covered: [regression/ocpp201-smart-charging.yaml#7](../scenarios/regression/ocpp201-smart-charging.yaml) | M · covered: [citrineos/smart-charging.yaml#5](../scenarios/citrineos/smart-charging.yaml) |
 | TC_K_37 | RequestStartTransaction with a charging profile | M · covered: [regression/ocpp201-smart-charging.yaml#5](../scenarios/regression/ocpp201-smart-charging.yaml) | M · covered: [citrineos/smart-charging.yaml#3](../scenarios/citrineos/smart-charging.yaml) |
-| TC_K_39 | GetCompositeSchedule with no profile installed | M · not covered: No scenario yet: T155 |  |
-| TC_K_40 | GetCompositeSchedule stacks profiles by stackLevel | M · not covered: No scenario yet: T155 |  |
+| TC_K_39 | GetCompositeSchedule with no profile installed | M · covered: [regression/ocpp201-smart-charging.yaml#10](../scenarios/regression/ocpp201-smart-charging.yaml) |  |
+| TC_K_40 | GetCompositeSchedule stacks profiles by stackLevel | M · covered: [regression/ocpp201-smart-charging.yaml#10](../scenarios/regression/ocpp201-smart-charging.yaml) |  |
 | TC_K_41 | GetCompositeSchedule combines profile purposes | M · covered: [regression/ocpp201-smart-charging.yaml#3](../scenarios/regression/ocpp201-smart-charging.yaml) |  |
-| TC_K_42 | GetCompositeSchedule with a rate unit the station does not support | C · not covered: No scenario yet: T155 |  |
+| TC_K_42 | GetCompositeSchedule with a rate unit the station does not support | C · covered: [regression/ocpp201-smart-charging.yaml#11](../scenarios/regression/ocpp201-smart-charging.yaml) |  |
 | TC_K_43 | The CSMS asks for the composite schedule of one EVSE |  | M · covered: [citrineos/smart-charging.yaml#1](../scenarios/citrineos/smart-charging.yaml) |
 | TC_K_44 | The CSMS asks for the composite schedule of the station |  | M · covered: [citrineos/smart-charging.yaml#4](../scenarios/citrineos/smart-charging.yaml) |
-| TC_K_47 | GetCompositeSchedule for an unknown EVSE | M · not covered: No scenario yet: T155 |  |
+| TC_K_47 | GetCompositeSchedule for an unknown EVSE | M · covered: [regression/ocpp201-smart-charging.yaml#10](../scenarios/regression/ocpp201-smart-charging.yaml) |  |
 | TC_K_29 | GetChargingProfiles for EVSE 0 | M · covered: [regression/ocpp201-smart-charging.yaml#4](../scenarios/regression/ocpp201-smart-charging.yaml) | M · covered: [citrineos/smart-charging.yaml#1](../scenarios/citrineos/smart-charging.yaml) |
-| TC_K_30 | GetChargingProfiles for one EVSE | M · not covered: No scenario yet: T155 | M · covered: [citrineos/smart-charging.yaml#5](../scenarios/citrineos/smart-charging.yaml) |
-| TC_K_31 | GetChargingProfiles without an EVSE | M · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
-| TC_K_32 | GetChargingProfiles by profile id | M · covered: [regression/ocpp201-smart-charging.yaml#4](../scenarios/regression/ocpp201-smart-charging.yaml) | M · not covered: No scenario yet: T155 |
-| TC_K_33 | GetChargingProfiles by EVSE and stackLevel | M · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
-| TC_K_34 | GetChargingProfiles by EVSE and limit source | M · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
-| TC_K_35 | GetChargingProfiles by EVSE and purpose | M · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
-| TC_K_36 | GetChargingProfiles by EVSE, purpose and stackLevel | M · not covered: No scenario yet: T155 | M · covered: [citrineos/smart-charging.yaml#5](../scenarios/citrineos/smart-charging.yaml) |
+| TC_K_30 | GetChargingProfiles for one EVSE | M · covered: [regression/ocpp201-smart-charging.yaml#4](../scenarios/regression/ocpp201-smart-charging.yaml) | M · covered: [citrineos/smart-charging.yaml#5](../scenarios/citrineos/smart-charging.yaml) |
+| TC_K_31 | GetChargingProfiles without an EVSE | M · covered: [regression/ocpp201-smart-charging.yaml#4](../scenarios/regression/ocpp201-smart-charging.yaml) | M · covered: [citrineos/smart-charging.yaml#5](../scenarios/citrineos/smart-charging.yaml) |
+| TC_K_32 | GetChargingProfiles by profile id | M · covered: [regression/ocpp201-smart-charging.yaml#4](../scenarios/regression/ocpp201-smart-charging.yaml) | M · covered: [citrineos/smart-charging.yaml#5](../scenarios/citrineos/smart-charging.yaml) |
+| TC_K_33 | GetChargingProfiles by EVSE and stackLevel | M · covered: [regression/ocpp201-smart-charging.yaml#8](../scenarios/regression/ocpp201-smart-charging.yaml) | M · covered: [citrineos/smart-charging.yaml#5](../scenarios/citrineos/smart-charging.yaml) |
+| TC_K_34 | GetChargingProfiles by EVSE and limit source | M · covered: [regression/ocpp201-smart-charging.yaml#8](../scenarios/regression/ocpp201-smart-charging.yaml) | M · covered: [citrineos/smart-charging.yaml#5](../scenarios/citrineos/smart-charging.yaml) |
+| TC_K_35 | GetChargingProfiles by EVSE and purpose | M · covered: [regression/ocpp201-smart-charging.yaml#8](../scenarios/regression/ocpp201-smart-charging.yaml) | M · covered: [citrineos/smart-charging.yaml#5](../scenarios/citrineos/smart-charging.yaml) |
+| TC_K_36 | GetChargingProfiles by EVSE, purpose and stackLevel | M · covered: [regression/ocpp201-smart-charging.yaml#8](../scenarios/regression/ocpp201-smart-charging.yaml) | M · covered: [citrineos/smart-charging.yaml#5](../scenarios/citrineos/smart-charging.yaml) |
 | TC_K_05 | ClearChargingProfile by profile id | M · covered: [regression/ocpp201-smart-charging.yaml#1](../scenarios/regression/ocpp201-smart-charging.yaml) | M · covered: [citrineos/smart-charging.yaml#1](../scenarios/citrineos/smart-charging.yaml) |
 | TC_K_06 | ClearChargingProfile by stackLevel and purpose, one match | M · covered: [regression/ocpp201-smart-charging.yaml#4](../scenarios/regression/ocpp201-smart-charging.yaml) | M · covered: [citrineos/smart-charging.yaml#5](../scenarios/citrineos/smart-charging.yaml) |
-| TC_K_07 | ClearChargingProfile by a stackLevel and purpose that match nothing | M · not covered: No scenario yet: T155 |  |
+| TC_K_07 | ClearChargingProfile by a stackLevel and purpose that match nothing | M · covered: [regression/ocpp201-smart-charging.yaml#9](../scenarios/regression/ocpp201-smart-charging.yaml) |  |
 | TC_K_08 | ClearChargingProfile when no profile is installed | M · covered: [regression/ocpp201-smart-charging.yaml#4](../scenarios/regression/ocpp201-smart-charging.yaml) | M · covered: [citrineos/smart-charging.yaml#5](../scenarios/citrineos/smart-charging.yaml) |
-| TC_K_09 | ClearChargingProfile of a TxDefaultProfile during a transaction | M · not covered: No scenario yet: T155 |  |
-| TC_K_24 | ClearChargingProfile by stackLevel and purpose, several matches | C · not covered: No scenario yet: T155 |  |
+| TC_K_09 | ClearChargingProfile of a TxDefaultProfile during a transaction | M · covered: [regression/ocpp201-smart-charging.yaml#9](../scenarios/regression/ocpp201-smart-charging.yaml) |  |
+| TC_K_24 | ClearChargingProfile by stackLevel and purpose, several matches | C · covered: [regression/ocpp201-smart-charging.yaml#9](../scenarios/regression/ocpp201-smart-charging.yaml) |  |
 
 ### 2.0.1: Reservation
 
 | Test case | Summary | Charging station (`_CS`) | CSMS (`_CSMS`) |
 | --- | --- | --- | --- |
-| TC_B_24 | A reservation survives a reset | M · not covered: No scenario yet: T155 |  |
+| TC_B_24 | A reservation survives a reset | M · covered: [regression/ocpp201-provisioning.yaml#16](../scenarios/regression/ocpp201-provisioning.yaml) |  |
 | TC_H_01 | ReserveNow on an EVSE, then the same idToken uses it | M · covered: [regression/ocpp201-reservation.yaml#1](../scenarios/regression/ocpp201-reservation.yaml) | M · covered: [citrineos/reservation.yaml#1](../scenarios/citrineos/reservation.yaml) |
 | TC_H_02 | ReserveNow on an EVSE: another idToken cannot use it | M · covered: [regression/ocpp201-reservation.yaml#1](../scenarios/regression/ocpp201-reservation.yaml) |  |
 | TC_H_03 | ReserveNow on an EVSE that is already reserved: Occupied | M · covered: [regression/ocpp201-reservation.yaml#2](../scenarios/regression/ocpp201-reservation.yaml) |  |
@@ -472,17 +472,17 @@ From OCPP 2.0.1 Edition 3, Part 5 (2024-05-06) and Part 6.
 | TC_H_19 | A reserved EVSE used by an idToken of the same group | M · covered: [regression/ocpp201-reservation.yaml#5](../scenarios/regression/ocpp201-reservation.yaml) | M · covered: [citrineos/reservation.yaml#5](../scenarios/citrineos/reservation.yaml) |
 | TC_H_08 | ReserveNow without an EVSE accepted | C · covered: [regression/ocpp201-reservation.yaml#6](../scenarios/regression/ocpp201-reservation.yaml) | C · covered: [citrineos/reservation.yaml#4](../scenarios/citrineos/reservation.yaml) |
 | TC_H_09 | ReserveNow without an EVSE when all are reserved | C · covered: [regression/ocpp201-reservation.yaml#6](../scenarios/regression/ocpp201-reservation.yaml) |  |
-| TC_H_10 | ReserveNow without an EVSE when all are in use | C · not covered: No scenario yet: T155 |  |
-| TC_H_12 | ReserveNow without an EVSE when all are unavailable | C · not covered: No scenario yet: T155 |  |
+| TC_H_10 | ReserveNow without an EVSE when all are in use | C · covered: [regression/ocpp201-reservation.yaml#7](../scenarios/regression/ocpp201-reservation.yaml) |  |
+| TC_H_12 | ReserveNow without an EVSE when all are unavailable | C · covered: [regression/ocpp201-reservation.yaml#7](../scenarios/regression/ocpp201-reservation.yaml) |  |
 | TC_H_13 | ReserveNow without an EVSE rejected | C · covered: [regression/ocpp201-reservation.yaml#6](../scenarios/regression/ocpp201-reservation.yaml) |  |
-| TC_H_14 | Unspecified reservations fill the EVSEs that are free | C · not covered: No scenario yet: T155 | C · covered: [citrineos/reservation.yaml#4](../scenarios/citrineos/reservation.yaml) |
-| TC_H_24 | An unspecified reservation used by an idToken of the same group | C · not covered: No scenario yet: T155 |  |
-| TC_H_15 | ReserveNow for a connector type accepted | C · not covered: No scenario yet: T155 | C · covered: [citrineos/reservation.yaml#4](../scenarios/citrineos/reservation.yaml) |
-| TC_H_16 | Reservations for a connector type fill the connectors of that type | C · not covered: No scenario yet: T155 |  |
+| TC_H_14 | Unspecified reservations fill the EVSEs that are free | C · covered: [regression/ocpp201-reservation.yaml#6](../scenarios/regression/ocpp201-reservation.yaml) | C · covered: [citrineos/reservation.yaml#4](../scenarios/citrineos/reservation.yaml) |
+| TC_H_24 | An unspecified reservation used by an idToken of the same group | C · covered: [regression/ocpp201-reservation.yaml#10](../scenarios/regression/ocpp201-reservation.yaml) |  |
+| TC_H_15 | ReserveNow for a connector type accepted | C · covered: [regression/ocpp201-reservation.yaml#8](../scenarios/regression/ocpp201-reservation.yaml) | C · covered: [citrineos/reservation.yaml#4](../scenarios/citrineos/reservation.yaml) |
+| TC_H_16 | Reservations for a connector type fill the connectors of that type | C · covered: [regression/ocpp201-reservation.yaml#8](../scenarios/regression/ocpp201-reservation.yaml) |  |
 | TC_H_17 | CancelReservation accepted | M · covered: [regression/ocpp201-reservation.yaml#4](../scenarios/regression/ocpp201-reservation.yaml) | M · covered: [citrineos/reservation.yaml#2](../scenarios/citrineos/reservation.yaml) |
-| TC_H_18 | CancelReservation of an unknown reservation rejected | M · not covered: No scenario yet: T155 |  |
+| TC_H_18 | CancelReservation of an unknown reservation rejected | M · covered: [regression/ocpp201-reservation.yaml#8](../scenarios/regression/ocpp201-reservation.yaml) |  |
 | TC_H_20 | The station cancels a reservation when the EVSE faults |  | M · covered: [citrineos/reservation.yaml#6](../scenarios/citrineos/reservation.yaml) |
-| TC_H_21 | The station cancels a reservation when the EVSE becomes unavailable | M · not covered: No scenario yet: T155 |  |
+| TC_H_21 | The station cancels a reservation when the EVSE becomes unavailable | M · covered: [regression/ocpp201-reservation.yaml#9](../scenarios/regression/ocpp201-reservation.yaml) |  |
 
 ### 2.0.1: Outside these profiles
 
@@ -507,96 +507,96 @@ OCA has not published test cases for OCPP 2.1, so the measure is the use cases o
 
 | Profile | Direction | Use cases | Covered | Partial | Not covered | Out of scope |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| Security | Charging station | 6 | 4 | 0 | 2 | 0 |
-| Security | CSMS | 4 | 0 | 0 | 4 | 0 |
-| Provisioning | Charging station | 13 | 11 | 0 | 2 | 0 |
-| Provisioning | CSMS | 10 | 2 | 0 | 8 | 0 |
-| Authorization | Charging station | 25 | 13 | 0 | 10 | 2 |
-| Authorization | CSMS | 8 | 0 | 0 | 7 | 1 |
-| Local Authorization List Management | Charging station | 2 | 1 | 0 | 1 | 0 |
-| Local Authorization List Management | CSMS | 2 | 0 | 0 | 2 | 0 |
-| Transactions | Charging station | 17 | 11 | 0 | 6 | 0 |
-| Transactions | CSMS | 6 | 1 | 0 | 5 | 0 |
-| Remote Control | Charging station | 7 | 5 | 0 | 2 | 0 |
-| Remote Control | CSMS | 5 | 1 | 0 | 4 | 0 |
-| Availability | Charging station | 5 | 3 | 0 | 2 | 0 |
-| Availability | CSMS | 3 | 0 | 0 | 3 | 0 |
+| Security | Charging station | 6 | 5 | 0 | 1 | 0 |
+| Security | CSMS | 4 | 3 | 0 | 1 | 0 |
+| Provisioning | Charging station | 13 | 13 | 0 | 0 | 0 |
+| Provisioning | CSMS | 10 | 8 | 0 | 2 | 0 |
+| Authorization | Charging station | 25 | 21 | 0 | 0 | 4 |
+| Authorization | CSMS | 8 | 7 | 0 | 0 | 1 |
+| Local Authorization List Management | Charging station | 2 | 2 | 0 | 0 | 0 |
+| Local Authorization List Management | CSMS | 2 | 2 | 0 | 0 | 0 |
+| Transactions | Charging station | 17 | 16 | 0 | 0 | 1 |
+| Transactions | CSMS | 6 | 6 | 0 | 0 | 0 |
+| Remote Control | Charging station | 7 | 6 | 0 | 0 | 1 |
+| Remote Control | CSMS | 5 | 5 | 0 | 0 | 0 |
+| Availability | Charging station | 5 | 5 | 0 | 0 | 0 |
+| Availability | CSMS | 3 | 3 | 0 | 0 | 0 |
 | Reservation | Charging station | 4 | 4 | 0 | 0 | 0 |
-| Reservation | CSMS | 4 | 0 | 0 | 4 | 0 |
-| Tariff and Cost | Charging station | 12 | 6 | 0 | 6 | 0 |
+| Reservation | CSMS | 4 | 4 | 0 | 0 | 0 |
+| Tariff and Cost | Charging station | 12 | 12 | 0 | 0 | 0 |
 | Tariff and Cost | CSMS | 2 | 0 | 0 | 2 | 0 |
-| Meter Values | Charging station | 3 | 2 | 0 | 1 | 0 |
-| Meter Values | CSMS | 2 | 0 | 0 | 2 | 0 |
-| Smart Charging | Charging station | 29 | 11 | 0 | 9 | 9 |
-| Smart Charging | CSMS | 10 | 1 | 0 | 7 | 2 |
-| Firmware Management | Charging station | 4 | 1 | 0 | 1 | 2 |
-| Firmware Management | CSMS | 3 | 0 | 0 | 1 | 2 |
+| Meter Values | Charging station | 3 | 2 | 0 | 0 | 1 |
+| Meter Values | CSMS | 2 | 2 | 0 | 0 | 0 |
+| Smart Charging | Charging station | 29 | 14 | 0 | 1 | 14 |
+| Smart Charging | CSMS | 10 | 5 | 0 | 0 | 5 |
+| Firmware Management | Charging station | 4 | 2 | 0 | 0 | 2 |
+| Firmware Management | CSMS | 3 | 1 | 0 | 0 | 2 |
 | ISO 15118 Certificate Management | Charging station | 7 | 3 | 0 | 0 | 4 |
-| ISO 15118 Certificate Management | CSMS | 6 | 0 | 0 | 3 | 3 |
+| ISO 15118 Certificate Management | CSMS | 6 | 3 | 0 | 0 | 3 |
 | Diagnostics | Charging station | 15 | 4 | 0 | 0 | 11 |
-| Diagnostics | CSMS | 10 | 0 | 0 | 3 | 7 |
+| Diagnostics | CSMS | 10 | 3 | 0 | 0 | 7 |
 | Display Message | Charging station | 6 | 0 | 0 | 0 | 6 |
 | Display Message | CSMS | 6 | 0 | 0 | 0 | 6 |
-| Data Transfer | Charging station | 2 | 1 | 0 | 1 | 0 |
-| Data Transfer | CSMS | 1 | 0 | 0 | 1 | 0 |
+| Data Transfer | Charging station | 2 | 2 | 0 | 0 | 0 |
+| Data Transfer | CSMS | 1 | 1 | 0 | 0 | 0 |
 | Bidirectional Power Transfer | Charging station | 12 | 0 | 0 | 0 | 12 |
 | DER Control | Charging station | 5 | 0 | 0 | 0 | 5 |
-| **All** | Charging station | 174 | 80 | 0 | 43 | 51 |
-| **All** | CSMS | 82 | 5 | 0 | 56 | 21 |
+| **All** | Charging station | 174 | 111 | 0 | 2 | 61 |
+| **All** | CSMS | 82 | 53 | 0 | 5 | 24 |
 
 ### 2.1: Security
 
 | Use case | Summary | Charging station | CSMS |
 | --- | --- | --- | --- |
-| A00 | Security profiles 1 to 3: Basic Auth, TLS and client certificates | covered: [regression/ocpp21-security.yaml#1](../scenarios/regression/ocpp21-security.yaml), [regression/ocpp21-security.yaml#3](../scenarios/regression/ocpp21-security.yaml), [regression/ocpp21-security.yaml#4](../scenarios/regression/ocpp21-security.yaml) | not covered: No 2.1 CSMS scenario yet: T155 |
-| A01 | The CSMS sets a new Basic Auth password | not covered: No scenario yet: T155 | not covered: No 2.1 CSMS scenario yet: T155 |
-| A02 | The CSMS asks the station to renew its certificate | covered: [regression/ocpp21-security.yaml#4](../scenarios/regression/ocpp21-security.yaml) | not covered: No 2.1 CSMS scenario yet: T155 |
-| A03 | The station renews its certificate on its own | not covered: No scenario yet: T155 |  |
+| A00 | Security profiles 1 to 3: Basic Auth, TLS and client certificates | covered: [regression/ocpp21-security.yaml#1](../scenarios/regression/ocpp21-security.yaml), [regression/ocpp21-security.yaml#3](../scenarios/regression/ocpp21-security.yaml), [regression/ocpp21-security.yaml#4](../scenarios/regression/ocpp21-security.yaml) | covered: [citrineos/security-profiles.yaml#9](../scenarios/citrineos/security-profiles.yaml), [citrineos/security-profiles.yaml#10](../scenarios/citrineos/security-profiles.yaml), [citrineos/security-profiles.yaml#11](../scenarios/citrineos/security-profiles.yaml) |
+| A01 | The CSMS sets a new Basic Auth password | covered: [regression/ocpp21-security.yaml#1](../scenarios/regression/ocpp21-security.yaml), [regression/ocpp21-security.yaml#13](../scenarios/regression/ocpp21-security.yaml) | covered: [citrineos/security-profiles.yaml#12](../scenarios/citrineos/security-profiles.yaml), [citrineos/security-profiles.yaml#13](../scenarios/citrineos/security-profiles.yaml) |
+| A02 | The CSMS asks the station to renew its certificate | covered: [regression/ocpp21-security.yaml#4](../scenarios/regression/ocpp21-security.yaml) | not covered: CitrineOS signs station certificates only through ACME, which the test stack does not run |
+| A03 | The station renews its certificate on its own | not covered: The station renews its certificate when the CSMS triggers it (A02); it does not watch its expiry |  |
 | A04 | The station reports security events | covered: [regression/ocpp21-security.yaml#11](../scenarios/regression/ocpp21-security.yaml) |  |
-| A05 | Moving to a higher security profile | covered: [regression/ocpp21-security.yaml#5](../scenarios/regression/ocpp21-security.yaml) | not covered: No 2.1 CSMS scenario yet: T155 |
+| A05 | Moving to a higher security profile | covered: [regression/ocpp21-security.yaml#5](../scenarios/regression/ocpp21-security.yaml) | covered: [citrineos/security-profiles.yaml#14](../scenarios/citrineos/security-profiles.yaml) |
 
 ### 2.1: Provisioning
 
 | Use case | Summary | Charging station | CSMS |
 | --- | --- | --- | --- |
-| B01 | Cold boot: BootNotification Accepted | covered: [regression/ocpp21-core.yaml#1](../scenarios/regression/ocpp21-core.yaml), [regression/ocpp21-provisioning.yaml#1](../scenarios/regression/ocpp21-provisioning.yaml), [regression/ocpp21-security.yaml#1](../scenarios/regression/ocpp21-security.yaml) | covered: [citrineos/ocpp21.yaml#1](../scenarios/citrineos/ocpp21.yaml) |
-| B02 | Cold boot answered Pending | covered: [regression/ocpp21-provisioning.yaml#2](../scenarios/regression/ocpp21-provisioning.yaml) | not covered: No 2.1 CSMS scenario yet: T155 |
-| B03 | Cold boot answered Rejected | not covered: No scenario yet: T155 | not covered: No 2.1 CSMS scenario yet: T155 |
-| B04 | An idle station reports what changed while offline | not covered: No scenario yet: T155 |  |
-| B05 | SetVariables | covered: [regression/ocpp21-provisioning.yaml#4](../scenarios/regression/ocpp21-provisioning.yaml) | not covered: No 2.1 CSMS scenario yet: T155 |
-| B06 | GetVariables | covered: [regression/ocpp21-provisioning.yaml#3](../scenarios/regression/ocpp21-provisioning.yaml) | covered: [citrineos/ocpp21.yaml#7](../scenarios/citrineos/ocpp21.yaml) |
-| B07 | GetBaseReport and NotifyReport | covered: [regression/ocpp21-core.yaml#5](../scenarios/regression/ocpp21-core.yaml), [regression/ocpp21-provisioning.yaml#5](../scenarios/regression/ocpp21-provisioning.yaml) | not covered: No 2.1 CSMS scenario yet: T155 |
-| B08 | GetCustomReport | covered: [regression/ocpp21-provisioning.yaml#6](../scenarios/regression/ocpp21-provisioning.yaml) | not covered: No 2.1 CSMS scenario yet: T155 |
-| B09 | SetNetworkProfile | covered: [regression/ocpp21-security.yaml#5](../scenarios/regression/ocpp21-security.yaml) | not covered: No 2.1 CSMS scenario yet: T155 |
+| B01 | Cold boot: BootNotification Accepted | covered: [regression/ocpp21-core.yaml#1](../scenarios/regression/ocpp21-core.yaml), [regression/ocpp21-provisioning.yaml#1](../scenarios/regression/ocpp21-provisioning.yaml), [regression/ocpp21-security.yaml#1](../scenarios/regression/ocpp21-security.yaml) | covered: [citrineos/ocpp21.yaml#1](../scenarios/citrineos/ocpp21.yaml), [citrineos/security-profiles.yaml#9](../scenarios/citrineos/security-profiles.yaml) |
+| B02 | Cold boot answered Pending | covered: [regression/ocpp21-provisioning.yaml#2](../scenarios/regression/ocpp21-provisioning.yaml) | not covered: The CitrineOS test stack accepts every boot; the scenarios have no way to make it answer Pending |
+| B03 | Cold boot answered Rejected | covered: [regression/ocpp21-provisioning.yaml#7](../scenarios/regression/ocpp21-provisioning.yaml) | not covered: The CitrineOS test stack accepts every boot; the scenarios have no way to make it answer Rejected |
+| B04 | An idle station reports what changed while offline | covered: [regression/ocpp21-provisioning.yaml#8](../scenarios/regression/ocpp21-provisioning.yaml) |  |
+| B05 | SetVariables | covered: [regression/ocpp21-provisioning.yaml#4](../scenarios/regression/ocpp21-provisioning.yaml) | covered: [citrineos/ocpp21-carried.yaml#11](../scenarios/citrineos/ocpp21-carried.yaml), [citrineos/ocpp21-carried.yaml#14](../scenarios/citrineos/ocpp21-carried.yaml) |
+| B06 | GetVariables | covered: [regression/ocpp21-provisioning.yaml#3](../scenarios/regression/ocpp21-provisioning.yaml) | covered: [citrineos/ocpp21-carried.yaml#11](../scenarios/citrineos/ocpp21-carried.yaml), [citrineos/ocpp21-carried.yaml#14](../scenarios/citrineos/ocpp21-carried.yaml), [citrineos/ocpp21.yaml#7](../scenarios/citrineos/ocpp21.yaml) |
+| B07 | GetBaseReport and NotifyReport | covered: [regression/ocpp21-core.yaml#5](../scenarios/regression/ocpp21-core.yaml), [regression/ocpp21-provisioning.yaml#5](../scenarios/regression/ocpp21-provisioning.yaml) | covered: [citrineos/ocpp21-carried.yaml#10](../scenarios/citrineos/ocpp21-carried.yaml), [citrineos/ocpp21-carried.yaml#14](../scenarios/citrineos/ocpp21-carried.yaml) |
+| B08 | GetCustomReport | covered: [regression/ocpp21-provisioning.yaml#6](../scenarios/regression/ocpp21-provisioning.yaml) | covered: [citrineos/ocpp21.yaml#8](../scenarios/citrineos/ocpp21.yaml) |
+| B09 | SetNetworkProfile | covered: [regression/ocpp21-security.yaml#5](../scenarios/regression/ocpp21-security.yaml) | covered: [citrineos/ocpp21-carried.yaml#5](../scenarios/citrineos/ocpp21-carried.yaml), [citrineos/ocpp21-carried.yaml#36](../scenarios/citrineos/ocpp21-carried.yaml) |
 | B10 | Moving to another CSMS | covered: [regression/ocpp21-security.yaml#6](../scenarios/regression/ocpp21-security.yaml) |  |
-| B11 | Reset with no transaction | covered: [regression/ocpp21-remote-control.yaml#5](../scenarios/regression/ocpp21-remote-control.yaml), [regression/ocpp21-remote-control.yaml#6](../scenarios/regression/ocpp21-remote-control.yaml) | not covered: No 2.1 CSMS scenario yet: T155 |
-| B12 | Reset during a transaction | covered: [regression/ocpp21-remote-control.yaml#5](../scenarios/regression/ocpp21-remote-control.yaml), [regression/ocpp21-remote-control.yaml#6](../scenarios/regression/ocpp21-remote-control.yaml) | not covered: No 2.1 CSMS scenario yet: T155 |
+| B11 | Reset with no transaction | covered: [regression/ocpp21-remote-control.yaml#5](../scenarios/regression/ocpp21-remote-control.yaml), [regression/ocpp21-remote-control.yaml#6](../scenarios/regression/ocpp21-remote-control.yaml) | covered: [citrineos/ocpp21-carried.yaml#18](../scenarios/citrineos/ocpp21-carried.yaml), [citrineos/ocpp21-carried.yaml#24](../scenarios/citrineos/ocpp21-carried.yaml) |
+| B12 | Reset during a transaction | covered: [regression/ocpp21-remote-control.yaml#5](../scenarios/regression/ocpp21-remote-control.yaml), [regression/ocpp21-remote-control.yaml#6](../scenarios/regression/ocpp21-remote-control.yaml) | covered: [citrineos/ocpp21-carried.yaml#23](../scenarios/citrineos/ocpp21-carried.yaml), [citrineos/ocpp21-carried.yaml#24](../scenarios/citrineos/ocpp21-carried.yaml) |
 | B13 | Reset during a transaction, which resumes after the reboot | covered: [regression/ocpp21-core.yaml#4](../scenarios/regression/ocpp21-core.yaml), [regression/ocpp21-transactions.yaml#3](../scenarios/regression/ocpp21-transactions.yaml) |  |
 
 ### 2.1: Authorization
 
 | Use case | Summary | Charging station | CSMS |
 | --- | --- | --- | --- |
-| C01 | Starting with an RFID card | covered: [regression/ocpp21-core.yaml#3](../scenarios/regression/ocpp21-core.yaml), [regression/ocpp21-transactions.yaml#5](../scenarios/regression/ocpp21-transactions.yaml), [regression/ocpp21-transactions.yaml#7](../scenarios/regression/ocpp21-transactions.yaml) | not covered: No 2.1 CSMS scenario yet: T155 |
-| C02 | Starting with a start button | covered: [regression/ocpp21-transactions.yaml#5](../scenarios/regression/ocpp21-transactions.yaml), [regression/ocpp21-transactions.yaml#7](../scenarios/regression/ocpp21-transactions.yaml) |  |
-| C03 | Starting with a credit or debit card | not covered: No scenario yet: T155 |  |
-| C04 | Starting with a PIN code | covered: [regression/ocpp21-transactions.yaml#5](../scenarios/regression/ocpp21-transactions.yaml), [regression/ocpp21-transactions.yaml#7](../scenarios/regression/ocpp21-transactions.yaml) | not covered: No 2.1 CSMS scenario yet: T155 |
-| C05 | Authorization of a transaction the CSMS starts | not covered: No scenario yet: T155 |  |
-| C06 | Starting with a local id type | covered: [regression/ocpp21-transactions.yaml#7](../scenarios/regression/ocpp21-transactions.yaml) | not covered: No 2.1 CSMS scenario yet: T155 |
+| C01 | Starting with an RFID card | covered: [regression/ocpp21-core.yaml#3](../scenarios/regression/ocpp21-core.yaml), [regression/ocpp21-transactions.yaml#5](../scenarios/regression/ocpp21-transactions.yaml), [regression/ocpp21-transactions.yaml#7](../scenarios/regression/ocpp21-transactions.yaml), [regression/ocpp21-transactions.yaml#14](../scenarios/regression/ocpp21-transactions.yaml) | covered: [citrineos/ocpp21-carried.yaml#3](../scenarios/citrineos/ocpp21-carried.yaml), [citrineos/ocpp21-carried.yaml#4](../scenarios/citrineos/ocpp21-carried.yaml) |
+| C02 | Starting with a start button | covered: [regression/ocpp21-transactions.yaml#5](../scenarios/regression/ocpp21-transactions.yaml), [regression/ocpp21-transactions.yaml#7](../scenarios/regression/ocpp21-transactions.yaml), [regression/ocpp21-transactions.yaml#14](../scenarios/regression/ocpp21-transactions.yaml) |  |
+| C03 | Starting with a credit or debit card | out of scope: 2.1 moved this use case to C24, ad hoc payment through a stand-alone payment terminal |  |
+| C04 | Starting with a PIN code | covered: [regression/ocpp21-transactions.yaml#5](../scenarios/regression/ocpp21-transactions.yaml), [regression/ocpp21-transactions.yaml#7](../scenarios/regression/ocpp21-transactions.yaml), [regression/ocpp21-transactions.yaml#14](../scenarios/regression/ocpp21-transactions.yaml) | covered: [citrineos/ocpp21-carried.yaml#3](../scenarios/citrineos/ocpp21-carried.yaml) |
+| C05 | Authorization of a transaction the CSMS starts | covered: [regression/ocpp21-remote-control.yaml#1](../scenarios/regression/ocpp21-remote-control.yaml) |  |
+| C06 | Starting with a local id type | covered: [regression/ocpp21-transactions.yaml#7](../scenarios/regression/ocpp21-transactions.yaml), [regression/ocpp21-transactions.yaml#14](../scenarios/regression/ocpp21-transactions.yaml) | covered: [citrineos/ocpp21-carried.yaml#3](../scenarios/citrineos/ocpp21-carried.yaml) |
 | C07 | Starting with an ISO 15118 contract certificate | out of scope: Plug & Charge certificates are not simulated | out of scope: Plug & Charge certificates are not simulated |
-| C08 | Starting with external identification at an ISO 15118 EVSE | not covered: No scenario yet: T155 |  |
-| C09 | Authorization by group id | covered: [regression/ocpp21-authorization.yaml#4](../scenarios/regression/ocpp21-authorization.yaml) | not covered: No 2.1 CSMS scenario yet: T155 |
+| C08 | Starting with external identification at an ISO 15118 EVSE | out of scope: ISO 15118-2 sessions are not simulated (the EV model speaks ISO 15118-20 only) |  |
+| C09 | Authorization by group id | covered: [regression/ocpp21-authorization.yaml#4](../scenarios/regression/ocpp21-authorization.yaml) | covered: [citrineos/ocpp21-carried.yaml#3](../scenarios/citrineos/ocpp21-carried.yaml) |
 | C10 | The authorization cache keeps answers | covered: [regression/ocpp21-authorization.yaml#3](../scenarios/regression/ocpp21-authorization.yaml) |  |
-| C11 | ClearCache | not covered: No scenario yet: T155 | not covered: No 2.1 CSMS scenario yet: T155 |
-| C12 | Starting from a cached idToken | covered: [regression/ocpp21-authorization.yaml#1](../scenarios/regression/ocpp21-authorization.yaml), [regression/ocpp21-authorization.yaml#2](../scenarios/regression/ocpp21-authorization.yaml), [regression/ocpp21-authorization.yaml#3](../scenarios/regression/ocpp21-authorization.yaml) | not covered: No 2.1 CSMS scenario yet: T155 |
-| C13 | Offline authorization from the local list | not covered: No scenario yet: T155 |  |
-| C14 | Online authorization from the local list | not covered: No scenario yet: T155 |  |
-| C15 | Offline authorization of an unknown idToken | not covered: No scenario yet: T155 |  |
-| C16 | A Master Pass stops transactions | not covered: No scenario yet: T155 | not covered: No 2.1 CSMS scenario yet: T155 |
-| C17 | Starting with a prepaid card | not covered: No scenario yet: T155 |  |
+| C11 | ClearCache | covered: [regression/ocpp21-authorization.yaml#3](../scenarios/regression/ocpp21-authorization.yaml), [regression/ocpp21-authorization.yaml#5](../scenarios/regression/ocpp21-authorization.yaml) | covered: [citrineos/ocpp21-carried.yaml#1](../scenarios/citrineos/ocpp21-carried.yaml) |
+| C12 | Starting from a cached idToken | covered: [regression/ocpp21-authorization.yaml#1](../scenarios/regression/ocpp21-authorization.yaml), [regression/ocpp21-authorization.yaml#2](../scenarios/regression/ocpp21-authorization.yaml), [regression/ocpp21-authorization.yaml#3](../scenarios/regression/ocpp21-authorization.yaml) | covered: [citrineos/ocpp21-carried.yaml#53](../scenarios/citrineos/ocpp21-carried.yaml) |
+| C13 | Offline authorization from the local list | covered: [regression/ocpp21-authorization.yaml#6](../scenarios/regression/ocpp21-authorization.yaml), [regression/ocpp21-authorization.yaml#8](../scenarios/regression/ocpp21-authorization.yaml) |  |
+| C14 | Online authorization from the local list | covered: [regression/ocpp21-authorization.yaml#7](../scenarios/regression/ocpp21-authorization.yaml) |  |
+| C15 | Offline authorization of an unknown idToken | covered: [regression/ocpp21-authorization.yaml#8](../scenarios/regression/ocpp21-authorization.yaml) |  |
+| C16 | A Master Pass stops transactions | covered: [regression/ocpp21-authorization.yaml#9](../scenarios/regression/ocpp21-authorization.yaml) | covered: [citrineos/ocpp21-carried.yaml#54](../scenarios/citrineos/ocpp21-carried.yaml) |
+| C17 | Starting with a prepaid card | covered: [regression/ocpp21-transactions.yaml#17](../scenarios/regression/ocpp21-transactions.yaml) |  |
 | C18 | A payment terminal at the station authorizes the session | covered: [regression/ocpp21-payment.yaml#1](../scenarios/regression/ocpp21-payment.yaml), [regression/ocpp21-payment.yaml#2](../scenarios/regression/ocpp21-payment.yaml), [regression/ocpp21-payment.yaml#3](../scenarios/regression/ocpp21-payment.yaml), [citrineos/ocpp21.yaml#5](../scenarios/citrineos/ocpp21.yaml) |  |
 | C19 | A card payment canceled before the transaction | covered: [regression/ocpp21-payment.yaml#2](../scenarios/regression/ocpp21-payment.yaml) |  |
-| C20 | A card payment canceled after the transaction started | not covered: No scenario yet: T155 |  |
+| C20 | A card payment canceled after the transaction started | covered: [regression/ocpp21-payment.yaml#6](../scenarios/regression/ocpp21-payment.yaml) |  |
 | C21 | The payment is settled when the transaction ends | covered: [regression/ocpp21-payment.yaml#1](../scenarios/regression/ocpp21-payment.yaml), [citrineos/ocpp21.yaml#5](../scenarios/citrineos/ocpp21.yaml) |  |
 | C22 | A settlement that is rejected or fails | covered: [regression/ocpp21-payment.yaml#3](../scenarios/regression/ocpp21-payment.yaml) |  |
 | C23 | The terminal raises the amount it holds | covered: [regression/ocpp21-payment.yaml#4](../scenarios/regression/ocpp21-payment.yaml) |  |
@@ -607,28 +607,28 @@ OCA has not published test cases for OCPP 2.1, so the measure is the use cases o
 
 | Use case | Summary | Charging station | CSMS |
 | --- | --- | --- | --- |
-| D01 | SendLocalList | covered: [regression/ocpp21-authorization.yaml#1](../scenarios/regression/ocpp21-authorization.yaml) | not covered: No 2.1 CSMS scenario yet: T155 |
-| D02 | GetLocalListVersion | not covered: No scenario yet: T155 | not covered: No 2.1 CSMS scenario yet: T155 |
+| D01 | SendLocalList | covered: [regression/ocpp21-authorization.yaml#1](../scenarios/regression/ocpp21-authorization.yaml) | covered: [citrineos/ocpp21-carried.yaml#2](../scenarios/citrineos/ocpp21-carried.yaml) |
+| D02 | GetLocalListVersion | covered: [regression/ocpp21-authorization.yaml#10](../scenarios/regression/ocpp21-authorization.yaml) | covered: [citrineos/ocpp21-carried.yaml#2](../scenarios/citrineos/ocpp21-carried.yaml) |
 
 ### 2.1: Transactions
 
 | Use case | Summary | Charging station | CSMS |
 | --- | --- | --- | --- |
-| E01 | When a transaction starts (TxStartPoint) | covered: [regression/ocpp21-transactions.yaml#5](../scenarios/regression/ocpp21-transactions.yaml), [regression/ocpp21-transactions.yaml#6](../scenarios/regression/ocpp21-transactions.yaml), [regression/ocpp21-transactions.yaml#7](../scenarios/regression/ocpp21-transactions.yaml) | covered: [citrineos/ocpp21.yaml#2](../scenarios/citrineos/ocpp21.yaml) |
-| E02 | Start: cable first | not covered: No scenario yet: T155 | not covered: No 2.1 CSMS scenario yet: T155 |
-| E03 | Start: idToken first | covered: [regression/ocpp21-transactions.yaml#7](../scenarios/regression/ocpp21-transactions.yaml) | not covered: No 2.1 CSMS scenario yet: T155 |
-| E04 | A transaction started while offline | not covered: No scenario yet: T155 |  |
-| E05 | Start with an idToken that is not accepted | not covered: No scenario yet: T155 |  |
-| E06 | When a transaction stops (TxStopPoint) | covered: [regression/ocpp21-transactions.yaml#6](../scenarios/regression/ocpp21-transactions.yaml), [regression/ocpp21-transactions.yaml#8](../scenarios/regression/ocpp21-transactions.yaml) | not covered: No 2.1 CSMS scenario yet: T155 |
-| E07 | A local stop with the idToken | covered: [regression/ocpp21-transactions.yaml#5](../scenarios/regression/ocpp21-transactions.yaml) |  |
-| E08 | A transaction stopped while offline | covered: [regression/ocpp21-transactions.yaml#10](../scenarios/regression/ocpp21-transactions.yaml) |  |
-| E09 | Unplugged at the EV: the transaction stops | not covered: No scenario yet: T155 |  |
-| E10 | Unplugged at the EV: the transaction is suspended | not covered: No scenario yet: T155 | not covered: No 2.1 CSMS scenario yet: T155 |
+| E01 | When a transaction starts (TxStartPoint) | covered: [regression/ocpp21-metering.yaml#3](../scenarios/regression/ocpp21-metering.yaml), [regression/ocpp21-transactions.yaml#5](../scenarios/regression/ocpp21-transactions.yaml), [regression/ocpp21-transactions.yaml#6](../scenarios/regression/ocpp21-transactions.yaml), [regression/ocpp21-transactions.yaml#7](../scenarios/regression/ocpp21-transactions.yaml) | covered: [citrineos/ocpp21-carried.yaml#46](../scenarios/citrineos/ocpp21-carried.yaml), [citrineos/ocpp21-carried.yaml#47](../scenarios/citrineos/ocpp21-carried.yaml), [citrineos/ocpp21-carried.yaml#48](../scenarios/citrineos/ocpp21-carried.yaml), [citrineos/ocpp21-carried.yaml#49](../scenarios/citrineos/ocpp21-carried.yaml), [citrineos/ocpp21.yaml#2](../scenarios/citrineos/ocpp21.yaml) |
+| E02 | Start: cable first | covered: [regression/ocpp21-metering.yaml#3](../scenarios/regression/ocpp21-metering.yaml), [regression/ocpp21-transactions.yaml#14](../scenarios/regression/ocpp21-transactions.yaml) | covered: [citrineos/ocpp21-carried.yaml#47](../scenarios/citrineos/ocpp21-carried.yaml) |
+| E03 | Start: idToken first | covered: [regression/ocpp21-metering.yaml#3](../scenarios/regression/ocpp21-metering.yaml), [regression/ocpp21-transactions.yaml#7](../scenarios/regression/ocpp21-transactions.yaml), [regression/ocpp21-transactions.yaml#14](../scenarios/regression/ocpp21-transactions.yaml) | covered: [citrineos/ocpp21-carried.yaml#3](../scenarios/citrineos/ocpp21-carried.yaml), [citrineos/ocpp21-carried.yaml#21](../scenarios/citrineos/ocpp21-carried.yaml), [citrineos/ocpp21-carried.yaml#49](../scenarios/citrineos/ocpp21-carried.yaml), [citrineos/ocpp21-carried.yaml#55](../scenarios/citrineos/ocpp21-carried.yaml) |
+| E04 | A transaction started while offline | covered: [regression/ocpp21-metering.yaml#3](../scenarios/regression/ocpp21-metering.yaml) |  |
+| E05 | Start with an idToken that is not accepted | covered: [regression/ocpp21-metering.yaml#3](../scenarios/regression/ocpp21-metering.yaml) |  |
+| E06 | When a transaction stops (TxStopPoint) | covered: [regression/ocpp21-metering.yaml#3](../scenarios/regression/ocpp21-metering.yaml), [regression/ocpp21-transactions.yaml#6](../scenarios/regression/ocpp21-transactions.yaml), [regression/ocpp21-transactions.yaml#8](../scenarios/regression/ocpp21-transactions.yaml) | covered: [citrineos/ocpp21-carried.yaml#46](../scenarios/citrineos/ocpp21-carried.yaml), [citrineos/ocpp21-carried.yaml#47](../scenarios/citrineos/ocpp21-carried.yaml), [citrineos/ocpp21-carried.yaml#48](../scenarios/citrineos/ocpp21-carried.yaml), [citrineos/ocpp21-carried.yaml#49](../scenarios/citrineos/ocpp21-carried.yaml), [citrineos/ocpp21-carried.yaml#50](../scenarios/citrineos/ocpp21-carried.yaml), [citrineos/ocpp21-carried.yaml#55](../scenarios/citrineos/ocpp21-carried.yaml), [citrineos/ocpp21-carried.yaml#56](../scenarios/citrineos/ocpp21-carried.yaml) |
+| E07 | A local stop with the idToken | covered: [regression/ocpp21-metering.yaml#3](../scenarios/regression/ocpp21-metering.yaml), [regression/ocpp21-transactions.yaml#5](../scenarios/regression/ocpp21-transactions.yaml) |  |
+| E08 | A transaction stopped while offline | covered: [regression/ocpp21-metering.yaml#3](../scenarios/regression/ocpp21-metering.yaml), [regression/ocpp21-transactions.yaml#10](../scenarios/regression/ocpp21-transactions.yaml) |  |
+| E09 | Unplugged at the EV: the transaction stops | covered: [regression/ocpp21-metering.yaml#3](../scenarios/regression/ocpp21-metering.yaml) |  |
+| E10 | Unplugged at the EV: the transaction is suspended | covered: [regression/ocpp21-metering.yaml#3](../scenarios/regression/ocpp21-metering.yaml), [regression/ocpp21-transactions.yaml#15](../scenarios/regression/ocpp21-transactions.yaml) | covered: [citrineos/ocpp21-carried.yaml#55](../scenarios/citrineos/ocpp21-carried.yaml), [citrineos/ocpp21-carried.yaml#57](../scenarios/citrineos/ocpp21-carried.yaml) |
 | E11 | The connection drops during a transaction | covered: [regression/ocpp21-faults.yaml#4](../scenarios/regression/ocpp21-faults.yaml) |  |
-| E12 | Reporting a transaction that happened offline | covered: [regression/ocpp21-transactions.yaml#10](../scenarios/regression/ocpp21-transactions.yaml) |  |
+| E12 | Reporting a transaction that happened offline | covered: [regression/ocpp21-metering.yaml#3](../scenarios/regression/ocpp21-metering.yaml), [regression/ocpp21-transactions.yaml#10](../scenarios/regression/ocpp21-transactions.yaml) |  |
 | E13 | A transaction message the CSMS does not accept | covered: [regression/ocpp21-transactions.yaml#11](../scenarios/regression/ocpp21-transactions.yaml) |  |
-| E14 | GetTransactionStatus | covered: [regression/ocpp21-transactions.yaml#9](../scenarios/regression/ocpp21-transactions.yaml) | not covered: No 2.1 CSMS scenario yet: T155 |
-| E15 | The end of the charging process | not covered: No scenario yet: T155 |  |
+| E14 | GetTransactionStatus | covered: [regression/ocpp21-transactions.yaml#9](../scenarios/regression/ocpp21-transactions.yaml) | covered: [citrineos/ocpp21-carried.yaml#51](../scenarios/citrineos/ocpp21-carried.yaml) |
+| E15 | The end of the charging process | out of scope: Defined by ISO 15118-1 (H1); ISO 15118-2 sessions are not simulated (the EV model speaks ISO 15118-20 only) |  |
 | E16 | Transactions limited by cost, energy, SoC or time | covered: [regression/ocpp21-csms.yaml#1](../scenarios/regression/ocpp21-csms.yaml), [regression/ocpp21-transactions.yaml#1](../scenarios/regression/ocpp21-transactions.yaml), [regression/ocpp21-transactions.yaml#2](../scenarios/regression/ocpp21-transactions.yaml), [regression/ocpp21-transactions.yaml#13](../scenarios/regression/ocpp21-transactions.yaml) |  |
 | E17 | A transaction resumes after a forced reboot | covered: [regression/ocpp21-transactions.yaml#4](../scenarios/regression/ocpp21-transactions.yaml) |  |
 
@@ -636,43 +636,43 @@ OCA has not published test cases for OCPP 2.1, so the measure is the use cases o
 
 | Use case | Summary | Charging station | CSMS |
 | --- | --- | --- | --- |
-| F01 | Remote start with the cable plugged in first | covered: [regression/ocpp21-remote-control.yaml#2](../scenarios/regression/ocpp21-remote-control.yaml), [regression/ocpp21-smart-charging.yaml#9](../scenarios/regression/ocpp21-smart-charging.yaml) | not covered: No 2.1 CSMS scenario yet: T155 |
-| F02 | Remote start before the cable | covered: [regression/ocpp21-core.yaml#4](../scenarios/regression/ocpp21-core.yaml), [regression/ocpp21-remote-control.yaml#1](../scenarios/regression/ocpp21-remote-control.yaml) | covered: [citrineos/ocpp21.yaml#4](../scenarios/citrineos/ocpp21.yaml) |
-| F03 | Remote stop | covered: [regression/ocpp21-remote-control.yaml#1](../scenarios/regression/ocpp21-remote-control.yaml) | not covered: No 2.1 CSMS scenario yet: T155 |
-| F04 | Remote stop of ISO 15118 charging | not covered: No scenario yet: T155 |  |
-| F05 | UnlockConnector | covered: [regression/ocpp21-remote-control.yaml#3](../scenarios/regression/ocpp21-remote-control.yaml) | not covered: No 2.1 CSMS scenario yet: T155 |
-| F06 | TriggerMessage | covered: [regression/ocpp21-provisioning.yaml#2](../scenarios/regression/ocpp21-provisioning.yaml), [regression/ocpp21-remote-control.yaml#4](../scenarios/regression/ocpp21-remote-control.yaml), [regression/ocpp21-security.yaml#4](../scenarios/regression/ocpp21-security.yaml) | not covered: No 2.1 CSMS scenario yet: T155 |
-| F07 | Remote start limited by cost, energy, SoC or time | not covered: No scenario yet: T155 |  |
+| F01 | Remote start with the cable plugged in first | covered: [regression/ocpp21-remote-control.yaml#2](../scenarios/regression/ocpp21-remote-control.yaml), [regression/ocpp21-smart-charging.yaml#9](../scenarios/regression/ocpp21-smart-charging.yaml) | covered: [citrineos/ocpp21-carried.yaml#20](../scenarios/citrineos/ocpp21-carried.yaml), [citrineos/ocpp21-carried.yaml#43](../scenarios/citrineos/ocpp21-carried.yaml) |
+| F02 | Remote start before the cable | covered: [regression/ocpp21-core.yaml#4](../scenarios/regression/ocpp21-core.yaml), [regression/ocpp21-remote-control.yaml#1](../scenarios/regression/ocpp21-remote-control.yaml) | covered: [citrineos/ocpp21-carried.yaml#21](../scenarios/citrineos/ocpp21-carried.yaml), [citrineos/ocpp21.yaml#4](../scenarios/citrineos/ocpp21.yaml) |
+| F03 | Remote stop | covered: [regression/ocpp21-remote-control.yaml#1](../scenarios/regression/ocpp21-remote-control.yaml) | covered: [citrineos/ocpp21-carried.yaml#56](../scenarios/citrineos/ocpp21-carried.yaml) |
+| F04 | Remote stop of ISO 15118 charging | out of scope: ISO 15118-2 sessions are not simulated (the EV model speaks ISO 15118-20 only) |  |
+| F05 | UnlockConnector | covered: [regression/ocpp21-remote-control.yaml#3](../scenarios/regression/ocpp21-remote-control.yaml) | covered: [citrineos/ocpp21-carried.yaml#17](../scenarios/citrineos/ocpp21-carried.yaml) |
+| F06 | TriggerMessage | covered: [regression/ocpp21-provisioning.yaml#2](../scenarios/regression/ocpp21-provisioning.yaml), [regression/ocpp21-remote-control.yaml#4](../scenarios/regression/ocpp21-remote-control.yaml), [regression/ocpp21-security.yaml#4](../scenarios/regression/ocpp21-security.yaml) | covered: [citrineos/ocpp21-carried.yaml#17](../scenarios/citrineos/ocpp21-carried.yaml), [citrineos/ocpp21-carried.yaml#22](../scenarios/citrineos/ocpp21-carried.yaml) |
+| F07 | Remote start limited by cost, energy, SoC or time | covered: [regression/ocpp21-transactions.yaml#16](../scenarios/regression/ocpp21-transactions.yaml) |  |
 
 ### 2.1: Availability
 
 | Use case | Summary | Charging station | CSMS |
 | --- | --- | --- | --- |
 | G01 | Reporting connector availability | covered: [regression/ocpp21-availability.yaml#1](../scenarios/regression/ocpp21-availability.yaml), [regression/ocpp21-core.yaml#2](../scenarios/regression/ocpp21-core.yaml), [regression/ocpp21-faults.yaml#1](../scenarios/regression/ocpp21-faults.yaml) |  |
-| G02 | Heartbeat | not covered: No scenario yet: T155 |  |
-| G03 | ChangeAvailability of an EVSE or connector | covered: [regression/ocpp21-availability.yaml#2](../scenarios/regression/ocpp21-availability.yaml), [regression/ocpp21-availability.yaml#4](../scenarios/regression/ocpp21-availability.yaml) | not covered: No 2.1 CSMS scenario yet: T155 |
-| G04 | ChangeAvailability of the station | covered: [regression/ocpp21-availability.yaml#3](../scenarios/regression/ocpp21-availability.yaml) | not covered: No 2.1 CSMS scenario yet: T155 |
-| G05 | A connector cannot lock its cable | not covered: No scenario yet: T155 | not covered: No 2.1 CSMS scenario yet: T155 |
+| G02 | Heartbeat | covered: [regression/ocpp21-core.yaml#8](../scenarios/regression/ocpp21-core.yaml) |  |
+| G03 | ChangeAvailability of an EVSE or connector | covered: [regression/ocpp21-availability.yaml#2](../scenarios/regression/ocpp21-availability.yaml), [regression/ocpp21-availability.yaml#4](../scenarios/regression/ocpp21-availability.yaml) | covered: [citrineos/ocpp21-carried.yaml#12](../scenarios/citrineos/ocpp21-carried.yaml), [citrineos/ocpp21-carried.yaml#15](../scenarios/citrineos/ocpp21-carried.yaml), [citrineos/ocpp21-carried.yaml#16](../scenarios/citrineos/ocpp21-carried.yaml) |
+| G04 | ChangeAvailability of the station | covered: [regression/ocpp21-availability.yaml#3](../scenarios/regression/ocpp21-availability.yaml) | covered: [citrineos/ocpp21-carried.yaml#13](../scenarios/citrineos/ocpp21-carried.yaml), [citrineos/ocpp21-carried.yaml#16](../scenarios/citrineos/ocpp21-carried.yaml) |
+| G05 | A connector cannot lock its cable | covered: [regression/ocpp21-availability.yaml#5](../scenarios/regression/ocpp21-availability.yaml) | covered: [citrineos/ocpp21-carried.yaml#6](../scenarios/citrineos/ocpp21-carried.yaml) |
 
 ### 2.1: Reservation
 
 | Use case | Summary | Charging station | CSMS |
 | --- | --- | --- | --- |
-| H01 | ReserveNow | covered: [regression/ocpp21-reservation.yaml#1](../scenarios/regression/ocpp21-reservation.yaml), [regression/ocpp21-reservation.yaml#2](../scenarios/regression/ocpp21-reservation.yaml), [regression/ocpp21-reservation.yaml#3](../scenarios/regression/ocpp21-reservation.yaml), [regression/ocpp21-reservation.yaml#4](../scenarios/regression/ocpp21-reservation.yaml), [regression/ocpp21-reservation.yaml#5](../scenarios/regression/ocpp21-reservation.yaml), [regression/ocpp21-reservation.yaml#6](../scenarios/regression/ocpp21-reservation.yaml) | not covered: No 2.1 CSMS scenario yet: T155 |
-| H02 | CancelReservation | covered: [regression/ocpp21-reservation.yaml#4](../scenarios/regression/ocpp21-reservation.yaml) | not covered: No 2.1 CSMS scenario yet: T155 |
-| H03 | Using a reserved EVSE | covered: [regression/ocpp21-reservation.yaml#1](../scenarios/regression/ocpp21-reservation.yaml), [regression/ocpp21-reservation.yaml#5](../scenarios/regression/ocpp21-reservation.yaml), [regression/ocpp21-reservation.yaml#6](../scenarios/regression/ocpp21-reservation.yaml) | not covered: No 2.1 CSMS scenario yet: T155 |
-| H04 | A reservation that ends unused | covered: [regression/ocpp21-reservation.yaml#3](../scenarios/regression/ocpp21-reservation.yaml) | not covered: No 2.1 CSMS scenario yet: T155 |
+| H01 | ReserveNow | covered: [regression/ocpp21-reservation.yaml#1](../scenarios/regression/ocpp21-reservation.yaml), [regression/ocpp21-reservation.yaml#2](../scenarios/regression/ocpp21-reservation.yaml), [regression/ocpp21-reservation.yaml#3](../scenarios/regression/ocpp21-reservation.yaml), [regression/ocpp21-reservation.yaml#4](../scenarios/regression/ocpp21-reservation.yaml), [regression/ocpp21-reservation.yaml#5](../scenarios/regression/ocpp21-reservation.yaml), [regression/ocpp21-reservation.yaml#6](../scenarios/regression/ocpp21-reservation.yaml) | covered: [citrineos/ocpp21-carried.yaml#27](../scenarios/citrineos/ocpp21-carried.yaml), [citrineos/ocpp21-carried.yaml#29](../scenarios/citrineos/ocpp21-carried.yaml), [citrineos/ocpp21-carried.yaml#30](../scenarios/citrineos/ocpp21-carried.yaml), [citrineos/ocpp21-carried.yaml#31](../scenarios/citrineos/ocpp21-carried.yaml), [citrineos/ocpp21-carried.yaml#32](../scenarios/citrineos/ocpp21-carried.yaml), [citrineos/ocpp21-carried.yaml#33](../scenarios/citrineos/ocpp21-carried.yaml) |
+| H02 | CancelReservation | covered: [regression/ocpp21-reservation.yaml#4](../scenarios/regression/ocpp21-reservation.yaml) | covered: [citrineos/ocpp21-carried.yaml#28](../scenarios/citrineos/ocpp21-carried.yaml) |
+| H03 | Using a reserved EVSE | covered: [regression/ocpp21-reservation.yaml#1](../scenarios/regression/ocpp21-reservation.yaml), [regression/ocpp21-reservation.yaml#5](../scenarios/regression/ocpp21-reservation.yaml), [regression/ocpp21-reservation.yaml#6](../scenarios/regression/ocpp21-reservation.yaml) | covered: [citrineos/ocpp21-carried.yaml#27](../scenarios/citrineos/ocpp21-carried.yaml), [citrineos/ocpp21-carried.yaml#30](../scenarios/citrineos/ocpp21-carried.yaml), [citrineos/ocpp21-carried.yaml#31](../scenarios/citrineos/ocpp21-carried.yaml) |
+| H04 | A reservation that ends unused | covered: [regression/ocpp21-reservation.yaml#3](../scenarios/regression/ocpp21-reservation.yaml) | covered: [citrineos/ocpp21-carried.yaml#29](../scenarios/citrineos/ocpp21-carried.yaml) |
 
 ### 2.1: Tariff and Cost
 
 | Use case | Summary | Charging station | CSMS |
 | --- | --- | --- | --- |
-| I01 | Showing the driver tariff | not covered: No scenario yet: T155 |  |
-| I02 | Showing the running cost | not covered: No scenario yet: T155 | not covered: No 2.1 CSMS scenario yet: T155 |
-| I03 | Showing the final cost | not covered: No scenario yet: T155 | not covered: No 2.1 CSMS scenario yet: T155 |
-| I04 | Showing the fallback tariff | not covered: No scenario yet: T155 |  |
-| I05 | Showing the fallback cost message | not covered: No scenario yet: T155 |  |
-| I06 | Tariff information updated during a transaction | not covered: No scenario yet: T155 |  |
+| I01 | Showing the driver tariff | covered: [regression/ocpp21-tariffs.yaml#4](../scenarios/regression/ocpp21-tariffs.yaml) |  |
+| I02 | Showing the running cost | covered: [regression/ocpp21-tariffs.yaml#4](../scenarios/regression/ocpp21-tariffs.yaml) | not covered: The CSMS side of the running cost display: TC_I_01_CSMS needs a CitrineOS flow the scenarios do not have |
+| I03 | Showing the final cost | covered: [regression/ocpp21-tariffs.yaml#4](../scenarios/regression/ocpp21-tariffs.yaml) | not covered: The CSMS side of the final cost display: TC_I_02_CSMS needs a CitrineOS flow the scenarios do not have |
+| I04 | Showing the fallback tariff | covered: [regression/ocpp21-tariffs.yaml#4](../scenarios/regression/ocpp21-tariffs.yaml) |  |
+| I05 | Showing the fallback cost message | covered: [regression/ocpp21-tariffs.yaml#4](../scenarios/regression/ocpp21-tariffs.yaml) |  |
+| I06 | Tariff information updated during a transaction | covered: [regression/ocpp21-tariffs.yaml#4](../scenarios/regression/ocpp21-tariffs.yaml) |  |
 | I07 | Local cost: the CSMS sets a default tariff | covered: [regression/ocpp21-csms.yaml#1](../scenarios/regression/ocpp21-csms.yaml), [regression/ocpp21-tariffs.yaml#1](../scenarios/regression/ocpp21-tariffs.yaml), [citrineos/ocpp21.yaml#3](../scenarios/citrineos/ocpp21.yaml) |  |
 | I08 | Local cost: a driver tariff comes with the authorization | covered: [regression/ocpp21-csms.yaml#1](../scenarios/regression/ocpp21-csms.yaml), [regression/ocpp21-tariffs.yaml#3](../scenarios/regression/ocpp21-tariffs.yaml) |  |
 | I09 | Local cost: GetTariffs | covered: [regression/ocpp21-tariffs.yaml#2](../scenarios/regression/ocpp21-tariffs.yaml) |  |
@@ -684,24 +684,24 @@ OCA has not published test cases for OCPP 2.1, so the measure is the use cases o
 
 | Use case | Summary | Charging station | CSMS |
 | --- | --- | --- | --- |
-| J01 | Meter values outside transactions | covered: [regression/ocpp21-metering.yaml#2](../scenarios/regression/ocpp21-metering.yaml) | not covered: No 2.1 CSMS scenario yet: T155 |
-| J02 | Meter values in transactions | covered: [regression/ocpp21-metering.yaml#1](../scenarios/regression/ocpp21-metering.yaml) | not covered: No 2.1 CSMS scenario yet: T155 |
-| J03 | Metering exchanged in the charging loop | not covered: No scenario yet: T155 |  |
+| J01 | Meter values outside transactions | covered: [regression/ocpp21-metering.yaml#2](../scenarios/regression/ocpp21-metering.yaml) | covered: [citrineos/ocpp21-carried.yaml#52](../scenarios/citrineos/ocpp21-carried.yaml) |
+| J02 | Meter values in transactions | covered: [regression/ocpp21-metering.yaml#1](../scenarios/regression/ocpp21-metering.yaml), [regression/ocpp21-metering.yaml#3](../scenarios/regression/ocpp21-metering.yaml) | covered: [citrineos/ocpp21-carried.yaml#47](../scenarios/citrineos/ocpp21-carried.yaml) |
+| J03 | Metering exchanged in the charging loop | out of scope: Metering in the ISO 15118 charging loop: ISO 15118-2 sessions are not simulated (the EV model speaks ISO 15118-20 only) |  |
 
 ### 2.1: Smart Charging
 
 | Use case | Summary | Charging station | CSMS |
 | --- | --- | --- | --- |
-| K01 | SetChargingProfile | covered: [regression/ocpp21-smart-charging.yaml#4](../scenarios/regression/ocpp21-smart-charging.yaml), [regression/ocpp21-smart-charging.yaml#5](../scenarios/regression/ocpp21-smart-charging.yaml), [regression/ocpp21-smart-charging.yaml#6](../scenarios/regression/ocpp21-smart-charging.yaml), [regression/ocpp21-smart-charging.yaml#7](../scenarios/regression/ocpp21-smart-charging.yaml) | covered: [citrineos/ocpp21.yaml#6](../scenarios/citrineos/ocpp21.yaml) |
-| K02 | Smart charging from the CSMS | not covered: No scenario yet: T155 |  |
-| K03 | Smart charging by a local controller | not covered: No scenario yet: T155 |  |
-| K04 | Load balancing inside the station | not covered: No scenario yet: T155 |  |
-| K05 | Remote start with a charging profile | covered: [regression/ocpp21-smart-charging.yaml#9](../scenarios/regression/ocpp21-smart-charging.yaml) | not covered: No 2.1 CSMS scenario yet: T155 |
-| K06 | Smart charging while offline during a transaction | not covered: No scenario yet: T155 |  |
-| K07 | Smart charging while offline at the start of a transaction | not covered: No scenario yet: T155 |  |
-| K08 | GetCompositeSchedule | covered: [regression/ocpp21-smart-charging.yaml#7](../scenarios/regression/ocpp21-smart-charging.yaml) | not covered: No 2.1 CSMS scenario yet: T155 |
-| K09 | GetChargingProfiles | covered: [regression/ocpp21-smart-charging.yaml#8](../scenarios/regression/ocpp21-smart-charging.yaml) | not covered: No 2.1 CSMS scenario yet: T155 |
-| K10 | ClearChargingProfile | covered: [regression/ocpp21-smart-charging.yaml#5](../scenarios/regression/ocpp21-smart-charging.yaml), [regression/ocpp21-smart-charging.yaml#8](../scenarios/regression/ocpp21-smart-charging.yaml) | not covered: No 2.1 CSMS scenario yet: T155 |
+| K01 | SetChargingProfile | covered: [regression/ocpp21-smart-charging.yaml#4](../scenarios/regression/ocpp21-smart-charging.yaml), [regression/ocpp21-smart-charging.yaml#5](../scenarios/regression/ocpp21-smart-charging.yaml), [regression/ocpp21-smart-charging.yaml#6](../scenarios/regression/ocpp21-smart-charging.yaml), [regression/ocpp21-smart-charging.yaml#7](../scenarios/regression/ocpp21-smart-charging.yaml) | covered: [citrineos/ocpp21-carried.yaml#42](../scenarios/citrineos/ocpp21-carried.yaml), [citrineos/ocpp21-carried.yaml#44](../scenarios/citrineos/ocpp21-carried.yaml), [citrineos/ocpp21.yaml#6](../scenarios/citrineos/ocpp21.yaml) |
+| K02 | Smart charging from the CSMS | covered: [regression/ocpp21-smart-charging.yaml#5](../scenarios/regression/ocpp21-smart-charging.yaml) |  |
+| K03 | Smart charging by a local controller | out of scope: No local controller is simulated |  |
+| K04 | Load balancing inside the station | not covered: The station applies each EVSE's limits and the station maximum; it does not balance load between EVSEs on its own |  |
+| K05 | Remote start with a charging profile | covered: [regression/ocpp21-smart-charging.yaml#9](../scenarios/regression/ocpp21-smart-charging.yaml) | covered: [citrineos/ocpp21-carried.yaml#43](../scenarios/citrineos/ocpp21-carried.yaml) |
+| K06 | Smart charging while offline during a transaction | covered: [regression/ocpp21-smart-charging.yaml#11](../scenarios/regression/ocpp21-smart-charging.yaml) |  |
+| K07 | Smart charging while offline at the start of a transaction | covered: [regression/ocpp21-smart-charging.yaml#11](../scenarios/regression/ocpp21-smart-charging.yaml) |  |
+| K08 | GetCompositeSchedule | covered: [regression/ocpp21-smart-charging.yaml#7](../scenarios/regression/ocpp21-smart-charging.yaml) | covered: [citrineos/ocpp21-carried.yaml#42](../scenarios/citrineos/ocpp21-carried.yaml), [citrineos/ocpp21-carried.yaml#44](../scenarios/citrineos/ocpp21-carried.yaml) |
+| K09 | GetChargingProfiles | covered: [regression/ocpp21-smart-charging.yaml#8](../scenarios/regression/ocpp21-smart-charging.yaml) | covered: [citrineos/ocpp21-carried.yaml#42](../scenarios/citrineos/ocpp21-carried.yaml), [citrineos/ocpp21-carried.yaml#45](../scenarios/citrineos/ocpp21-carried.yaml) |
+| K10 | ClearChargingProfile | covered: [regression/ocpp21-smart-charging.yaml#5](../scenarios/regression/ocpp21-smart-charging.yaml), [regression/ocpp21-smart-charging.yaml#8](../scenarios/regression/ocpp21-smart-charging.yaml) | covered: [citrineos/ocpp21-carried.yaml#42](../scenarios/citrineos/ocpp21-carried.yaml), [citrineos/ocpp21-carried.yaml#45](../scenarios/citrineos/ocpp21-carried.yaml) |
 | K11 | An external limit set during a transaction | out of scope: External charging limits, local controllers and energy management systems are not simulated |  |
 | K12 | An external limit set with no transaction | out of scope: External charging limits, local controllers and energy management systems are not simulated | out of scope: External charging limits, local controllers and energy management systems are not simulated |
 | K13 | An external limit released | out of scope: External charging limits, local controllers and energy management systems are not simulated | out of scope: External charging limits, local controllers and energy management systems are not simulated |
@@ -711,23 +711,23 @@ OCA has not published test cases for OCPP 2.1, so the measure is the use cases o
 | K25 | An energy management system as local controller | out of scope: External charging limits, local controllers and energy management systems are not simulated |  |
 | K26 | A hybrid local and cloud energy management system | out of scope: External charging limits, local controllers and energy management systems are not simulated |  |
 | K27 | An energy management system with local generation | out of scope: External charging limits, local controllers and energy management systems are not simulated |  |
-| K15 | ISO 15118-2 charging with load leveling | not covered: No scenario yet: T155 | not covered: No 2.1 CSMS scenario yet: T155 |
-| K16 | Renegotiation started by the CSMS | not covered: No scenario yet: T155 | not covered: No 2.1 CSMS scenario yet: T155 |
-| K17 | Renegotiation started by the EV | not covered: No scenario yet: T155 | not covered: No 2.1 CSMS scenario yet: T155 |
+| K15 | ISO 15118-2 charging with load leveling | out of scope: ISO 15118-2 sessions are not simulated (the EV model speaks ISO 15118-20 only) | out of scope: ISO 15118-2 sessions are not simulated (the EV model speaks ISO 15118-20 only) |
+| K16 | Renegotiation started by the CSMS | out of scope: ISO 15118-2 sessions are not simulated (the EV model speaks ISO 15118-20 only) | out of scope: ISO 15118-2 sessions are not simulated (the EV model speaks ISO 15118-20 only) |
+| K17 | Renegotiation started by the EV | out of scope: ISO 15118-2 sessions are not simulated (the EV model speaks ISO 15118-20 only) | out of scope: ISO 15118-2 sessions are not simulated (the EV model speaks ISO 15118-20 only) |
 | K18 | ISO 15118-20 scheduled control | covered: [regression/ocpp21-vehicle.yaml#1](../scenarios/regression/ocpp21-vehicle.yaml), [regression/ocpp21-vehicle.yaml#2](../scenarios/regression/ocpp21-vehicle.yaml), [regression/ocpp21-vehicle.yaml#4](../scenarios/regression/ocpp21-vehicle.yaml) |  |
 | K19 | ISO 15118-20 dynamic control | covered: [regression/ocpp21-vehicle.yaml#3](../scenarios/regression/ocpp21-vehicle.yaml) |  |
 | K20 | ISO 15118-20 schedule adjusted to new energy needs | covered: [regression/ocpp21-vehicle.yaml#3](../scenarios/regression/ocpp21-vehicle.yaml) |  |
 | K21 | Priority charging requested remotely | covered: [regression/ocpp21-smart-charging.yaml#1](../scenarios/regression/ocpp21-smart-charging.yaml) |  |
 | K22 | Priority charging requested at the station | covered: [regression/ocpp21-smart-charging.yaml#2](../scenarios/regression/ocpp21-smart-charging.yaml) |  |
 | K28 | Dynamic charging profiles from the CSMS | covered: [regression/ocpp21-csms.yaml#2](../scenarios/regression/ocpp21-csms.yaml), [regression/ocpp21-smart-charging.yaml#3](../scenarios/regression/ocpp21-smart-charging.yaml) |  |
-| K29 | Dynamic charging profiles from an external system | not covered: No scenario yet: T155 |  |
+| K29 | Dynamic charging profiles from an external system | out of scope: No external system feeds the station charging limits |  |
 
 ### 2.1: Firmware Management
 
 | Use case | Summary | Charging station | CSMS |
 | --- | --- | --- | --- |
-| L01 | Secure firmware update | covered: [regression/ocpp21-security.yaml#8](../scenarios/regression/ocpp21-security.yaml), [regression/ocpp21-security.yaml#9](../scenarios/regression/ocpp21-security.yaml) | not covered: No 2.1 CSMS scenario yet: T155 |
-| L02 | Firmware update without signature | not covered: No scenario yet: T155 |  |
+| L01 | Secure firmware update | covered: [regression/ocpp21-security.yaml#8](../scenarios/regression/ocpp21-security.yaml), [regression/ocpp21-security.yaml#9](../scenarios/regression/ocpp21-security.yaml) | covered: [citrineos/ocpp21-carried.yaml#37](../scenarios/citrineos/ocpp21-carried.yaml), [citrineos/ocpp21-carried.yaml#38](../scenarios/citrineos/ocpp21-carried.yaml), [citrineos/ocpp21-carried.yaml#39](../scenarios/citrineos/ocpp21-carried.yaml) |
+| L02 | Firmware update without signature | covered: [regression/ocpp21-security.yaml#14](../scenarios/regression/ocpp21-security.yaml) |  |
 | L03 | Publishing firmware on a local controller | out of scope: Local controllers are not simulated | out of scope: Local controllers are not simulated |
 | L04 | Unpublishing firmware on a local controller | out of scope: Local controllers are not simulated | out of scope: Local controllers are not simulated |
 
@@ -737,9 +737,9 @@ OCA has not published test cases for OCPP 2.1, so the measure is the use cases o
 | --- | --- | --- | --- |
 | M01 | Installing a certificate in the EV | out of scope: Plug & Charge certificates are not simulated | out of scope: Plug & Charge certificates are not simulated |
 | M02 | Updating a certificate in the EV | out of scope: Plug & Charge certificates are not simulated | out of scope: Plug & Charge certificates are not simulated |
-| M03 | GetInstalledCertificateIds | covered: [regression/ocpp21-security.yaml#7](../scenarios/regression/ocpp21-security.yaml) | not covered: No 2.1 CSMS scenario yet: T155 |
-| M04 | DeleteCertificate | covered: [regression/ocpp21-security.yaml#7](../scenarios/regression/ocpp21-security.yaml) | not covered: No 2.1 CSMS scenario yet: T155 |
-| M05 | InstallCertificate of a CA certificate | covered: [regression/ocpp21-security.yaml#7](../scenarios/regression/ocpp21-security.yaml) | not covered: No 2.1 CSMS scenario yet: T155 |
+| M03 | GetInstalledCertificateIds | covered: [regression/ocpp21-security.yaml#7](../scenarios/regression/ocpp21-security.yaml) | covered: [citrineos/ocpp21-carried.yaml#34](../scenarios/citrineos/ocpp21-carried.yaml), [citrineos/ocpp21-carried.yaml#40](../scenarios/citrineos/ocpp21-carried.yaml) |
+| M04 | DeleteCertificate | covered: [regression/ocpp21-security.yaml#7](../scenarios/regression/ocpp21-security.yaml) | covered: [citrineos/ocpp21-carried.yaml#8](../scenarios/citrineos/ocpp21-carried.yaml), [citrineos/ocpp21-carried.yaml#34](../scenarios/citrineos/ocpp21-carried.yaml) |
+| M05 | InstallCertificate of a CA certificate | covered: [regression/ocpp21-security.yaml#7](../scenarios/regression/ocpp21-security.yaml) | covered: [citrineos/ocpp21-carried.yaml#7](../scenarios/citrineos/ocpp21-carried.yaml), [citrineos/ocpp21-carried.yaml#34](../scenarios/citrineos/ocpp21-carried.yaml), [citrineos/ocpp21-carried.yaml#40](../scenarios/citrineos/ocpp21-carried.yaml) |
 | M06 | Status of the V2G station certificate | out of scope: Plug & Charge certificates are not simulated | out of scope: Plug & Charge certificates are not simulated |
 | M07 | Revocation status of a vehicle certificate chain | out of scope: Plug & Charge certificates are not simulated |  |
 
@@ -747,7 +747,7 @@ OCA has not published test cases for OCPP 2.1, so the measure is the use cases o
 
 | Use case | Summary | Charging station | CSMS |
 | --- | --- | --- | --- |
-| N01 | GetLog | covered: [regression/ocpp21-security.yaml#10](../scenarios/regression/ocpp21-security.yaml), [regression/ocpp21-security.yaml#12](../scenarios/regression/ocpp21-security.yaml) | not covered: No 2.1 CSMS scenario yet: T155 |
+| N01 | GetLog | covered: [regression/ocpp21-security.yaml#10](../scenarios/regression/ocpp21-security.yaml), [regression/ocpp21-security.yaml#12](../scenarios/regression/ocpp21-security.yaml) | covered: [citrineos/ocpp21-carried.yaml#9](../scenarios/citrineos/ocpp21-carried.yaml), [citrineos/ocpp21-carried.yaml#35](../scenarios/citrineos/ocpp21-carried.yaml), [citrineos/ocpp21-carried.yaml#41](../scenarios/citrineos/ocpp21-carried.yaml) |
 | N02 | Monitoring report | out of scope: Monitoring and periodic event streams are not simulated | out of scope: Monitoring and periodic event streams are not simulated |
 | N03 | SetMonitoringBase | out of scope: Monitoring and periodic event streams are not simulated | out of scope: Monitoring and periodic event streams are not simulated |
 | N04 | SetVariableMonitoring | out of scope: Monitoring and periodic event streams are not simulated | out of scope: Monitoring and periodic event streams are not simulated |
@@ -755,8 +755,8 @@ OCA has not published test cases for OCPP 2.1, so the measure is the use cases o
 | N06 | ClearVariableMonitoring | out of scope: Monitoring and periodic event streams are not simulated | out of scope: Monitoring and periodic event streams are not simulated |
 | N07 | Alert events | covered: [regression/ocpp21-availability.yaml#1](../scenarios/regression/ocpp21-availability.yaml), [regression/ocpp21-faults.yaml#1](../scenarios/regression/ocpp21-faults.yaml) | out of scope: Monitoring and periodic event streams are not simulated |
 | N08 | Periodic events | out of scope: Monitoring and periodic event streams are not simulated | out of scope: Monitoring and periodic event streams are not simulated |
-| N09 | CustomerInformation report | covered: [regression/ocpp21-remote-control.yaml#7](../scenarios/regression/ocpp21-remote-control.yaml) | not covered: No 2.1 CSMS scenario yet: T155 |
-| N10 | CustomerInformation clear | covered: [regression/ocpp21-remote-control.yaml#7](../scenarios/regression/ocpp21-remote-control.yaml) | not covered: No 2.1 CSMS scenario yet: T155 |
+| N09 | CustomerInformation report | covered: [regression/ocpp21-remote-control.yaml#7](../scenarios/regression/ocpp21-remote-control.yaml) | covered: [citrineos/ocpp21-carried.yaml#19](../scenarios/citrineos/ocpp21-carried.yaml), [citrineos/ocpp21-carried.yaml#25](../scenarios/citrineos/ocpp21-carried.yaml) |
+| N10 | CustomerInformation clear | covered: [regression/ocpp21-remote-control.yaml#7](../scenarios/regression/ocpp21-remote-control.yaml) | covered: [citrineos/ocpp21-carried.yaml#25](../scenarios/citrineos/ocpp21-carried.yaml) |
 | N11 | Frequent periodic variable monitoring | out of scope: Monitoring and periodic event streams are not simulated |  |
 | N12 | GetPeriodicEventStream | out of scope: Monitoring and periodic event streams are not simulated |  |
 | N13 | ClosePeriodicEventStream | out of scope: Monitoring and periodic event streams are not simulated |  |
@@ -779,7 +779,7 @@ OCA has not published test cases for OCPP 2.1, so the measure is the use cases o
 | Use case | Summary | Charging station | CSMS |
 | --- | --- | --- | --- |
 | P01 | DataTransfer to the station | covered: [regression/ocpp21-core.yaml#6](../scenarios/regression/ocpp21-core.yaml) |  |
-| P02 | DataTransfer to the CSMS | not covered: No scenario yet: T155 | not covered: No 2.1 CSMS scenario yet: T155 |
+| P02 | DataTransfer to the CSMS | covered: [regression/ocpp21-core.yaml#7](../scenarios/regression/ocpp21-core.yaml) | covered: [citrineos/ocpp21-carried.yaml#26](../scenarios/citrineos/ocpp21-carried.yaml) |
 
 ### 2.1: Bidirectional Power Transfer
 

@@ -1446,7 +1446,8 @@ export function createChargePoint201(options: ChargePoint201Options): ChargePoin
     if (reading.energyWh >= tx.energyLimitWh) {
       tx.limitReached = true;
       updatePower(connectorId);
-      sendEvent(connectorId, tx, 'Updated', 'EnergyLimitReached');
+      // Energy stops, the transaction goes on: SuspendedEVSE (E05.FR.02).
+      sendEvent(connectorId, tx, 'Updated', 'ChargingStateChanged');
       return;
     }
     if (reading.powerW <= 0) return;
@@ -2173,6 +2174,11 @@ export function createChargePoint201(options: ChargePoint201Options): ChargePoin
     });
   }
 
+  /** AlignedDataCtrlr.SendDuringIdle: no clock-aligned values while a transaction runs (J01.FR.20). */
+  function alignedPausedForTransactions(): boolean {
+    return dmValue('AlignedDataCtrlr', 'SendDuringIdle') === 'true' && transactions.size > 0;
+  }
+
   /** Clock-aligned samples: MeterValueClock events, idle MeterValues, and the aligned TxEnded collection. */
   function scheduleAligned(): void {
     stopTimer(alignedTimer);
@@ -2182,15 +2188,20 @@ export function createChargePoint201(options: ChargePoint201Options): ChargePoin
     if (due !== undefined) {
       alignedTimer = later(due - now(), () => {
         const measurands = dmValue('AlignedDataCtrlr', 'Measurands');
-        for (const connector of connectors(station)) {
-          const id = connector.connectorId;
-          const tx = transactions.get(id);
-          const value = sample(id, measurands, 'Sample.Clock');
-          if (value === undefined) continue;
-          if (tx !== undefined) {
-            sendEvent(id, tx, 'Updated', 'MeterValueClock', { meterValue: [value] });
-          } else if (dmValue('AlignedDataCtrlr', 'SendDuringIdle') === 'true') {
-            void sendIfOnline('MeterValues', { evseId: id, meterValue: [value] });
+        // Idle EVSEs report in MeterValues (J01.FR.14), EVSEs in a transaction in
+        // MeterValueClock events (J01.FR.22); SendDuringIdle stops both while any
+        // transaction runs (J01.FR.20).
+        if (!alignedPausedForTransactions()) {
+          for (const connector of connectors(station)) {
+            const id = connector.connectorId;
+            const tx = transactions.get(id);
+            const value = sample(id, measurands, 'Sample.Clock');
+            if (value === undefined) continue;
+            if (tx !== undefined) {
+              sendEvent(id, tx, 'Updated', 'MeterValueClock', { meterValue: [value] });
+            } else {
+              void sendIfOnline('MeterValues', { evseId: id, meterValue: [value] });
+            }
           }
         }
         scheduleAligned();
@@ -2204,12 +2215,14 @@ export function createChargePoint201(options: ChargePoint201Options): ChargePoin
       : undefined;
     if (upstreamDue !== undefined) {
       alignedUpstreamTimer = later(upstreamDue - now(), () => {
-        const value = sampleUpstream(
-          connectors(station).map((c) => energy.sync(c.connectorId)),
-          now(),
-          dmValue('AlignedDataCtrlr', 'UpstreamMeasurands'),
-          'Sample.Clock',
-        );
+        const value = alignedPausedForTransactions()
+          ? undefined
+          : sampleUpstream(
+              connectors(station).map((c) => energy.sync(c.connectorId)),
+              now(),
+              dmValue('AlignedDataCtrlr', 'UpstreamMeasurands'),
+              'Sample.Clock',
+            );
         if (value !== undefined)
           void sendIfOnline('MeterValues', { evseId: 0, meterValue: [value] });
         scheduleAligned();
@@ -2518,6 +2531,7 @@ export function createChargePoint201(options: ChargePoint201Options): ChargePoin
       offlineTxForUnknownIdEnabled: dmValue('AuthCtrlr', 'OfflineTxForUnknownIdEnabled') === 'true',
       disableRemoteAuthorization: dmValue('AuthCtrlr', 'DisableRemoteAuthorization') === 'true',
       disablePostAuthorize: dmValue('AuthCacheCtrlr', 'DisablePostAuthorize') === 'true',
+      listDisablePostAuthorize: dmValue('LocalAuthListCtrlr', 'DisablePostAuthorize') === 'true',
     });
     const local = decideToken(idToken, authCache, localList, settings(online()), now());
     if (local.decision !== 'ask') {
@@ -3684,6 +3698,12 @@ export function createChargePoint201(options: ChargePoint201Options): ChargePoin
   security.securityEvent('StartupOfTheDevice');
 
   const chargePoint: ChargePoint201 = {
+    reconnectBackoff: () => ({
+      waitMinimumS: dmInt('OCPPCommCtrlr', 'RetryBackOffWaitMinimum'),
+      randomRangeS: dmInt('OCPPCommCtrlr', 'RetryBackOffRandomRange'),
+      repeatTimes: dmInt('OCPPCommCtrlr', 'RetryBackOffRepeatTimes'),
+    }),
+
     ocpp,
 
     connected() {
@@ -3694,6 +3714,8 @@ export function createChargePoint201(options: ChargePoint201Options): ChargePoin
         ids,
         send: options.send,
         messages: v21 ? OCPP21_MESSAGE_SET : OCPP201_MESSAGE_SET,
+        // An unanswered CALL fails after MessageTimeout (E13, TC_E_41_CS).
+        callTimeoutMs: Math.max(1, dmInt('OCPPCommCtrlr', 'MessageTimeout:Default')) * 1000,
         handlers,
         // Actions of a certification profile the persona does not support answer NotSupported.
         supports: (action) =>
@@ -3705,6 +3727,11 @@ export function createChargePoint201(options: ChargePoint201Options): ChargePoin
           // Without Enabled[Tariff], tariffs are NotSupported (I07.FR.01, I11.FR.01).
           (!TARIFF_ACTIONS.has(action) || tariffOn()) &&
           (action !== 'NotifyWebPaymentStarted' || features.includes('WebPayments')),
+        // While the CSMS has Rejected the boot, its calls get SecurityError (B03.FR.08).
+        refuseCalls: () =>
+          registration === 'Rejected'
+            ? { errorCode: 'SecurityError', description: 'the CSMS rejected the BootNotification' }
+            : undefined,
         onEvent: (event) => emit({ type: 'rpc', event }),
       });
       void boot();

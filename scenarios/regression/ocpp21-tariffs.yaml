@@ -93,3 +93,62 @@ steps:
         transactionId: '{{tx}}'
         tariff: { tariffId: DRIVER-11, currency: AUD, energy: { prices: [{ priceKwh: 0.1 }] } }
       answer: { status: NoCurrencyChange }
+---
+name: I01, I02, I03, I04, I05 and I06 The station's display shows the driver's tariff, running and total costs, a personal message and the fallbacks
+station:
+  id: REG21-DISPLAY
+  persona: tariffs-2.1
+  deviceModel:
+    TariffCostCtrlr:
+      { TariffFallbackMessage: Standard tariff applies, TotalCostFallbackMessage: See your receipt }
+    SampledDataCtrlr: { TxUpdatedInterval: 1 }
+    OCPPCommCtrlr: { 'MessageAttempts:TransactionEvent': 1 }
+steps:
+  # I01: the driver's tariff text from Authorize.
+  - csmsReply:
+      action: Authorize
+      payload:
+        idTokenInfo: { status: Accepted, personalMessage: { format: UTF8, content: 0.30 EUR/kWh } }
+      times: 1
+  - presentCard: { idToken: TAG-1, result: authorized }
+  - expectConnector: { display: { kind: tariff, text: 0.30 EUR/kWh } }
+  - plugIn: {}
+  - expect:
+      sent: TransactionEvent
+      payload: { eventType: Started }
+      save: { tx: $.payload.transactionInfo.transactionId }
+  # I02: a running cost from the CSMS.
+  - csmsCall:
+      action: CostUpdated
+      payload: { totalCost: 0.9, transactionId: '{{tx}}' }
+      answer: {}
+  - expectConnector: { display: { kind: runningCost, text: { $regex: '0\.90' } } }
+  # I06: a new personal message in a TransactionEventResponse.
+  - csmsReply:
+      action: TransactionEvent
+      payload: { totalCost: 1.2, updatedPersonalMessage: { format: UTF8, content: Thanks! } }
+      times: 1
+  - expectConnector: { display: { kind: personal, text: Thanks! }, within: 5s }
+  - csmsCall:
+      action: SetVariables
+      payload:
+        setVariableData:
+          - component: { name: SampledDataCtrlr }
+            variable: { name: TxUpdatedInterval }
+            attributeValue: '0'
+      answer: { setVariableResult: [{ attributeStatus: Accepted }] }
+  # I03: the total cost in the answer to Ended.
+  - csmsReply: { action: TransactionEvent, payload: { totalCost: 4.5 }, times: 1 }
+  - presentCard: { idToken: TAG-1, result: stopping }
+  - expectConnector: { display: { kind: totalCost, text: { $regex: '4\.50' } }, within: 5s }
+  # I04: no tariff text for this driver: the fallback message.
+  - presentCard: { idToken: TAG-2, evse: 2, result: authorized }
+  - expectConnector: { connector: 2, display: { kind: fallback, text: Standard tariff applies } }
+  # I05: the Ended event gets no answer: the total cost fallback.
+  - plugIn: { evse: 2 }
+  - expect: { sent: TransactionEvent, payload: { eventType: Started, evse: { id: 2 } } }
+  # Every TransactionEvent from now on fails, the Ended one included.
+  - csmsReply: { action: TransactionEvent, error: InternalError }
+  - presentCard: { idToken: TAG-2, evse: 2, result: stopping }
+  - expectConnector:
+      { connector: 2, display: { kind: fallback, text: See your receipt }, within: 10s }

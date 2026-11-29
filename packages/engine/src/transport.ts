@@ -29,6 +29,20 @@ export const DEFAULT_BACKOFF: BackoffPolicy = {
   jitter: 0.2,
 };
 
+/**
+ * OCPP-J 5.3 reconnecting: RetryBackOffWaitMinimum doubled after every failed
+ * attempt, at most RetryBackOffRepeatTimes times, plus a random part of up to
+ * RetryBackOffRandomRange seconds each time. `attempt` is 0-based.
+ */
+export function retryBackoffDelay(
+  attempt: number,
+  backoff: { waitMinimumS: number; randomRangeS: number; repeatTimes: number },
+  random: () => number,
+): number {
+  const base = backoff.waitMinimumS * 2 ** Math.min(attempt, Math.max(0, backoff.repeatTimes));
+  return Math.max(0, Math.round((base + random() * Math.max(0, backoff.randomRangeS)) * 1000));
+}
+
 /** The delay before reconnect attempt `attempt` (0-based); `random` returns [0, 1). */
 export function backoffDelay(attempt: number, policy: BackoffPolicy, random: () => number): number {
   const base = Math.min(policy.maxDelayMs, policy.initialDelayMs * policy.factor ** attempt);
@@ -80,6 +94,11 @@ export interface TransportOptions {
   /** The largest frame accepted from the CSMS. Default {@link DEFAULT_MAX_FRAME_BYTES}. */
   maxFrameBytes?: number;
   backoff?: Partial<BackoffPolicy>;
+  /**
+   * The delay before reconnect attempt `attempt` (0-based) when the station sets
+   * its own (2.x RetryBackOff variables); undefined falls back to `backoff`.
+   */
+  reconnectDelayMs?: (attempt: number, random: () => number) => number | undefined;
   /** For wss://: whether to verify the server certificate, and extra CA certificates. */
   tls?: TlsSettings;
   /**
@@ -182,7 +201,10 @@ export function createTransport(options: TransportOptions): Transport {
   function connectionLost(): void {
     dropSocket(1006);
     if (state === 'stopped' || state === 'offline') return;
-    scheduleReconnect(backoffDelay(attempt++, policy, random));
+    const delay =
+      options.reconnectDelayMs?.(attempt, random) ?? backoffDelay(attempt, policy, random);
+    attempt += 1;
+    scheduleReconnect(delay);
   }
 
   function connect(): void {

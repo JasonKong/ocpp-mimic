@@ -70,6 +70,7 @@ describe('scenario runner', () => {
         'ChangeAvailability answers first and keeps connectorId 0 separate: passed',
         'Soft reset during a transaction, then a hard reset: passed',
         "The station follows the CSMS's answers: passed",
+        'DataTransfer from the charge point, answered by the central system: passed',
       ]);
     },
   );

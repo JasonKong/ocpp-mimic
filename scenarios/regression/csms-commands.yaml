@@ -197,3 +197,21 @@ steps:
   - expect: { sent: BootNotification, answer: { status: Pending } }
   - expect: { sent: BootNotification, answer: { status: Accepted }, within: 15s }
   - expectStation: { registration: Accepted }
+---
+name: DataTransfer from the charge point, answered by the central system
+station: { id: REG-DATA, persona: regression-1.6 }
+steps:
+  - dataTransfer: { vendorId: org.example.mimic, messageId: hello, data: '{"n":1}' }
+  - expect:
+      sent: DataTransfer
+      payload: { vendorId: org.example.mimic, messageId: hello, data: '{"n":1}' }
+      answer: { status: Accepted }
+  # The central system's answer is the CSMS's own: it can refuse too.
+  - csmsReply: { action: DataTransfer, payload: { status: UnknownVendorId }, times: 1 }
+  - dataTransfer: { vendorId: org.example.unknown }
+  - expect:
+      {
+        sent: DataTransfer,
+        payload: { vendorId: org.example.unknown },
+        answer: { status: UnknownVendorId },
+      }

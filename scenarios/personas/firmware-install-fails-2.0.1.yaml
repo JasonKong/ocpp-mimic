@@ -1,0 +1,7 @@
+# regression-2.0.1 whose firmware installation always fails, to test how a
+# CSMS reports InstallationFailed (TC_L_09).
+persona: firmware-install-fails-2.0.1
+extends: regression-2.0.1
+description: regression-2.0.1 whose firmware installation fails
+firmware:
+  install: fail

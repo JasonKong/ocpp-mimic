@@ -5,6 +5,7 @@ import {
   backoffDelay,
   createTransport,
   DEFAULT_BACKOFF,
+  retryBackoffDelay,
   type Transport,
   type TransportEvent,
   type TransportOptions,
@@ -77,6 +78,18 @@ describe('backoffDelay', () => {
   });
 });
 
+describe('retryBackoffDelay (OCPP-J 5.3)', () => {
+  it('doubles RetryBackOffWaitMinimum RepeatTimes times, adding up to RandomRange each time', () => {
+    const backoff = { waitMinimumS: 2, randomRangeS: 0, repeatTimes: 2 };
+    expect([0, 1, 2, 3, 9].map((a) => retryBackoffDelay(a, backoff, () => 0.5))).toEqual([
+      2000, 4000, 8000, 8000, 8000,
+    ]);
+    const random = { waitMinimumS: 1, randomRangeS: 3, repeatTimes: 0 };
+    expect(retryBackoffDelay(0, random, () => 0)).toBe(1000);
+    expect(retryBackoffDelay(5, random, () => 0.5)).toBe(2500);
+  });
+});
+
 describe('transport', () => {
   it('connects to <url>/<chargeBoxId> with ocpp1.6 and carries text both ways', async () => {
     csms = await startBuiltinCsms();
@@ -118,6 +131,17 @@ describe('transport', () => {
     expect(second).not.toBe(first);
     expect(t.closes).toBe(1);
     expect(t.events).toContainEqual({ type: 'reconnect-scheduled', delayMs: 20 });
+  });
+
+  it('takes the reconnect delay the station gives', async () => {
+    const t = open({
+      url: 'ws://127.0.0.1:1/ocpp',
+      reconnectDelayMs: (attempt) => (attempt < 2 ? 10 * (attempt + 1) : undefined),
+    });
+    await until(() => t.events.filter((e) => e.type === 'reconnect-scheduled').length >= 3);
+    const delays = t.events.flatMap((e) => (e.type === 'reconnect-scheduled' ? [e.delayMs] : []));
+    // Undefined falls back to the transport's back-off for that attempt.
+    expect(delays.slice(0, 3)).toEqual([10, 20, 80]);
   });
 
   it('keeps retrying while the CSMS is unreachable', async () => {

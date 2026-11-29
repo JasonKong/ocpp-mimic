@@ -261,7 +261,7 @@ station:
   persona: statusnotification-2.1
   deviceModel:
     SampledDataCtrlr: { TxUpdatedInterval: 1, TxEndedInterval: 1 }
-    AlignedDataCtrlr: { Interval: 2, SendDuringIdle: true }
+    AlignedDataCtrlr: { Interval: 2 }
 steps:
   - expect: { sent: MeterValues, payload: { evseId: 1 }, within: 5s }
   - presentCard: { idToken: TAG-1, result: authorized }
@@ -303,4 +303,92 @@ steps:
       within: 2s
   - csmsCall:
       { action: CostUpdated, payload: { totalCost: 5.2, transactionId: '{{tx}}' }, answer: {} }
+  - expect: { sent: TransactionEvent, payload: { triggerReason: CostLimitReached }, within: 5s }
+---
+name: 2.1 TC_E_03_CS and TC_E_04_CS Local starts, cable first and idToken first
+station: { id: REG21C-TX-ORDER, persona: statusnotification-2.1 }
+steps:
+  - plugIn: {}
+  - expectNo: { sent: TransactionEvent, within: 500ms }
+  - presentCard: { idToken: TAG-1, result: authorized }
+  - expect:
+      {
+        sent: TransactionEvent,
+        payload: { eventType: Started, triggerReason: Authorized, evse: { id: 1 } },
+      }
+  - presentCard: { idToken: TAG-2, evse: 2, result: authorized }
+  - expectNo: { sent: TransactionEvent, payload: { evse: { id: 2 } }, within: 500ms }
+  - plugIn: { evse: 2 }
+  - expect:
+      {
+        sent: TransactionEvent,
+        payload: { eventType: Started, triggerReason: CablePluggedIn, evse: { id: 2 } },
+      }
+---
+name: 2.1 TC_E_26_CS With StopTxOnEVSideDisconnect false unplugging at the EV suspends the transaction until the EV is back
+station:
+  id: REG21C-TX-EVSIDE
+  persona: statusnotification-2.1
+  deviceModel: { TxCtrlr: { StopTxOnEVSideDisconnect: false, TxStopPoint: Authorized } }
+steps:
+  - presentCard: { idToken: TAG-1, result: authorized }
+  - plugIn: {}
+  - expect: { sent: TransactionEvent, payload: { eventType: Started } }
+  - unplug: {}
+  - expect:
+      sent: TransactionEvent
+      payload:
+        eventType: Updated
+        triggerReason: EVCommunicationLost
+        transactionInfo: { chargingState: Idle }
+  - expectNo: { sent: TransactionEvent, payload: { eventType: Ended }, within: 1s }
+  - plugIn: {}
+  - expect:
+      sent: TransactionEvent
+      payload: { eventType: Updated, transactionInfo: { chargingState: Charging } }
+---
+name: F07 A remote start limited by the maxEnergy of the answer to Started
+station: { id: REG21-REMOTE-LIMIT, persona: regression-2.1, energyMultiplier: 1000 }
+steps:
+  - csmsReply:
+      { action: TransactionEvent, payload: { transactionLimit: { maxEnergy: 2000 } }, times: 1 }
+  - csmsCall:
+      action: RequestStartTransaction
+      payload: { idToken: { idToken: REMOTE-F07, type: Central }, remoteStartId: 7, evseId: 1 }
+      answer: { status: Accepted }
+  - plugIn: {}
+  - expect:
+      sent: TransactionEvent
+      payload: { eventType: Started, transactionInfo: { remoteStartId: 7 } }
+  - expect:
+      sent: TransactionEvent
+      payload:
+        { triggerReason: LimitSet, transactionInfo: { transactionLimit: { maxEnergy: 2000 } } }
+  - expect:
+      sent: TransactionEvent
+      within: 15s
+      payload:
+        { triggerReason: EnergyLimitReached, transactionInfo: { chargingState: SuspendedEVSE } }
+---
+name: C17 A prepaid card without credit is refused; one with credit charges up to its maxCost
+station: { id: REG21-PREPAID, persona: regression-2.1 }
+steps:
+  - csmsReply:
+      action: Authorize
+      payload: { idTokenInfo: { status: NoCredit, cacheExpiryDateTime: '{{now}}' } }
+      times: 1
+  - presentCard: { idToken: PREPAID-EMPTY, result: rejected }
+  - csmsReply:
+      action: Authorize
+      payload: { idTokenInfo: { status: Accepted, cacheExpiryDateTime: '{{now}}' } }
+      times: 1
+  - csmsReply: { action: TransactionEvent, payload: { transactionLimit: { maxCost: 3 } }, times: 1 }
+  - presentCard: { idToken: PREPAID-OK, result: authorized }
+  - plugIn: {}
+  - expect:
+      sent: TransactionEvent
+      payload: { triggerReason: LimitSet, transactionInfo: { transactionLimit: { maxCost: 3 } } }
+      save: { tx: '$.payload.transactionInfo.transactionId' }
+  - csmsCall:
+      { action: CostUpdated, payload: { totalCost: 3.1, transactionId: '{{tx}}' }, answer: {} }
   - expect: { sent: TransactionEvent, payload: { triggerReason: CostLimitReached }, within: 5s }

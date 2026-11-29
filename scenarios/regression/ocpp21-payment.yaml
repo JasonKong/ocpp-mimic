@@ -180,3 +180,32 @@ steps:
       url: '{{engineUrl}}/api/stations/REG21-WEB/sessions/1'
       within: 5s
       expect: { json: { session: { source: payment, remoteStartId: 21, state: running } } }
+---
+name: C20 A card payment canceled after the transaction started, before any energy
+station: { id: REG21-PAY-AFTER, persona: payments-2.1 }
+steps:
+  - csmsCall:
+      action: SetVariables
+      payload:
+        setVariableData:
+          - component: { name: PaymentCtrlr }
+            variable: { name: AuthorizeDirectPayment }
+            attributeValue: 'true'
+      answer: { setVariableResult: [{ attributeStatus: Accepted }] }
+  - plugIn: {}
+  - evSuspend: {}
+  - presentPaymentCard: { brand: Mastercard, recognition: Debit, result: authorized }
+  - expect:
+      sent: Authorize
+      payload: { idToken: { type: DirectPayment } }
+      answer: { idTokenInfo: { status: Accepted } }
+      save: { psp: '$.payload.idToken.idToken' }
+  - expect: { sent: TransactionEvent, payload: { eventType: Started } }
+  # Canceled after the start: the transaction ends, nothing was spent (C20.FR.01).
+  - stopPayment: { result: stopping }
+  - expect:
+      sent: TransactionEvent
+      payload: { eventType: Ended, triggerReason: StopAuthorized }
+  - expect:
+      sent: NotifySettlement
+      payload: { pspRef: '{{psp}}', status: Canceled, settlementAmount: 0 }

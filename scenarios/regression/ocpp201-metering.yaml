@@ -1,0 +1,98 @@
+# OCPP 2.0.1 meter values (functional block J) against the built-in CSMS.
+name: TC_J_01_CS and TC_J_06_CS Clock-aligned values while idle, none during a transaction with SendDuringIdle
+station:
+  id: REG201-J-IDLE
+  persona: regression-2.0.1
+  deviceModel: { AlignedDataCtrlr: { Interval: 2, SendDuringIdle: true } }
+steps:
+  - expect:
+      sent: MeterValues
+      payload: { evseId: 1, meterValue: [{ sampledValue: [{ context: Sample.Clock }] }] }
+      within: 5s
+  - presentCard: { idToken: TAG-1, result: authorized }
+  - plugIn: {}
+  - expect: { sent: TransactionEvent, payload: { eventType: Started } }
+  - expectNo: { sent: TransactionEvent, payload: { triggerReason: MeterValueClock }, within: 5s }
+  - expectNo: { sent: MeterValues, within: 1s }
+  - presentCard: { idToken: TAG-1, result: stopping }
+  - expect: { sent: TransactionEvent, payload: { eventType: Ended } }
+  - expect: { sent: MeterValues, payload: { evseId: 1 }, within: 5s }
+---
+name: TC_J_02_CS Clock-aligned values during a transaction
+station:
+  id: REG201-J-CLOCK
+  persona: regression-2.0.1
+  deviceModel: { AlignedDataCtrlr: { Interval: 2 } }
+steps:
+  - presentCard: { idToken: TAG-1, result: authorized }
+  - plugIn: {}
+  - expect: { sent: TransactionEvent, payload: { eventType: Started } }
+  - expect:
+      sent: TransactionEvent
+      payload:
+        eventType: Updated
+        triggerReason: MeterValueClock
+        meterValue: [{ sampledValue: [{ context: Sample.Clock }] }]
+      within: 5s
+---
+name: TC_J_03_CS Clock-aligned values in the Ended event
+station:
+  id: REG201-J-ENDED-CLOCK
+  persona: regression-2.0.1
+  deviceModel:
+    AlignedDataCtrlr: { TxEndedInterval: 1 }
+    SampledDataCtrlr: { TxEndedMeasurands: '' }
+steps:
+  - presentCard: { idToken: TAG-1, result: authorized }
+  - plugIn: {}
+  - expect: { sent: TransactionEvent, payload: { eventType: Started } }
+  - wait: 3s
+  - presentCard: { idToken: TAG-1, result: stopping }
+  - expect:
+      sent: TransactionEvent
+      payload:
+        eventType: Ended
+        meterValue: { $contains: { sampledValue: [{ context: Sample.Clock }] } }
+---
+name: TC_J_07_CS, TC_J_09_CS and TC_J_10_CS Sampled values in the Started, Updated and Ended events
+station:
+  id: REG201-J-SAMPLED
+  persona: regression-2.0.1
+  deviceModel:
+    SampledDataCtrlr: { TxUpdatedInterval: 1, TxEndedInterval: 1 }
+    AlignedDataCtrlr: { TxEndedMeasurands: '' }
+steps:
+  - presentCard: { idToken: TAG-1, result: authorized }
+  - plugIn: {}
+  - expect:
+      sent: TransactionEvent
+      payload:
+        eventType: Started
+        evse: { id: 1 }
+        meterValue:
+          [
+            {
+              sampledValue:
+                [{ context: Transaction.Begin, measurand: Energy.Active.Import.Register }],
+            },
+          ]
+  - expect:
+      sent: TransactionEvent
+      payload:
+        eventType: Updated
+        triggerReason: MeterValuePeriodic
+        meterValue: [{ sampledValue: { $contains: { context: Sample.Periodic } } }]
+      within: 3s
+  - wait: 2s
+  - presentCard: { idToken: TAG-1, result: stopping }
+  - expect:
+      sent: TransactionEvent
+      payload:
+        eventType: Ended
+        meterValue: { $contains: { sampledValue: [{ context: Sample.Periodic }] } }
+  - expect:
+      sent: TransactionEvent
+      payload:
+        eventType: Ended
+        meterValue: { $contains: { sampledValue: [{ context: Transaction.End }] } }
+      from: start

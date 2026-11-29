@@ -3,6 +3,7 @@ export { BUILT_IN_PERSONAS_DIR, loadPersonas, type PersonaRegistry } from './per
 export {
   backoffDelay,
   createTransport,
+  retryBackoffDelay,
   DEFAULT_BACKOFF,
   DEFAULT_MAX_FRAME_BYTES,
   type BackoffPolicy,

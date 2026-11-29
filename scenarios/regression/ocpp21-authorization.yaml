@@ -50,7 +50,7 @@ steps:
   - online: {}
   - expect: { sent: TransactionEvent, payload: { eventType: Started, offline: true }, within: 15s }
 ---
-name: 2.1 TC_C_08_CS and TC_C_32_CS Cache, local pre-authorization and ClearCache
+name: 2.1 TC_C_08_CS, TC_C_32_CS and TC_C_37_CS Cache, local pre-authorization and ClearCache
 station:
   id: REG21X-CACHE
   persona: statusnotification-2.1
@@ -93,3 +93,121 @@ steps:
       action: Authorize
       payload: { idTokenInfo: { status: Accepted, groupIdToken: { idToken: MP, type: Central } } }
   - presentCard: { idToken: MASTER, evse: 2, result: rejected }
+---
+name: 2.1 TC_C_38_CS ClearCache with the cache disabled is rejected
+station:
+  id: REG21C-CACHE-OFF
+  persona: statusnotification-2.1
+  deviceModel: { AuthCacheCtrlr: { Enabled: false } }
+steps:
+  - csmsCall: { action: ClearCache, payload: {}, answer: { status: Rejected } }
+---
+name: 2.1 TC_C_21_CS to TC_C_24_CS Offline, the local list decides
+station: { id: REG21C-LIST-OFF-ALL, persona: statusnotification-2.1 }
+steps:
+  - csmsCall:
+      action: SendLocalList
+      payload:
+        versionNumber: 1
+        updateType: Full
+        localAuthorizationList:
+          - { idToken: { idToken: L-ACCEPTED, type: ISO14443 }, idTokenInfo: { status: Accepted } }
+          - { idToken: { idToken: L-INVALID, type: ISO14443 }, idTokenInfo: { status: Invalid } }
+          - { idToken: { idToken: L-BLOCKED, type: ISO14443 }, idTokenInfo: { status: Blocked } }
+          - { idToken: { idToken: L-EXPIRED, type: ISO14443 }, idTokenInfo: { status: Expired } }
+      answer: { status: Accepted }
+  - offline: { mode: clean }
+  - presentCard: { idToken: L-INVALID, result: rejected }
+  - presentCard: { idToken: L-BLOCKED, result: rejected }
+  - presentCard: { idToken: L-EXPIRED, result: rejected }
+  - presentCard: { idToken: L-ACCEPTED, result: authorized }
+  - plugIn: {}
+  - online: {}
+  - expect: { sent: TransactionEvent, payload: { eventType: Started, offline: true }, within: 15s }
+---
+name: 2.1 TC_C_27_CS to TC_C_31_CS Online, the local list and the CSMS, and LocalAuthListCtrlr.DisablePostAuthorize
+station: { id: REG21C-LIST-ON, persona: statusnotification-2.1 }
+steps:
+  - csmsCall:
+      action: SendLocalList
+      payload:
+        versionNumber: 1
+        updateType: Full
+        localAuthorizationList:
+          - { idToken: { idToken: L-ACCEPTED, type: ISO14443 }, idTokenInfo: { status: Accepted } }
+          - { idToken: { idToken: L-INVALID, type: ISO14443 }, idTokenInfo: { status: Invalid } }
+          - { idToken: { idToken: L-BLOCKED, type: ISO14443 }, idTokenInfo: { status: Blocked } }
+          - { idToken: { idToken: L-EXPIRED, type: ISO14443 }, idTokenInfo: { status: Expired } }
+      answer: { status: Accepted }
+  - presentCard: { idToken: L-ACCEPTED, result: authorized }
+  - expectNo: { sent: Authorize, within: 500ms }
+  - presentCard: { idToken: L-ACCEPTED, result: stopping }
+  # Listed but not Accepted: the CSMS decides (C14.FR.03).
+  - csmsReply: { action: Authorize, payload: { idTokenInfo: { status: Invalid } }, times: 1 }
+  - presentCard: { idToken: L-INVALID, result: rejected }
+  - expect: { sent: Authorize, payload: { idToken: { idToken: L-INVALID } } }
+  - csmsReply: { action: Authorize, payload: { idTokenInfo: { status: Blocked } }, times: 1 }
+  - presentCard: { idToken: L-BLOCKED, result: rejected }
+  - expect: { sent: Authorize, payload: { idToken: { idToken: L-BLOCKED } } }
+  - csmsReply: { action: Authorize, payload: { idTokenInfo: { status: Expired } }, times: 1 }
+  - presentCard: { idToken: L-EXPIRED, result: rejected }
+  - expect: { sent: Authorize, payload: { idToken: { idToken: L-EXPIRED } } }
+  - presentCard: { idToken: L-INVALID, result: authorized }
+  - presentCard: { idToken: L-INVALID, result: stopping }
+  # LocalAuthListCtrlr.DisablePostAuthorize: refused without asking (C_58).
+  - csmsCall:
+      action: SetVariables
+      payload:
+        setVariableData:
+          - component: { name: LocalAuthListCtrlr }
+            variable: { name: DisablePostAuthorize }
+            attributeValue: 'true'
+      answer: { setVariableResult: [{ attributeStatus: Accepted }] }
+  - presentCard: { idToken: L-BLOCKED, result: rejected }
+  - expectNo: { sent: Authorize, payload: { idToken: { idToken: L-BLOCKED } }, within: 500ms }
+---
+name: 2.1 TC_C_26_CS Offline, an unknown idToken starts with OfflineTxForUnknownIdEnabled
+station:
+  id: REG21C-AUTH-OFFLINE-UNKNOWN
+  persona: statusnotification-2.1
+  deviceModel: { AuthCtrlr: { OfflineTxForUnknownIdEnabled: true } }
+steps:
+  - offline: { mode: clean }
+  - presentCard: { idToken: NEVER-SEEN, result: authorized }
+  - plugIn: {}
+  - online: {}
+  - expect: { sent: TransactionEvent, payload: { eventType: Started, offline: true }, within: 15s }
+---
+name: 2.1 TC_C_49_CS A Master Pass stops every transaction
+station:
+  id: REG21C-MASTER-ALL
+  persona: statusnotification-2.1
+  deviceModel: { AuthCtrlr: { MasterPassGroupId: MP } }
+steps:
+  - presentCard: { idToken: TAG-1, result: authorized }
+  - plugIn: {}
+  - presentCard: { idToken: TAG-2, evse: 2, result: authorized }
+  - plugIn: { evse: 2 }
+  - expect: { sent: TransactionEvent, payload: { eventType: Started, evse: { id: 2 } } }
+  - csmsReply:
+      {
+        action: Authorize,
+        payload:
+          { idTokenInfo: { status: Accepted, groupIdToken: { idToken: MP, type: Central } } },
+        times: 1,
+      }
+  - presentCard: { idToken: MASTER, result: stopping }
+  - expect:
+      sent: TransactionEvent
+      payload: { eventType: Ended, transactionInfo: { stoppedReason: MasterPass } }
+  - expect:
+      sent: TransactionEvent
+      payload: { eventType: Ended, transactionInfo: { stoppedReason: MasterPass } }
+---
+name: 2.1 TC_D_10_CS GetLocalListVersion while the local list is disabled
+station:
+  id: REG21C-LIST-OFF
+  persona: statusnotification-2.1
+  deviceModel: { LocalAuthListCtrlr: { Enabled: false } }
+steps:
+  - csmsCall: { action: GetLocalListVersion, payload: {}, answer: { versionNumber: 0 } }

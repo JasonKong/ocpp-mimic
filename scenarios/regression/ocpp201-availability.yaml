@@ -48,3 +48,138 @@ steps:
   - expect: { sent: StatusNotification, payload: { evseId: 2, connectorStatus: Unavailable } }
   - fault: { evse: 1, errorCode: GroundFailure }
   - expect: { sent: StatusNotification, payload: { evseId: 1, connectorStatus: Faulted } }
+---
+name: TC_G_09_CS, TC_G_10_CS, TC_G_12_CS, TC_G_13_CS, TC_G_15_CS and TC_G_16_CS ChangeAvailability to the state it is already in
+station: { id: REG201-AVAIL-SAME, persona: regression-2.0.1 }
+steps:
+  # Already Operative: accepted, nothing changes.
+  - csmsCall:
+      {
+        action: ChangeAvailability,
+        payload: { operationalStatus: Operative, evse: { id: 1 } },
+        answer: { status: Accepted },
+      }
+  - csmsCall:
+      {
+        action: ChangeAvailability,
+        payload: { operationalStatus: Operative },
+        answer: { status: Accepted },
+      }
+  - csmsCall:
+      action: ChangeAvailability
+      payload: { operationalStatus: Operative, evse: { id: 1, connectorId: 1 } }
+      answer: { status: Accepted }
+  - expectNo: { sent: StatusNotification, within: 1s }
+  # Already Inoperative: accepted again.
+  - csmsCall:
+      {
+        action: ChangeAvailability,
+        payload: { operationalStatus: Inoperative, evse: { id: 2 } },
+        answer: { status: Accepted },
+      }
+  - expect: { sent: StatusNotification, payload: { evseId: 2, connectorStatus: Unavailable } }
+  - csmsCall:
+      {
+        action: ChangeAvailability,
+        payload: { operationalStatus: Inoperative, evse: { id: 2 } },
+        answer: { status: Accepted },
+      }
+  - csmsCall:
+      action: ChangeAvailability
+      payload: { operationalStatus: Inoperative, evse: { id: 2, connectorId: 1 } }
+      answer: { status: Accepted }
+  - csmsCall:
+      {
+        action: ChangeAvailability,
+        payload: { operationalStatus: Inoperative },
+        answer: { status: Accepted },
+      }
+  - csmsCall:
+      {
+        action: ChangeAvailability,
+        payload: { operationalStatus: Inoperative },
+        answer: { status: Accepted },
+      }
+---
+name: TC_G_06_CS and TC_G_08_CS ChangeAvailability back to Operative for the station and for a connector
+station: { id: REG201-AVAIL-BACK, persona: regression-2.0.1 }
+steps:
+  - csmsCall:
+      action: ChangeAvailability
+      payload: { operationalStatus: Inoperative, evse: { id: 1, connectorId: 1 } }
+      answer: { status: Accepted }
+  - expect: { sent: StatusNotification, payload: { evseId: 1, connectorStatus: Unavailable } }
+  - csmsCall:
+      action: ChangeAvailability
+      payload: { operationalStatus: Operative, evse: { id: 1, connectorId: 1 } }
+      answer: { status: Accepted }
+  - expect: { sent: StatusNotification, payload: { evseId: 1, connectorStatus: Available } }
+  - csmsCall:
+      {
+        action: ChangeAvailability,
+        payload: { operationalStatus: Inoperative },
+        answer: { status: Accepted },
+      }
+  - expect: { sent: StatusNotification, payload: { evseId: 2, connectorStatus: Unavailable } }
+  - csmsCall:
+      {
+        action: ChangeAvailability,
+        payload: { operationalStatus: Operative },
+        answer: { status: Accepted },
+      }
+  - expect: { sent: StatusNotification, payload: { evseId: 2, connectorStatus: Available } }
+---
+name: TC_G_11_CS, TC_G_14_CS and TC_G_17_CS ChangeAvailability during a transaction is Scheduled until it ends
+station: { id: REG201-AVAIL-SCHED, persona: regression-2.0.1 }
+steps:
+  - presentCard: { idToken: AVAIL-SCHED, result: authorized }
+  - plugIn: {}
+  - expect: { sent: TransactionEvent, payload: { eventType: Started } }
+  - csmsCall:
+      {
+        action: ChangeAvailability,
+        payload: { operationalStatus: Inoperative, evse: { id: 1 } },
+        answer: { status: Scheduled },
+      }
+  - csmsCall:
+      action: ChangeAvailability
+      payload: { operationalStatus: Inoperative, evse: { id: 1, connectorId: 1 } }
+      answer: { status: Scheduled }
+  - csmsCall:
+      {
+        action: ChangeAvailability,
+        payload: { operationalStatus: Inoperative },
+        answer: { status: Scheduled },
+      }
+  - unplug: {}
+  - expect: { sent: TransactionEvent, payload: { eventType: Ended } }
+  - expect: { sent: StatusNotification, payload: { evseId: 1, connectorStatus: Unavailable } }
+---
+name: TC_G_18_CS, TC_G_19_CS and TC_G_21_CS Inoperative stays so after a reboot
+station: { id: REG201-AVAIL-REBOOT, persona: regression-2.0.1 }
+steps:
+  - csmsCall:
+      {
+        action: ChangeAvailability,
+        payload: { operationalStatus: Inoperative, evse: { id: 1 } },
+        answer: { status: Accepted },
+      }
+  - csmsCall:
+      action: ChangeAvailability
+      payload: { operationalStatus: Inoperative, evse: { id: 2, connectorId: 1 } }
+      answer: { status: Accepted }
+  - csmsCall: { action: Reset, payload: { type: Immediate }, answer: { status: Accepted } }
+  - expect: { sent: BootNotification, within: 15s }
+  - expect: { sent: StatusNotification, payload: { evseId: 1, connectorStatus: Unavailable } }
+  - expect:
+      { sent: StatusNotification, payload: { evseId: 2, connectorStatus: Unavailable }, from: step }
+  # The whole station too.
+  - csmsCall:
+      {
+        action: ChangeAvailability,
+        payload: { operationalStatus: Inoperative },
+        answer: { status: Accepted },
+      }
+  - csmsCall: { action: Reset, payload: { type: Immediate }, answer: { status: Accepted } }
+  - expect: { sent: BootNotification, within: 15s }
+  - expectStation: { config: { ChargingStation/AvailabilityState: Unavailable }, within: 5s }

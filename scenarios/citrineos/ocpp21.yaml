@@ -205,3 +205,33 @@ steps:
       answer:
         getVariableResult:
           [{ attributeStatus: Accepted, attributeValue: 'maxEnergy,maxTime,maxSoC,maxCost' }]
+
+---
+name: 2.1 TC_B_18_CSMS CitrineOS asks for a custom report with GetReport
+csms: ws://localhost:8081
+station: { id: MIMIC21C-B18, persona: statusnotification-2.1 }
+vars: { CITRINE: http://localhost:8080 }
+steps:
+  - http:
+      method: POST
+      url: '{{CITRINE}}/dev/token'
+      json: { roles: [admin], tenantId: 1 }
+      save: { TOKEN: $.json.accessToken }
+  - http:
+      method: POST
+      url: '{{CITRINE}}/ocpp/2.1/reporting/getReport?identifier=MIMIC21C-B18&tenantId=1'
+      headers: { authorization: 'Bearer {{TOKEN}}' }
+      json:
+        {
+          requestId: 18,
+          componentVariable:
+            [{ component: { name: OCPPCommCtrlr }, variable: { name: HeartbeatInterval } }],
+        }
+      expect: { json: [{ success: true }] }
+  - expect: { received: GetReport, answer: { status: Accepted } }
+  - expect:
+      sent: NotifyReport
+      payload:
+        requestId: 18
+        reportData: [{ component: { name: OCPPCommCtrlr }, variable: { name: HeartbeatInterval } }]
+      answer: {}

@@ -32,7 +32,7 @@ cases:
       {
         requirement: M,
         status: not-covered,
-        why: 'Needs a station that sends another user name than its id: T155',
+        why: 'Needs a station that sends a Basic Auth user other than its id; ocpp-mimic always sends its station id',
       }
   TC_A_03:
     profile: Core
@@ -41,12 +41,12 @@ cases:
   TC_A_09:
     profile: Core
     summary: A new BasicAuthPassword is taken and used on the next connection
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
     csms: { requirement: M }
   TC_A_10:
     profile: Core
     summary: A BasicAuthPassword the station cannot use is refused
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
     csms: { requirement: M }
   TC_A_04:
     profile: Core
@@ -60,12 +60,17 @@ cases:
   TC_A_06:
     profile: Core
     summary: TLS below version 1.2 is refused
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs:
+      {
+        requirement: M,
+        status: not-covered,
+        why: 'Needs a CSMS that offers only TLS 1.0 or 1.1; the built-in CSMS serves TLS 1.2 and up. Profiles 2 and 3 set minVersion TLSv1.2 (security.test.ts)',
+      }
     csms:
       {
         requirement: M,
         status: not-covered,
-        why: 'Needs a station that offers TLS below 1.2: T155',
+        why: 'Needs a station that offers TLS below 1.2; ocpp-mimic stations use TLS 1.2 or 1.3 only',
       }
   TC_A_19:
     profile: Core
@@ -75,7 +80,7 @@ cases:
   TC_A_20:
     profile: Core
     summary: No move to TLS without a CSMS root certificate installed
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_A_22:
     profile: Core
     summary: A move down to a lower security profile is refused
@@ -89,28 +94,43 @@ cases:
     profile: Core
     summary: 'Cold boot answered Pending: the station waits and boots again'
     cs: { requirement: M }
-    csms: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    csms:
+      {
+        requirement: C,
+        status: not-covered,
+        why: 'The CitrineOS test stack accepts every boot; the scenarios have no way to make it answer Pending',
+      }
   TC_B_03:
     profile: Core
     summary: 'Cold boot answered Rejected: the station retries after the interval'
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_B_30:
     profile: Core
     summary: 'While Pending or Rejected, other messages get SecurityError'
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
-    csms: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
+    csms:
+      {
+        requirement: C,
+        status: not-covered,
+        why: 'The CitrineOS test stack accepts every boot; the scenarios have no way to make it answer Pending or Rejected',
+      }
   TC_B_31:
     profile: Core
     summary: 'While Pending or Rejected, the CSMS can still trigger a boot'
-    csms: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    csms:
+      {
+        requirement: C,
+        status: not-covered,
+        why: 'The CitrineOS test stack accepts every boot; the scenarios have no way to make it answer Pending or Rejected',
+      }
   TC_B_51:
     profile: Core
     summary: Statuses changed while offline longer than the threshold are reported
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_B_52:
     profile: Core
     summary: Statuses changed while offline shorter than the threshold are reported
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_B_06:
     profile: Core
     summary: GetVariables for one variable
@@ -124,15 +144,15 @@ cases:
   TC_B_32:
     profile: Core
     summary: GetVariables for a component the station does not have
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_B_33:
     profile: Core
     summary: GetVariables for a variable the station does not have
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_B_34:
     profile: Core
     summary: GetVariables for an attribute type the variable lacks
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_B_09:
     profile: Core
     summary: SetVariables for one variable
@@ -146,23 +166,23 @@ cases:
   TC_B_35:
     profile: Core
     summary: SetVariables on an unknown component
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_B_36:
     profile: Core
     summary: SetVariables on an unknown variable
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_B_37:
     profile: Core
     summary: SetVariables on an attribute type the variable lacks
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_B_11:
     profile: Core
     summary: SetVariables with a value in the wrong format
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_B_39:
     profile: Core
     summary: SetVariables on a read-only variable
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_B_12:
     profile: Core
     summary: 'GetBaseReport ConfigurationInventory, sent as NotifyReport'
@@ -171,16 +191,21 @@ cases:
   TC_B_13:
     profile: Core
     summary: 'GetBaseReport FullInventory, sent as NotifyReport'
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
     csms: { requirement: C }
   TC_B_15:
     profile: Core
     summary: A base report the station does not support
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs:
+      {
+        requirement: C,
+        status: out-of-scope,
+        why: 'ocpp-mimic supports every base report (ConfigurationInventory, FullInventory, SummaryInventory), so it never answers NotSupported',
+      }
   TC_B_53:
     profile: Core
     summary: The full inventory holds every mandatory Device Model variable
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_B_20:
     profile: Core
     summary: 'Reset OnIdle with no transaction: the station reboots'
@@ -194,16 +219,16 @@ cases:
   TC_B_22:
     profile: Core
     summary: Reset Immediate ends the running transaction first
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
     csms: { requirement: M }
   TC_B_23:
     profile: Core
     summary: An Unavailable station stays Unavailable after a reset
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_B_41:
     profile: Core
     summary: Reset OnIdle waits for several transactions to end
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_B_25:
     profile: Core
     summary: Reset of one EVSE with no transaction
@@ -212,8 +237,8 @@ cases:
   TC_B_26:
     profile: Core
     summary: Reset OnIdle of one EVSE waits for its transaction
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
-    csms: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
+    csms: { requirement: C }
   TC_B_27:
     profile: Core
     summary: Reset Immediate of one EVSE ends its transaction
@@ -222,11 +247,11 @@ cases:
   TC_B_28:
     profile: Core
     summary: Reset of an EVSE the station cannot reset alone
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_B_29:
     profile: Core
     summary: EVSE reset not supported while a transaction runs
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_B_42:
     profile: Core
     summary: SetNetworkProfile accepted by the station
@@ -234,7 +259,7 @@ cases:
   TC_B_43:
     profile: Core
     summary: SetNetworkProfile the station refuses
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_B_44:
     profile: Core
     summary: The CSMS handles a failed SetNetworkProfile
@@ -242,7 +267,7 @@ cases:
   TC_B_45:
     profile: Core
     summary: Switching to a new connection profile with the same CSMS root
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_B_46:
     profile: Core
     summary: Falling back to the previous profile when the new one fails
@@ -250,51 +275,56 @@ cases:
   TC_B_47:
     profile: Core
     summary: Falling back after NetworkProfileConnectionAttempts failed tries
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_B_49:
     profile: Core
     summary: Fallback when a profile for a new CSMS with a new root fails
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs:
+      {
+        requirement: C,
+        status: partial,
+        why: 'The fallback to the previous network profile is covered (TC_B_46, TC_B_47); the built-in CSMS cannot refuse one connection and accept the next, which the second half needs',
+      }
   TC_B_50:
     profile: Core
     summary: Switching to a new CSMS with a new root certificate
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_B_57:
     profile: Core
     summary: Reconnecting with backoff after the connection is lost
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_C_02:
     profile: Core
     summary: A local start with an unknown or invalid idToken does not start
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
     csms: { requirement: M }
   TC_C_06:
     profile: Core
     summary: A local start with a blocked idToken does not start
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
     csms: { requirement: M }
   TC_C_07:
     profile: Core
     summary: A local start with an expired idToken does not start
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
     csms: { requirement: M }
   TC_E_38:
     profile: Core
     summary: An authorized start while the EV is not ready to charge
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
+    csms: { requirement: M }
   TC_C_56:
     profile: Core
     summary: An unknown idToken offered locally gets no energy
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_C_05:
     profile: Core
     summary: 'An invalid idToken: the cable is not locked'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_C_04:
     profile: Core
     summary: A different idToken does not stop the transaction
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_E_06:
     profile: Core
     summary: The same idToken stops the transaction locally
@@ -307,30 +337,50 @@ cases:
   TC_C_45:
     profile: Core
     summary: A Master Pass cannot start a transaction
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_C_42:
     profile: Core
     summary: An idToken of another group does not stop the transaction
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_C_26:
     profile: Core
     summary: 'Offline, an unknown idToken follows OfflineTxForUnknownIdEnabled'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_C_47:
     profile: Core
     summary: 'A Master Pass stops all transactions, chosen on a display'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs:
+      {
+        requirement: C,
+        status: out-of-scope,
+        why: 'ocpp-mimic has no driver display to choose transactions on; a Master Pass stops every one (TC_C_49)',
+      }
+    csms:
+      {
+        requirement: M,
+        status: out-of-scope,
+        why: 'ocpp-mimic has no driver display to choose transactions on; a Master Pass stops every one (TC_C_49)',
+      }
   TC_C_48:
     profile: Core
     summary: 'A Master Pass stops chosen transactions, on a display'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs:
+      {
+        requirement: C,
+        status: out-of-scope,
+        why: 'ocpp-mimic has no driver display to choose transactions on; a Master Pass stops every one (TC_C_49)',
+      }
+    csms:
+      {
+        requirement: M,
+        status: out-of-scope,
+        why: 'ocpp-mimic has no driver display to choose transactions on; a Master Pass stops every one (TC_C_49)',
+      }
   TC_C_49:
     profile: Core
     summary: 'A Master Pass stops all transactions, no display'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
+    csms: { requirement: M }
   TC_C_32:
     profile: Core
     summary: The authorization cache survives a reboot
@@ -338,58 +388,58 @@ cases:
   TC_C_33:
     profile: Core
     summary: The cache is updated from an AuthorizeResponse
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_C_34:
     profile: Core
     summary: The cache is updated from a TransactionEventResponse
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_C_36:
     profile: Core
     summary: 'Without LocalPreAuthorize, a cached idToken still waits for the CSMS'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_C_46:
     profile: Core
     summary: Cache entries expire after AuthCacheLifeTime
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_C_37:
     profile: Core
     summary: ClearCache accepted
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
     csms: { requirement: M }
   TC_C_38:
     profile: Core
     summary: ClearCache rejected
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
+    csms: { requirement: M }
   TC_C_41:
     profile: Core
     summary: A group idToken from the cache stops the transaction
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_C_44:
     profile: Core
     summary: A group idToken with a bad status in the cache
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_C_08:
     profile: Core
     summary: A cached Accepted idToken starts at once
     cs: { requirement: C }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    csms: { requirement: M }
   TC_C_09:
     profile: Core
     summary: 'A cached idToken no longer valid, refused by the CSMS'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_C_12:
     profile: Core
     summary: 'A cached idToken no longer valid, accepted by the CSMS'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_C_10:
     profile: Core
     summary: A cached idToken that is now blocked
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_C_11:
     profile: Core
     summary: A cached idToken that has expired
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_C_13:
     profile: Core
     summary: A cached Accepted idToken before the cable is connected
@@ -397,36 +447,36 @@ cases:
   TC_C_15:
     profile: Core
     summary: Invalid idToken with StopTxOnInvalidId false and MaxEnergyOnInvalidId above 0
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_C_16:
     profile: Core
     summary: 'Invalid idToken with StopTxOnInvalidId true: the transaction stops'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_C_17:
     profile: Core
     summary: 'Invalid idToken with StopTxOnInvalidId false: charging goes on'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_C_18:
     profile: Core
     summary: Invalid idToken with StopTxOnInvalidId true and a MaxEnergyOnInvalidId
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_C_20:
     profile: Core
     summary: The CSMS answers an invalid idToken in a transaction
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    csms: { requirement: M }
   TC_C_57:
     profile: Core
     summary: 'AuthCacheDisablePostAuthorize: a cached non-Accepted idToken is not asked again'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_E_03:
     profile: Core
     summary: 'Local start: cable first, then the idToken'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
     csms: { requirement: M }
   TC_E_04:
     profile: Core
     summary: 'Local start: idToken first, then the cable'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
     csms: { requirement: M }
   TC_E_05:
     profile: Core
@@ -435,7 +485,7 @@ cases:
   TC_E_52:
     profile: Core
     summary: 'With DisableRemoteAuthorization, an unknown idToken is not sent to the CSMS'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_E_09:
     profile: Core
     summary: 'TxStartPoint EVConnected: the transaction starts on plug-in'
@@ -449,12 +499,22 @@ cases:
   TC_E_13:
     profile: Core
     summary: 'TxStartPoint Authorized: a remote start starts it'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_E_11:
     profile: Core
     summary: 'TxStartPoint DataSigned: it starts with the signed meter value'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs:
+      {
+        requirement: C,
+        status: out-of-scope,
+        why: 'TxStartPoint DataSigned needs signed meter values, which are not simulated',
+      }
+    csms:
+      {
+        requirement: M,
+        status: out-of-scope,
+        why: 'TxStartPoint DataSigned needs signed meter values, which are not simulated',
+      }
   TC_E_01:
     profile: Core
     summary: 'TxStartPoint PowerPathClosed: it starts once plugged in and authorized'
@@ -463,27 +523,27 @@ cases:
   TC_E_02:
     profile: Core
     summary: 'TxStartPoint EnergyTransfer: it starts when energy flows'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
     csms: { requirement: M }
   TC_E_12:
     profile: Core
     summary: 'TxStartPoint ParkingBayOccupied: a parked car starts it'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C, status: out-of-scope, why: 'No parking bay sensor is simulated' }
+    csms: { requirement: M, status: out-of-scope, why: 'No parking bay sensor is simulated' }
   TC_E_14:
     profile: Core
     summary: 'TxStopPoint EVConnected: unplugging at the station ends it'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
     csms: { requirement: M }
   TC_E_20:
     profile: Core
     summary: 'Unplugging at the EV ends it, for an EV that can charge'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
+    csms: { requirement: M }
   TC_E_54:
     profile: Core
     summary: 'Unplugging at the EV, for an EV that cannot charge'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_E_15:
     profile: Core
     summary: 'TxStopPoint Authorized: a local idToken ends it'
@@ -492,13 +552,18 @@ cases:
   TC_E_21:
     profile: Core
     summary: 'TxStopPoint Authorized: a remote stop ends it'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
+    csms: { requirement: M }
   TC_E_16:
     profile: Core
     summary: 'Deauthorized: an idToken found invalid ends it'
     cs: { requirement: C }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    csms:
+      {
+        requirement: M,
+        status: not-covered,
+        why: 'Needs CitrineOS to deauthorize an idToken it accepted at the start; it answers the same status in Authorize and TransactionEvent (TC_C_20_CSMS covers an idToken it never knew)',
+      }
   TC_E_17:
     profile: Core
     summary: 'Deauthorized: unplugging at the EV ends it'
@@ -507,57 +572,72 @@ cases:
   TC_E_39:
     profile: Core
     summary: 'Deauthorized: no cable within EVConnectionTimeOut ends it'
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
     csms: { requirement: M }
   TC_E_07:
     profile: Core
     summary: 'TxStopPoint PowerPathClosed: a local stop ends it'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
     csms: { requirement: M }
   TC_E_35:
     profile: Core
     summary: 'TxStopPoint PowerPathClosed: a remote stop ends it'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_E_37:
     profile: Core
     summary: 'TxStopPoint PowerPathClosed: unplugging at the EV ends it'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_E_08:
     profile: Core
     summary: 'TxStopPoint EnergyTransfer: energy stops after StopAuthorized'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
     csms: { requirement: M }
   TC_E_22:
     profile: Core
     summary: 'TxStopPoint EnergyTransfer: the EV suspends charging'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
     csms: { requirement: M }
   TC_E_19:
     profile: Core
     summary: 'TxStopPoint ParkingBayOccupied: the car leaves the bay'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C, status: out-of-scope, why: 'No parking bay sensor is simulated' }
+    csms: { requirement: M, status: out-of-scope, why: 'No parking bay sensor is simulated' }
   TC_E_24:
     profile: Core
     summary: Unplugged at the EV with UnlockOnEVSideDisconnect true
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs:
+      {
+        requirement: C,
+        status: out-of-scope,
+        why: 'ocpp-mimic simulates one cable event: unplugging removes the cable from both ends, so there is no station-side lock left to open (UnlockOnEVSideDisconnect)',
+      }
   TC_E_25:
     profile: Core
     summary: Unplugged at the EV with UnlockOnEVSideDisconnect false
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs:
+      {
+        requirement: C,
+        status: out-of-scope,
+        why: 'ocpp-mimic simulates one cable event: unplugging removes the cable from both ends, so there is no station-side lock left to open (UnlockOnEVSideDisconnect)',
+      }
   TC_E_26:
     profile: Core
     summary: 'Unplugged at the EV with StopTxOnEVSideDisconnect false: suspended'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
+    csms: { requirement: M }
   TC_E_27:
     profile: Core
     summary: 'Unplugged at the EV with a fixed cable: suspended'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs:
+      {
+        requirement: C,
+        status: out-of-scope,
+        why: 'Fixed cables are not simulated: unplugging removes the cable from both ends',
+      }
   TC_E_41:
     profile: Core
     summary: 'A transaction message never answered: retries stop at the maximum'
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_E_42:
     profile: Core
     summary: A transaction message answered before the retries run out
@@ -565,11 +645,11 @@ cases:
   TC_E_50:
     profile: Core
     summary: A transaction message answered with CALLERROR until the maximum
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_E_51:
     profile: Core
     summary: 'A transaction message answered after CALLERRORs, before the maximum'
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_E_40:
     profile: Core
     summary: The connection drops during a transaction; messages follow later
@@ -585,35 +665,50 @@ cases:
   TC_E_45:
     profile: Core
     summary: Stopped offline with the same idToken that started it
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_E_28:
     profile: Core
     summary: GetTransactionStatus for an unknown transaction
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_E_29:
     profile: Core
     summary: 'GetTransactionStatus: ongoing, messages still queued'
     cs: { requirement: M }
-    csms: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    csms:
+      {
+        requirement: C,
+        status: not-covered,
+        why: 'Needs CitrineOS to ask GetTransactionStatus while the station still holds queued messages; it queues them only while offline, when CitrineOS cannot reach it',
+      }
   TC_E_30:
     profile: Core
     summary: 'GetTransactionStatus: ongoing, nothing queued'
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
     csms: { requirement: C }
   TC_E_31:
     profile: Core
     summary: 'GetTransactionStatus: ended, messages still queued'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
-    csms: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
+    csms:
+      {
+        requirement: C,
+        status: not-covered,
+        why: 'Needs CitrineOS to ask GetTransactionStatus while the station still holds queued messages; it queues them only while offline, when CitrineOS cannot reach it',
+      }
   TC_E_32:
     profile: Core
     summary: 'GetTransactionStatus: ended, nothing queued'
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_E_33:
     profile: Core
     summary: 'GetTransactionStatus without an id, messages queued'
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
-    csms: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
+    csms:
+      {
+        requirement: C,
+        status: not-covered,
+        why: 'Needs CitrineOS to ask GetTransactionStatus while the station still holds queued messages; it queues them only while offline, when CitrineOS cannot reach it',
+      }
   TC_E_34:
     profile: Core
     summary: 'GetTransactionStatus without an id, nothing queued'
@@ -636,12 +731,12 @@ cases:
   TC_F_03:
     profile: Core
     summary: 'Remote start first, with AuthorizeRemoteStart false'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
+    csms: { requirement: M }
   TC_F_04:
     profile: Core
     summary: 'Remote start first, then no cable within the timeout'
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
     csms: { requirement: M }
   TC_F_08:
     profile: Core
@@ -650,7 +745,7 @@ cases:
   TC_F_09:
     profile: Core
     summary: Remote stop of an unknown transaction rejected
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_F_05:
     profile: Core
     summary: UnlockConnector during a transaction
@@ -664,7 +759,7 @@ cases:
   TC_F_07:
     profile: Core
     summary: UnlockConnector with no transaction and no cable
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_F_10:
     profile: Core
     summary: 'UnlockConnector with no transaction: unknown connector'
@@ -677,40 +772,40 @@ cases:
   TC_F_12:
     profile: Core
     summary: TriggerMessage MeterValues for all EVSEs
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
-    csms: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
+    csms: { requirement: C }
   TC_F_13:
     profile: Core
     summary: TriggerMessage TransactionEvent for one EVSE
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
-    csms: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
+    csms: { requirement: C }
   TC_F_14:
     profile: Core
     summary: TriggerMessage TransactionEvent for all EVSEs
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
-    csms: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
+    csms: { requirement: C }
   TC_F_15:
     profile: Core
     summary: TriggerMessage LogStatusNotification while idle
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
     csms: { requirement: C }
   TC_F_16:
     profile: Core
     summary: TriggerMessage LogStatusNotification while uploading
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_F_17:
     profile: Core
     summary: TriggerMessage FirmwareStatusNotification with an EVSE given
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_F_18:
     profile: Core
     summary: TriggerMessage FirmwareStatusNotification while idle
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
     csms: { requirement: C }
   TC_F_19:
     profile: Core
     summary: TriggerMessage FirmwareStatusNotification while downloading
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_F_20:
     profile: Core
     summary: TriggerMessage Heartbeat
@@ -719,7 +814,7 @@ cases:
   TC_F_23:
     profile: Core
     summary: TriggerMessage StatusNotification for an Available connector
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
     csms: { requirement: C }
   TC_F_24:
     profile: Core
@@ -756,7 +851,7 @@ cases:
   TC_G_09:
     profile: Core
     summary: 'ChangeAvailability of an EVSE: already Operative'
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_G_04:
     profile: Core
     summary: 'ChangeAvailability of an EVSE: Inoperative to Operative'
@@ -765,16 +860,16 @@ cases:
   TC_G_10:
     profile: Core
     summary: 'ChangeAvailability of an EVSE: already Inoperative'
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_G_11:
     profile: Core
     summary: 'ChangeAvailability of an EVSE during a transaction: Scheduled'
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
     csms: { requirement: M }
   TC_G_18:
     profile: Core
     summary: An EVSE set Inoperative stays so after a reboot
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_G_05:
     profile: Core
     summary: 'ChangeAvailability of the station: Operative to Inoperative'
@@ -783,24 +878,24 @@ cases:
   TC_G_12:
     profile: Core
     summary: 'ChangeAvailability of the station: already Operative'
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_G_06:
     profile: Core
     summary: 'ChangeAvailability of the station: Inoperative to Operative'
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
     csms: { requirement: M }
   TC_G_13:
     profile: Core
     summary: 'ChangeAvailability of the station: already Inoperative'
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_G_21:
     profile: Core
     summary: A station set Inoperative stays so after a reboot
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_G_14:
     profile: Core
     summary: 'ChangeAvailability of the station during a transaction: Scheduled'
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
     csms: { requirement: M }
   TC_G_07:
     profile: Core
@@ -810,78 +905,108 @@ cases:
   TC_G_15:
     profile: Core
     summary: 'ChangeAvailability of a connector: already Operative'
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_G_08:
     profile: Core
     summary: 'ChangeAvailability of a connector: Inoperative to Operative'
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
     csms: { requirement: M }
   TC_G_16:
     profile: Core
     summary: 'ChangeAvailability of a connector: already Inoperative'
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_G_17:
     profile: Core
     summary: 'ChangeAvailability of a connector during a transaction: Scheduled'
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
     csms: { requirement: M }
   TC_G_19:
     profile: Core
     summary: A connector set Inoperative stays so after a reboot
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_J_01:
     profile: Core
     summary: Clock-aligned meter values with no transaction
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
     csms: { requirement: M }
   TC_J_02:
     profile: Core
     summary: Clock-aligned meter values during a transaction
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
     csms: { requirement: M }
   TC_J_03:
     profile: Core
     summary: Clock-aligned meter values in the Ended event
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
     csms: { requirement: M }
   TC_J_04:
     profile: Core
     summary: Signed clock-aligned meter values
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs:
+      {
+        requirement: C,
+        status: out-of-scope,
+        why: 'Signed meter values are not simulated: the station sends no signedMeterValue',
+      }
+    csms:
+      {
+        requirement: M,
+        status: out-of-scope,
+        why: 'Signed meter values are not simulated: the station sends no signedMeterValue',
+      }
   TC_J_06:
     profile: Core
     summary: No clock-aligned meter values in transaction events when configured so
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_J_07:
     profile: Core
     summary: 'Sampled meter values in the Started event, EVSE known'
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
     csms: { requirement: M }
   TC_J_08:
     profile: Core
     summary: Transaction.Begin values when the EVSE is not known yet
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs:
+      {
+        requirement: C,
+        status: out-of-scope,
+        why: 'A transaction always starts at a known EVSE in ocpp-mimic: the card is presented at one',
+      }
+    csms:
+      {
+        requirement: M,
+        status: out-of-scope,
+        why: 'A transaction always starts at a known EVSE in ocpp-mimic: the card is presented at one',
+      }
   TC_J_09:
     profile: Core
     summary: Sampled meter values in Updated events
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
     csms: { requirement: M }
   TC_J_10:
     profile: Core
     summary: Sampled meter values in the Ended event
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
     csms: { requirement: M }
   TC_J_11:
     profile: Core
     summary: Signed sampled meter values
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs:
+      {
+        requirement: C,
+        status: out-of-scope,
+        why: 'Signed meter values are not simulated: the station sends no signedMeterValue',
+      }
+    csms:
+      {
+        requirement: M,
+        status: out-of-scope,
+        why: 'Signed meter values are not simulated: the station sends no signedMeterValue',
+      }
   TC_K_38:
     profile: Core
     summary: A station without smart charging ignores a profile in a remote start
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_L_01:
     profile: Core
     summary: 'Secure firmware update downloads, verifies and installs'
@@ -890,17 +1015,22 @@ cases:
   TC_L_02:
     profile: Core
     summary: Secure firmware update with a scheduled installation
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
-    csms: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
+    csms: { requirement: C }
   TC_L_03:
     profile: Core
     summary: Secure firmware update with a scheduled download
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
-    csms: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
+    csms: { requirement: C }
   TC_L_04:
     profile: Core
     summary: The CSMS handles a signing certificate the station finds revoked
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    csms:
+      {
+        requirement: M,
+        status: not-covered,
+        why: 'The station does not check certificate revocation, so it never reports a revoked signing certificate',
+      }
   TC_L_05:
     profile: Core
     summary: A firmware update with an invalid signing certificate
@@ -909,12 +1039,12 @@ cases:
   TC_L_06:
     profile: Core
     summary: A firmware update with an invalid signature
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
     csms: { requirement: M }
   TC_L_07:
     profile: Core
     summary: A firmware download that fails
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
     csms: { requirement: M }
   TC_L_08:
     profile: Core
@@ -924,17 +1054,27 @@ cases:
   TC_L_09:
     profile: Core
     summary: The CSMS handles a failed installation
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    csms: { requirement: M }
   TC_L_10:
     profile: Core
     summary: A new UpdateFirmware cancels the running one
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
     csms: { requirement: M }
   TC_L_11:
     profile: Core
     summary: A new UpdateFirmware the station cannot accept while busy
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs:
+      {
+        requirement: C,
+        status: not-covered,
+        why: 'ocpp-mimic always cancels a running update for a new one (TC_L_10); a station that cannot is not simulated',
+      }
+    csms:
+      {
+        requirement: M,
+        status: not-covered,
+        why: 'ocpp-mimic always cancels a running update for a new one (TC_L_10); a station that cannot is not simulated',
+      }
   TC_L_18:
     profile: Core
     summary: UpdateFirmware without a signing certificate and signature
@@ -942,16 +1082,31 @@ cases:
   TC_L_12:
     profile: Core
     summary: 'Firmware waits for the transaction, new sessions allowed'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs:
+      {
+        requirement: C,
+        status: not-covered,
+        why: 'ocpp-mimic downloads firmware while transactions run and waits only to install (TC_L_14, TC_L_15); a station that cannot download then is not simulated',
+      }
   TC_L_13:
     profile: Core
     summary: 'Firmware waits for the transaction, no new sessions'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs:
+      {
+        requirement: C,
+        status: not-covered,
+        why: 'ocpp-mimic downloads firmware while transactions run and waits only to install (TC_L_14, TC_L_15); a station that cannot download then is not simulated',
+      }
+    csms:
+      {
+        requirement: M,
+        status: not-covered,
+        why: 'ocpp-mimic downloads firmware while transactions run and waits only to install (TC_L_14, TC_L_15); a station that cannot download then is not simulated',
+      }
   TC_L_14:
     profile: Core
     summary: 'Installation waits for the transaction, new sessions allowed'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_L_15:
     profile: Core
     summary: 'Installation waits for the transaction, no new sessions'
@@ -959,7 +1114,12 @@ cases:
   TC_L_16:
     profile: Core
     summary: Firmware installed while a transaction runs
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs:
+      {
+        requirement: C,
+        status: not-covered,
+        why: 'ocpp-mimic waits for transactions to end before it installs (L01.FR.06, TC_L_14); installing during a transaction is not simulated',
+      }
   TC_M_12:
     profile: Core
     summary: GetInstalledCertificateIds for CSMS root certificates
@@ -968,21 +1128,21 @@ cases:
   TC_M_13:
     profile: Core
     summary: GetInstalledCertificateIds for manufacturer root certificates
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
     csms: { requirement: M }
   TC_M_17:
     profile: Core
     summary: GetInstalledCertificateIds for CSMS and manufacturer roots
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_M_18:
     profile: Core
     summary: GetInstalledCertificateIds for every certificate type
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
+    csms: { requirement: M }
   TC_M_19:
     profile: Core
     summary: GetInstalledCertificateIds when nothing matches
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
     csms: { requirement: M }
   TC_M_20:
     profile: Core
@@ -996,7 +1156,7 @@ cases:
   TC_M_22:
     profile: Core
     summary: DeleteCertificate for a certificate that is not installed
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_M_01:
     profile: Core
     summary: InstallCertificate of a CSMS root certificate
@@ -1005,7 +1165,7 @@ cases:
   TC_M_02:
     profile: Core
     summary: InstallCertificate of a manufacturer root certificate
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
     csms: { requirement: M }
   TC_M_05:
     profile: Core
@@ -1014,19 +1174,19 @@ cases:
   TC_M_07:
     profile: Core
     summary: InstallCertificate of a certificate that is not valid
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_M_09:
     profile: Core
     summary: 'AdditionalRootCertificateCheck: a root not signed by the old one is refused'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_M_30:
     profile: Core
     summary: 'AdditionalRootCertificateCheck: reconnecting with the new root works'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_M_31:
     profile: Core
     summary: 'AdditionalRootCertificateCheck: falls back to the old root'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_N_25:
     profile: Core
     summary: GetLog DiagnosticsLog uploaded
@@ -1039,16 +1199,16 @@ cases:
   TC_N_26:
     profile: Core
     summary: GetLog DiagnosticsLog whose upload fails
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_N_35:
     profile: Core
     summary: GetLog SecurityLog uploaded
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
     csms: { requirement: M }
   TC_N_36:
     profile: Core
     summary: A second GetLog cancels the first
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
     csms: { requirement: M }
   TC_N_27:
     profile: Core
@@ -1063,31 +1223,31 @@ cases:
   TC_N_29:
     profile: Core
     summary: The CSMS handles a rejected CustomerInformation
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    csms: { requirement: M }
   TC_N_30:
     profile: Core
     summary: 'CustomerInformation clears and reports, with data'
     cs: { requirement: C }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    csms: { requirement: M }
   TC_N_31:
     profile: Core
     summary: 'CustomerInformation clears and reports, with no data'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
+    csms: { requirement: M }
   TC_N_32:
     profile: Core
     summary: CustomerInformation clears without a report
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
     csms: { requirement: M }
   TC_N_62:
     profile: Core
     summary: CustomerInformation by customerIdentifier clears and reports
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
-    csms: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
+    csms: { requirement: C }
   TC_P_01:
     profile: Core
     summary: 'DataTransfer to the station: unknown vendor or message'
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_P_02:
     profile: Core
     summary: 'DataTransfer to the CSMS: unknown vendor or message'
@@ -1095,8 +1255,13 @@ cases:
   TC_P_03:
     profile: Core
     summary: customData in messages is taken and ignored
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
+    csms:
+      {
+        requirement: M,
+        status: not-covered,
+        why: 'The station sends no customData in its messages',
+      }
   # Advanced Security
   TC_A_07:
     profile: Advanced Security
@@ -1115,89 +1280,89 @@ cases:
       {
         requirement: M,
         status: not-covered,
-        why: "CitrineOS v2.1.0 signs station certificates only through ACME (Let's Encrypt), out of CI's reach: T155",
+        why: 'CitrineOS signs station certificates only through ACME, which the test stack does not run; the built-in CSMS covers the station side (TC_A_11_CS)',
       }
   TC_A_14:
     profile: Advanced Security
     summary: The station refuses a signed certificate that is not valid
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
     csms:
       {
         requirement: M,
         status: not-covered,
-        why: "CitrineOS v2.1.0 signs station certificates only through ACME (Let's Encrypt), out of CI's reach: T155",
+        why: 'CitrineOS signs station certificates only through ACME, which the test stack does not run; the built-in CSMS covers the station side (TC_A_14_CS)',
       }
   TC_A_15:
     profile: Advanced Security
     summary: The station handles a rejected SignCertificateRequest
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_A_23:
     profile: Advanced Security
     summary: The station retries when no CertificateSigned arrives in time
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_A_21:
     profile: Advanced Security
     summary: No move to security profile 3 without a station certificate installed
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_M_23:
     profile: Advanced Security
     summary: DeleteCertificate of the station certificate is refused
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   # Local Authorization List Management
   TC_C_21:
     profile: Local Authorization List Management
     summary: 'Offline, an Accepted idToken from the local list starts'
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_C_22:
     profile: Local Authorization List Management
     summary: 'Offline, an Invalid idToken from the local list does not start'
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_C_23:
     profile: Local Authorization List Management
     summary: 'Offline, a Blocked idToken from the local list does not start'
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_C_24:
     profile: Local Authorization List Management
     summary: 'Offline, an Expired idToken from the local list does not start'
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_C_25:
     profile: Local Authorization List Management
     summary: The local list takes priority over the cache
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_C_27:
     profile: Local Authorization List Management
     summary: 'Online, an Accepted idToken from the local list starts at once'
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_C_28:
     profile: Local Authorization List Management
     summary: 'Online, a listed invalid idToken, refused by the CSMS'
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_C_31:
     profile: Local Authorization List Management
     summary: 'Online, a listed invalid idToken, accepted by the CSMS'
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_C_29:
     profile: Local Authorization List Management
     summary: 'Online, a Blocked idToken from the local list'
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_C_30:
     profile: Local Authorization List Management
     summary: 'Online, an Expired idToken from the local list'
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_C_58:
     profile: Local Authorization List Management
     summary: 'LocalAuthListDisablePostAuthorize: a listed non-Accepted idToken is not asked again'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_C_40:
     profile: Local Authorization List Management
     summary: A group idToken from the local list stops the transaction
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
+    csms: { requirement: M }
   TC_C_43:
     profile: Local Authorization List Management
     summary: A group idToken with a bad status in the local list
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
+    csms: { requirement: M }
   TC_D_01:
     profile: Local Authorization List Management
     summary: SendLocalList with a full list
@@ -1206,34 +1371,34 @@ cases:
   TC_D_02:
     profile: Local Authorization List Management
     summary: SendLocalList differential update adds or changes entries
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
+    csms: { requirement: M }
   TC_D_03:
     profile: Local Authorization List Management
     summary: SendLocalList differential update removes entries
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
     csms: { requirement: M }
   TC_D_04:
     profile: Local Authorization List Management
     summary: SendLocalList full with an empty list clears it
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
     csms: { requirement: M }
   TC_D_05:
     profile: Local Authorization List Management
     summary: SendLocalList differential with no entries
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_D_06:
     profile: Local Authorization List Management
     summary: SendLocalList with a version that does not follow on
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_D_07:
     profile: Local Authorization List Management
     summary: The local list survives a reboot
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_D_08:
     profile: Local Authorization List Management
     summary: GetLocalListVersion reports the version
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
     csms: { requirement: C }
   TC_D_09:
     profile: Local Authorization List Management
@@ -1242,11 +1407,16 @@ cases:
   TC_D_10:
     profile: Local Authorization List Management
     summary: GetLocalListVersion while the local list is disabled
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_N_46:
     profile: Local Authorization List Management
     summary: ClearCustomerInformation also removes the idToken from the local list
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    csms:
+      {
+        requirement: M,
+        status: not-covered,
+        why: 'Needs the CSMS to follow a customer clear with a SendLocalList that removes the idToken; the station keeps its list until then (N10.FR.03)',
+      }
   # Smart Charging
   TC_K_01:
     profile: Smart Charging
@@ -1270,7 +1440,7 @@ cases:
   TC_K_11:
     profile: Smart Charging
     summary: 'SetChargingProfile TxProfile on all EVSEs at once: rejected'
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_K_03:
     profile: Smart Charging
     summary: SetChargingProfile ChargingStationMaxProfile
@@ -1279,16 +1449,16 @@ cases:
   TC_K_19:
     profile: Smart Charging
     summary: SetChargingProfile with a Recurring profile
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
     csms: { requirement: M }
   TC_K_12:
     profile: Smart Charging
     summary: SetChargingProfile with a rate unit the station does not support
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_K_13:
     profile: Smart Charging
     summary: Charging profiles survive a reboot
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_K_14:
     profile: Smart Charging
     summary: SetChargingProfile on an EVSE that does not exist
@@ -1296,11 +1466,11 @@ cases:
   TC_K_28:
     profile: Smart Charging
     summary: A TxDefaultProfile set while a transaction runs applies to it
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_K_15:
     profile: Smart Charging
     summary: The CSMS handles a station without smart charging
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    csms: { requirement: M }
   TC_K_16:
     profile: Smart Charging
     summary: SetChargingProfile TxProfile for an unknown transaction
@@ -1308,15 +1478,15 @@ cases:
   TC_K_21:
     profile: Smart Charging
     summary: A profile takes effect from its validFrom
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_K_22:
     profile: Smart Charging
     summary: A profile stops at its validTo
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_K_23:
     profile: Smart Charging
     summary: A profile follows its startSchedule
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_K_70:
     profile: Smart Charging
     summary: The CSMS sets several profiles on one station
@@ -1324,7 +1494,7 @@ cases:
   TC_K_04:
     profile: Smart Charging
     summary: SetChargingProfile with the same id replaces the profile
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
     csms: { requirement: M }
   TC_K_37:
     profile: Smart Charging
@@ -1334,11 +1504,11 @@ cases:
   TC_K_39:
     profile: Smart Charging
     summary: GetCompositeSchedule with no profile installed
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_K_40:
     profile: Smart Charging
     summary: GetCompositeSchedule stacks profiles by stackLevel
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_K_41:
     profile: Smart Charging
     summary: GetCompositeSchedule combines profile purposes
@@ -1346,7 +1516,7 @@ cases:
   TC_K_42:
     profile: Smart Charging
     summary: GetCompositeSchedule with a rate unit the station does not support
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_K_43:
     profile: Smart Charging
     summary: The CSMS asks for the composite schedule of one EVSE
@@ -1358,7 +1528,7 @@ cases:
   TC_K_47:
     profile: Smart Charging
     summary: GetCompositeSchedule for an unknown EVSE
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_K_29:
     profile: Smart Charging
     summary: GetChargingProfiles for EVSE 0
@@ -1367,37 +1537,37 @@ cases:
   TC_K_30:
     profile: Smart Charging
     summary: GetChargingProfiles for one EVSE
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
     csms: { requirement: M }
   TC_K_31:
     profile: Smart Charging
     summary: GetChargingProfiles without an EVSE
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
+    csms: { requirement: M }
   TC_K_32:
     profile: Smart Charging
     summary: GetChargingProfiles by profile id
     cs: { requirement: M }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    csms: { requirement: M }
   TC_K_33:
     profile: Smart Charging
     summary: GetChargingProfiles by EVSE and stackLevel
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
+    csms: { requirement: M }
   TC_K_34:
     profile: Smart Charging
     summary: GetChargingProfiles by EVSE and limit source
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
+    csms: { requirement: M }
   TC_K_35:
     profile: Smart Charging
     summary: GetChargingProfiles by EVSE and purpose
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
+    csms: { requirement: M }
   TC_K_36:
     profile: Smart Charging
     summary: 'GetChargingProfiles by EVSE, purpose and stackLevel'
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
     csms: { requirement: M }
   TC_K_05:
     profile: Smart Charging
@@ -1412,7 +1582,7 @@ cases:
   TC_K_07:
     profile: Smart Charging
     summary: ClearChargingProfile by a stackLevel and purpose that match nothing
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_K_08:
     profile: Smart Charging
     summary: ClearChargingProfile when no profile is installed
@@ -1421,16 +1591,16 @@ cases:
   TC_K_09:
     profile: Smart Charging
     summary: ClearChargingProfile of a TxDefaultProfile during a transaction
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_K_24:
     profile: Smart Charging
     summary: 'ClearChargingProfile by stackLevel and purpose, several matches'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   # Reservation
   TC_B_24:
     profile: Reservation
     summary: A reservation survives a reset
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_H_01:
     profile: Reservation
     summary: 'ReserveNow on an EVSE, then the same idToken uses it'
@@ -1487,11 +1657,11 @@ cases:
   TC_H_10:
     profile: Reservation
     summary: ReserveNow without an EVSE when all are in use
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_H_12:
     profile: Reservation
     summary: ReserveNow without an EVSE when all are unavailable
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_H_13:
     profile: Reservation
     summary: ReserveNow without an EVSE rejected
@@ -1499,21 +1669,21 @@ cases:
   TC_H_14:
     profile: Reservation
     summary: Unspecified reservations fill the EVSEs that are free
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
     csms: { requirement: C }
   TC_H_24:
     profile: Reservation
     summary: An unspecified reservation used by an idToken of the same group
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_H_15:
     profile: Reservation
     summary: ReserveNow for a connector type accepted
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
     csms: { requirement: C }
   TC_H_16:
     profile: Reservation
     summary: Reservations for a connector type fill the connectors of that type
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_H_17:
     profile: Reservation
     summary: CancelReservation accepted
@@ -1522,7 +1692,7 @@ cases:
   TC_H_18:
     profile: Reservation
     summary: CancelReservation of an unknown reservation rejected
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_H_20:
     profile: Reservation
     summary: The station cancels a reservation when the EVSE faults
@@ -1530,7 +1700,7 @@ cases:
   TC_H_21:
     profile: Reservation
     summary: The station cancels a reservation when the EVSE becomes unavailable
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   # Outside the implemented profiles, followed by scenarios anyway
   TC_B_14:
     profile: Advanced Device Management

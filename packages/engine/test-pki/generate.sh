@@ -9,6 +9,9 @@
 #   client.crt / client.key         charge point certificate, CN=ocpp-mimic-test-cp
 #   other-ca.crt                    a second CA nobody trusts
 #   other-client.crt / .key         a client certificate signed by other-ca
+#   ca-renewed.crt                  the test CA re-issued: same key and subject,
+#                                   a new serial (a CSMS root signed by the old one)
+#   sub-ca.crt                      a CA signed by the test CA that issued nothing
 set -eu
 cd "$(dirname "$0")"
 DAYS=7300
@@ -44,3 +47,13 @@ leaf other-client other-ca ocpp-mimic-test-cp "basicConstraints=CA:FALSE
 keyUsage=critical,digitalSignature,keyEncipherment
 extendedKeyUsage=clientAuth"
 rm other-ca.key
+
+# A renewed CSMS root: the old root signed it, and it still verifies server.crt.
+openssl req -x509 -new -key ca.key -sha256 -days "$DAYS" -set_serial "0x$(openssl rand -hex 8)" \
+  -subj "/O=ocpp-mimic/CN=ocpp-mimic Test CA" \
+  -addext "basicConstraints=critical,CA:TRUE" \
+  -addext "keyUsage=critical,keyCertSign,cRLSign" -out ca-renewed.crt 2>/dev/null
+# A CSMS root the old root signed that does not verify server.crt.
+leaf sub-ca ca "ocpp-mimic Test Sub CA" "basicConstraints=critical,CA:TRUE
+keyUsage=critical,keyCertSign,cRLSign"
+rm sub-ca.key

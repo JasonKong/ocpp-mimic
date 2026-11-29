@@ -27,6 +27,7 @@ steps:
       basicAuth: *steve
       json: { chargeBoxIdList: [REG-STEVE-REMOTE], transactionId: '{{tx}}' }
       expect: { json: { successResponses: [{ response: Accepted }] } }
+  - expect: { received: RemoteStopTransaction, payload: { transactionId: '{{tx}}' } }
   - expect: { sent: StopTransaction, payload: { transactionId: '{{tx}}', reason: Remote } }
   # The engine recorded it as a remote session, from SteVe's RemoteStartTransaction to the stop (T91).
   - http:
@@ -53,7 +54,8 @@ steps:
       basicAuth: &steve { user: admin, password: '{{env.STEVE_API_SECRET}}' }
       json: { chargeBoxIdList: [REG-STEVE-TRIGGER], triggerMessage: Heartbeat }
       expect: { json: { successResponses: [{ response: Accepted }] } }
-  - expect: { sent: Heartbeat, from: step, within: 5s }
+  - expect: { received: TriggerMessage, payload: { requestedMessage: Heartbeat } }
+  - expect: { sent: Heartbeat, within: 5s }
   - http:
       method: POST
       url: '{{STEVE_API}}/operations/TriggerMessage'
@@ -61,6 +63,7 @@ steps:
       json:
         { chargeBoxIdList: [REG-STEVE-TRIGGER], triggerMessage: StatusNotification, connectorId: 1 }
       expect: { json: { successResponses: [{ response: Accepted }] } }
+  - expect: { received: TriggerMessage, payload: { requestedMessage: StatusNotification } }
   - expect: { sent: StatusNotification, payload: { connectorId: 1 }, within: 5s }
 ---
 name: SteVe changes and reads the configuration
@@ -104,6 +107,7 @@ steps:
       basicAuth: &steve { user: admin, password: '{{env.STEVE_API_SECRET}}' }
       json: { chargeBoxIdList: [REG-STEVE-AVAIL], connectorId: 1 }
       expect: { json: { successResponses: [{ response: Unlocked }] } }
+  - expect: { received: UnlockConnector, payload: { connectorId: 1 } }
   - expect: { sent: StopTransaction, payload: { reason: UnlockCommand } }
   - unplug: {}
   - http:
@@ -112,6 +116,7 @@ steps:
       basicAuth: *steve
       json: { chargeBoxIdList: [REG-STEVE-AVAIL], connectorId: 1, availType: Inoperative }
       expect: { json: { successResponses: [{ response: Accepted }] } }
+  - expect: { received: ChangeAvailability, payload: { connectorId: 1, type: Inoperative } }
   - expect: { sent: StatusNotification, payload: { connectorId: 1, status: Unavailable } }
   - http:
       method: POST
@@ -119,6 +124,7 @@ steps:
       basicAuth: *steve
       json: { chargeBoxIdList: [REG-STEVE-AVAIL], connectorId: 1, availType: Operative }
       expect: { json: { successResponses: [{ response: Accepted }] } }
+  - expect: { received: ChangeAvailability, payload: { connectorId: 1, type: Operative } }
   - expect: { sent: StatusNotification, payload: { connectorId: 1, status: Available } }
 ---
 name: SteVe resets the station
@@ -135,6 +141,37 @@ steps:
       basicAuth: &steve { user: admin, password: '{{env.STEVE_API_SECRET}}' }
       json: { chargeBoxIdList: [REG-STEVE-RESET], resetType: Soft }
       expect: { json: { successResponses: [{ response: Accepted }] } }
+  - expect: { received: Reset, payload: { type: Soft } }
   - expect: { sent: StopTransaction, payload: { reason: SoftReset } }
   - expect: { sent: BootNotification, within: 15s }
   - expectStation: { registration: Accepted }
+---
+name: SteVe authorizes a card, takes meter values and a DataTransfer, and clears the cache
+csms: ws://localhost:8180/steve/websocket/CentralSystemService
+vars: { STEVE_API: http://localhost:8180/steve/api/v1 }
+station:
+  id: REG-STEVE-AUTH
+  persona: regression-1.6
+  config: { MeterValueSampleInterval: 1 }
+steps:
+  - presentCard: { idTag: TAG-REG, result: authorized }
+  - expect: { sent: Authorize, answer: { idTagInfo: { status: Accepted } } }
+  - plugIn: {}
+  - expect: { sent: StartTransaction, answer: { idTagInfo: { status: Accepted } } }
+  - expect: { sent: MeterValues, within: 5s, answer: {} }
+  - presentCard: { idTag: TAG-REG, result: stopping }
+  - expect: { sent: StopTransaction, answer: {} }
+  - dataTransfer: { vendorId: org.example.mimic, messageId: hello, data: hi }
+  - expect:
+      {
+        sent: DataTransfer,
+        payload: { vendorId: org.example.mimic },
+        answer: { status: { $exists: true } },
+      }
+  - http:
+      method: POST
+      url: '{{STEVE_API}}/operations/ClearCache'
+      basicAuth: { user: admin, password: '{{env.STEVE_API_SECRET}}' }
+      json: { chargeBoxIdList: [REG-STEVE-AUTH] }
+      expect: { json: { successResponses: [{ response: Accepted }] } }
+  - expect: { received: ClearCache, answer: { status: Accepted } }

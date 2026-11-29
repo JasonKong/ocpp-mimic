@@ -319,3 +319,404 @@ steps:
           transactionInfo: { chargingState: SuspendedEVSE },
         }
   - expectConnector: { powerW: 0, chargingState: SuspendedEVSE }
+---
+name: TC_K_04_CS, TC_K_19_CS, TC_K_11_CS and TC_K_13_CS Replace, recurring, a TxProfile for every EVSE refused, and kept across a reboot
+station: { id: REG201-SC-MORE, persona: regression-2.0.1 }
+steps:
+  - csmsCall:
+      action: SetChargingProfile
+      payload:
+        evseId: 1
+        chargingProfile:
+          id: 11
+          stackLevel: 0
+          chargingProfilePurpose: TxDefaultProfile
+          chargingProfileKind: Absolute
+          chargingSchedule:
+            - {
+                id: 11,
+                startSchedule: '2026-01-01T00:00:00Z',
+                chargingRateUnit: W,
+                chargingSchedulePeriod: [{ startPeriod: 0, limit: 7000 }],
+              }
+      answer: { status: Accepted }
+  # The same id replaces it (K01.FR.05).
+  - csmsCall:
+      action: SetChargingProfile
+      payload:
+        evseId: 1
+        chargingProfile:
+          id: 11
+          stackLevel: 0
+          chargingProfilePurpose: TxDefaultProfile
+          chargingProfileKind: Absolute
+          chargingSchedule:
+            - {
+                id: 11,
+                startSchedule: '2026-01-01T00:00:00Z',
+                chargingRateUnit: W,
+                chargingSchedulePeriod: [{ startPeriod: 0, limit: 5000 }],
+              }
+      answer: { status: Accepted }
+  # A daily recurring profile.
+  - csmsCall:
+      action: SetChargingProfile
+      payload:
+        evseId: 2
+        chargingProfile:
+          id: 12
+          stackLevel: 1
+          chargingProfilePurpose: TxDefaultProfile
+          chargingProfileKind: Recurring
+          recurrencyKind: Daily
+          chargingSchedule:
+            - {
+                id: 12,
+                startSchedule: '2026-01-01T00:00:00Z',
+                duration: 86400,
+                chargingRateUnit: W,
+                chargingSchedulePeriod: [{ startPeriod: 0, limit: 4000 }],
+              }
+      answer: { status: Accepted }
+  # A TxProfile for every EVSE at once is refused (K01.FR.16).
+  - csmsCall:
+      action: SetChargingProfile
+      payload:
+        evseId: 0
+        chargingProfile:
+          id: 13
+          stackLevel: 0
+          chargingProfilePurpose: TxProfile
+          chargingProfileKind: Relative
+          chargingSchedule:
+            [
+              {
+                id: 13,
+                chargingRateUnit: W,
+                chargingSchedulePeriod: [{ startPeriod: 0, limit: 3000 }],
+              },
+            ]
+      answer: { status: Rejected }
+  - csmsCall:
+      action: GetChargingProfiles
+      payload: { requestId: 1, chargingProfile: { chargingProfilePurpose: TxDefaultProfile } }
+      answer: { status: Accepted }
+  - expect: { sent: ReportChargingProfiles, payload: { requestId: 1 } }
+  - csmsCall: { action: Reset, payload: { type: Immediate }, answer: { status: Accepted } }
+  - expect: { sent: BootNotification, within: 15s }
+  - expect: { sent: StatusNotification }
+  - csmsCall:
+      action: GetChargingProfiles
+      payload: { requestId: 2, chargingProfile: { chargingProfileId: [11] } }
+      answer: { status: Accepted }
+  - expect:
+      sent: ReportChargingProfiles
+      payload:
+        {
+          requestId: 2,
+          chargingProfile:
+            [{ id: 11, chargingSchedule: [{ chargingSchedulePeriod: [{ limit: 5000 }] }] }],
+        }
+---
+name: TC_K_33_CS to TC_K_36_CS GetChargingProfiles by EVSE with stack level, limit source and purpose
+station: { id: REG201-SC-GET, persona: regression-2.0.1 }
+steps:
+  - csmsCall:
+      action: SetChargingProfile
+      payload:
+        evseId: 1
+        chargingProfile:
+          id: 21
+          stackLevel: 2
+          chargingProfilePurpose: TxDefaultProfile
+          chargingProfileKind: Absolute
+          chargingSchedule:
+            - {
+                id: 21,
+                startSchedule: '2026-01-01T00:00:00Z',
+                chargingRateUnit: W,
+                chargingSchedulePeriod: [{ startPeriod: 0, limit: 6000 }],
+              }
+      answer: { status: Accepted }
+  - csmsCall:
+      action: GetChargingProfiles
+      payload: { requestId: 3, evseId: 1, chargingProfile: { stackLevel: 2 } }
+      answer: { status: Accepted }
+  - expect:
+      {
+        sent: ReportChargingProfiles,
+        payload: { requestId: 3, evseId: 1, chargingProfile: [{ id: 21 }] },
+      }
+  - csmsCall:
+      action: GetChargingProfiles
+      payload: { requestId: 4, evseId: 1, chargingProfile: { chargingLimitSource: [CSO] } }
+      answer: { status: Accepted }
+  - expect: { sent: ReportChargingProfiles, payload: { requestId: 4, chargingLimitSource: CSO } }
+  - csmsCall:
+      action: GetChargingProfiles
+      payload:
+        { requestId: 5, evseId: 1, chargingProfile: { chargingProfilePurpose: TxDefaultProfile } }
+      answer: { status: Accepted }
+  - expect: { sent: ReportChargingProfiles, payload: { requestId: 5 } }
+  - csmsCall:
+      action: GetChargingProfiles
+      payload:
+        {
+          requestId: 6,
+          evseId: 1,
+          chargingProfile: { chargingProfilePurpose: TxDefaultProfile, stackLevel: 2 },
+        }
+      answer: { status: Accepted }
+  - expect: { sent: ReportChargingProfiles, payload: { requestId: 6 } }
+  # Nothing matches: NoProfiles.
+  - csmsCall:
+      action: GetChargingProfiles
+      payload: { requestId: 7, evseId: 1, chargingProfile: { stackLevel: 9 } }
+      answer: { status: NoProfiles }
+---
+name: TC_K_07_CS, TC_K_24_CS and TC_K_09_CS ClearChargingProfile matching nothing, several profiles, and during a transaction
+station: { id: REG201-SC-CLEAR, persona: regression-2.0.1 }
+steps:
+  - csmsCall:
+      action: ClearChargingProfile
+      payload:
+        { chargingProfileCriteria: { chargingProfilePurpose: TxDefaultProfile, stackLevel: 5 } }
+      answer: { status: Unknown }
+  - csmsCall:
+      action: SetChargingProfile
+      payload:
+        evseId: 1
+        chargingProfile:
+          id: 31
+          stackLevel: 3
+          chargingProfilePurpose: TxDefaultProfile
+          chargingProfileKind: Absolute
+          chargingSchedule:
+            - {
+                id: 31,
+                startSchedule: '2026-01-01T00:00:00Z',
+                chargingRateUnit: W,
+                chargingSchedulePeriod: [{ startPeriod: 0, limit: 6000 }],
+              }
+      answer: { status: Accepted }
+  - csmsCall:
+      action: SetChargingProfile
+      payload:
+        evseId: 2
+        chargingProfile:
+          id: 32
+          stackLevel: 3
+          chargingProfilePurpose: TxDefaultProfile
+          chargingProfileKind: Absolute
+          chargingSchedule:
+            - {
+                id: 32,
+                startSchedule: '2026-01-01T00:00:00Z',
+                chargingRateUnit: W,
+                chargingSchedulePeriod: [{ startPeriod: 0, limit: 6000 }],
+              }
+      answer: { status: Accepted }
+  - presentCard: { idToken: SC-CLEAR, result: authorized }
+  - plugIn: { evse: 1 }
+  - expect: { sent: TransactionEvent, payload: { eventType: Started } }
+  - csmsCall:
+      action: ClearChargingProfile
+      payload:
+        { chargingProfileCriteria: { chargingProfilePurpose: TxDefaultProfile, stackLevel: 3 } }
+      answer: { status: Accepted }
+  - csmsCall:
+      action: GetChargingProfiles
+      payload: { requestId: 8, chargingProfile: { chargingProfilePurpose: TxDefaultProfile } }
+      answer: { status: NoProfiles }
+---
+name: TC_K_39_CS, TC_K_40_CS and TC_K_47_CS GetCompositeSchedule without profiles, stacked, and for an unknown EVSE
+station: { id: REG201-SC-COMP, persona: regression-2.0.1 }
+steps:
+  - csmsCall:
+      action: GetCompositeSchedule
+      payload: { evseId: 1, duration: 600, chargingRateUnit: W }
+      answer: { status: Accepted }
+  - csmsCall:
+      action: SetChargingProfile
+      payload:
+        evseId: 1
+        chargingProfile:
+          id: 41
+          stackLevel: 0
+          chargingProfilePurpose: TxDefaultProfile
+          chargingProfileKind: Absolute
+          chargingSchedule:
+            - {
+                id: 41,
+                startSchedule: '2026-01-01T00:00:00Z',
+                chargingRateUnit: W,
+                chargingSchedulePeriod: [{ startPeriod: 0, limit: 6000 }],
+              }
+      answer: { status: Accepted }
+  - csmsCall:
+      action: SetChargingProfile
+      payload:
+        evseId: 1
+        chargingProfile:
+          id: 42
+          stackLevel: 1
+          chargingProfilePurpose: TxDefaultProfile
+          chargingProfileKind: Absolute
+          chargingSchedule:
+            - {
+                id: 42,
+                startSchedule: '2026-01-01T00:00:00Z',
+                chargingRateUnit: W,
+                chargingSchedulePeriod: [{ startPeriod: 0, limit: 4000 }],
+              }
+      answer: { status: Accepted }
+  # The higher stack level wins.
+  - csmsCall:
+      action: GetCompositeSchedule
+      payload: { evseId: 1, duration: 600, chargingRateUnit: W }
+      answer:
+        {
+          status: Accepted,
+          schedule: { chargingSchedulePeriod: [{ startPeriod: 0, limit: 4000 }] },
+        }
+  - csmsCall:
+      action: GetCompositeSchedule
+      payload: { evseId: 9, duration: 600 }
+      answer: { status: Rejected }
+---
+name: TC_K_12_CS and TC_K_42_CS A rate unit the station does not support
+station:
+  id: REG201-SC-AMPS
+  persona: regression-2.0.1
+  deviceModel: { SmartChargingCtrlr: { RateUnit: A } }
+steps:
+  - csmsCall:
+      action: SetChargingProfile
+      payload:
+        evseId: 1
+        chargingProfile:
+          id: 51
+          stackLevel: 0
+          chargingProfilePurpose: TxDefaultProfile
+          chargingProfileKind: Absolute
+          chargingSchedule:
+            - {
+                id: 51,
+                startSchedule: '2026-01-01T00:00:00Z',
+                chargingRateUnit: W,
+                chargingSchedulePeriod: [{ startPeriod: 0, limit: 6000 }],
+              }
+      answer: { status: Rejected }
+  - csmsCall:
+      action: GetCompositeSchedule
+      payload: { evseId: 1, duration: 600, chargingRateUnit: W }
+      answer: { status: Rejected }
+---
+name: TC_K_28_CS, TC_K_21_CS and TC_K_22_CS A TxDefaultProfile set during a transaction, from its validFrom to its validTo
+station: { id: REG201-SC-VALID, persona: regression-2.0.1 }
+steps:
+  - presentCard: { idToken: TAG-1, result: authorized }
+  - plugIn: { ev: compact-40kwh }
+  - expect: { sent: TransactionEvent, payload: { eventType: Started } }
+  - expectConnector: { chargingState: Charging, powerW: { $gt: 7000 } }
+  - csmsCall:
+      action: SetChargingProfile
+      payload:
+        evseId: 1
+        chargingProfile:
+          id: 61
+          stackLevel: 0
+          chargingProfilePurpose: TxDefaultProfile
+          chargingProfileKind: Absolute
+          chargingSchedule:
+            - {
+                id: 61,
+                startSchedule: '2026-01-01T00:00:00Z',
+                chargingRateUnit: W,
+                chargingSchedulePeriod: [{ startPeriod: 0, limit: 6000 }],
+              }
+      answer: { status: Accepted }
+  # It applies to the running transaction (K01.FR.05).
+  - expectConnector: { powerW: 6000, limitW: 6000 }
+  - csmsCall:
+      action: SetChargingProfile
+      payload:
+        evseId: 1
+        chargingProfile:
+          id: 62
+          stackLevel: 1
+          chargingProfilePurpose: TxDefaultProfile
+          chargingProfileKind: Absolute
+          validFrom: '{{now+3s}}'
+          validTo: '{{now+6s}}'
+          chargingSchedule:
+            - {
+                id: 62,
+                startSchedule: '2026-01-01T00:00:00Z',
+                chargingRateUnit: W,
+                chargingSchedulePeriod: [{ startPeriod: 0, limit: 4000 }],
+              }
+      answer: { status: Accepted }
+  # Not before validFrom, then until validTo, then the lower stack level again.
+  - expectConnector: { limitW: 6000 }
+  - expectConnector: { powerW: 4000, limitW: 4000, within: 10s }
+  - expectConnector: { powerW: 6000, limitW: 6000, within: 10s }
+---
+name: TC_K_23_CS A profile follows its startSchedule
+station: { id: REG201-SC-START, persona: regression-2.0.1 }
+steps:
+  - presentCard: { idToken: TAG-1, result: authorized }
+  - plugIn: { ev: compact-40kwh }
+  - expect: { sent: TransactionEvent, payload: { eventType: Started } }
+  - expectConnector: { chargingState: Charging, powerW: { $gt: 7000 } }
+  - csmsCall:
+      action: SetChargingProfile
+      payload:
+        evseId: 1
+        chargingProfile:
+          id: 71
+          stackLevel: 0
+          chargingProfilePurpose: TxDefaultProfile
+          chargingProfileKind: Absolute
+          chargingSchedule:
+            - {
+                id: 71,
+                startSchedule: '{{now+3s}}',
+                chargingRateUnit: W,
+                chargingSchedulePeriod: [{ startPeriod: 0, limit: 5000 }],
+              }
+      answer: { status: Accepted }
+  # Nothing limits the EVSE before the schedule starts.
+  - expectConnector: { powerW: { $gt: 7000 }, limitW: { $exists: false } }
+  - expectConnector: { powerW: 5000, limitW: 5000, within: 10s }
+---
+name: TC_K_38_CS A station without smart charging ignores the profile of a remote start
+station: { id: REG201-SC-NOSC, persona: core-only-2.0.1 }
+steps:
+  - csmsCall:
+      action: RequestStartTransaction
+      payload:
+        idToken: { idToken: TAG-R, type: ISO14443 }
+        remoteStartId: 38
+        evseId: 1
+        chargingProfile:
+          id: 81
+          stackLevel: 0
+          chargingProfilePurpose: TxProfile
+          chargingProfileKind: Relative
+          chargingSchedule:
+            [
+              {
+                id: 1,
+                chargingRateUnit: W,
+                chargingSchedulePeriod: [{ startPeriod: 0, limit: 2000 }],
+              },
+            ]
+      answer: { status: Accepted }
+  - plugIn: { ev: compact-40kwh }
+  - expect:
+      {
+        sent: TransactionEvent,
+        payload: { eventType: Started, transactionInfo: { remoteStartId: 38 } },
+      }
+  - expectConnector: { chargingState: Charging, powerW: { $gt: 7000 }, limitW: { $exists: false } }

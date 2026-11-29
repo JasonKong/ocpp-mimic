@@ -1,0 +1,584 @@
+# More CSMS-side test cases with CitrineOS as the CSMS (T155): flows the
+# station drives and CitrineOS answers, and commands through its REST API.
+# Each transaction uses an idToken of its own (tokens.txt).
+name: TC_C_08_CSMS A cached Accepted idToken starts at once
+csms: ws://localhost:8081
+station:
+  {
+    id: MIMIC-C08,
+    persona: regression-2.0.1,
+    deviceModel: { AuthCtrlr: { LocalPreAuthorize: true } },
+  }
+vars: { CITRINE: http://localhost:8080 }
+steps:
+  - presentCard: { idToken: AA000070, result: authorized }
+  - expect: { sent: Authorize, answer: { idTokenInfo: { status: Accepted } } }
+  - presentCard: { idToken: AA000070, result: stopping }
+  # Cached: the next start goes without Authorize, and CitrineOS takes the transaction.
+  - presentCard: { idToken: AA000070, result: authorized }
+  - expectNo: { sent: Authorize, within: 500ms }
+  - plugIn: {}
+  - expect:
+      {
+        sent: TransactionEvent,
+        payload: { eventType: Started },
+        answer: { idTokenInfo: { status: Accepted } },
+      }
+  - presentCard: { idToken: AA000070, result: stopping }
+  - expect: { sent: TransactionEvent, payload: { eventType: Ended }, answer: {} }
+---
+name: TC_C_38_CSMS ClearCache on a station whose cache is off
+csms: ws://localhost:8081
+station:
+  { id: MIMIC-C38, persona: regression-2.0.1, deviceModel: { AuthCacheCtrlr: { Enabled: false } } }
+vars: { CITRINE: http://localhost:8080 }
+steps:
+  - http:
+      method: POST
+      url: '{{CITRINE}}/dev/token'
+      json: { roles: [admin], tenantId: 1 }
+      save: { TOKEN: $.json.accessToken }
+  - http:
+      method: POST
+      url: '{{CITRINE}}/ocpp/2.0.1/evdriver/clearCache?identifier=MIMIC-C38&tenantId=1'
+      headers: { authorization: 'Bearer {{TOKEN}}' }
+      json: {}
+  - expect: { received: ClearCache, answer: { status: Rejected } }
+---
+name: TC_C_49_CSMS A Master Pass stops every transaction
+csms: ws://localhost:8081
+station:
+  {
+    id: MIMIC-C49,
+    persona: regression-2.0.1,
+    deviceModel: { AuthCtrlr: { MasterPassGroupId: MIMIC-MASTER } },
+  }
+vars: { CITRINE: http://localhost:8080 }
+steps:
+  - presentCard: { idToken: AA000071, result: authorized }
+  - plugIn: {}
+  - expect: { sent: TransactionEvent, payload: { eventType: Started }, answer: {} }
+  - presentCard: { idToken: AA000072, evse: 2, result: authorized }
+  - plugIn: { evse: 2 }
+  - expect: { sent: TransactionEvent, payload: { eventType: Started, evse: { id: 2 } }, answer: {} }
+  - presentCard: { idToken: AA00007A, result: stopping }
+  - expect:
+      {
+        sent: Authorize,
+        payload: { idToken: { idToken: AA00007A } },
+        answer: { idTokenInfo: { groupIdToken: { idToken: MIMIC-MASTER } } },
+      }
+  - expect:
+      {
+        sent: TransactionEvent,
+        payload: { eventType: Ended, transactionInfo: { stoppedReason: MasterPass } },
+        answer: {},
+      }
+  - expect:
+      {
+        sent: TransactionEvent,
+        payload: { eventType: Ended, transactionInfo: { stoppedReason: MasterPass } },
+        answer: {},
+      }
+---
+name: TC_C_20_CSMS CitrineOS answers a transaction of an idToken it does not know
+csms: ws://localhost:8081
+station:
+  id: MIMIC-C20
+  persona: regression-2.0.1
+  deviceModel: { AuthCtrlr: { OfflineTxForUnknownIdEnabled: true } }
+steps:
+  - expect: { sent: BootNotification, answer: { status: Accepted } }
+  - offline: { mode: clean }
+  - presentCard: { idToken: AA00007F, result: authorized }
+  - plugIn: {}
+  - online: {}
+  # Started offline; CitrineOS does not accept the idToken in its answer (E05).
+  - expect:
+      sent: TransactionEvent
+      payload: { eventType: Started, offline: true }
+      answer: { idTokenInfo: { status: { $ne: Accepted } } }
+      within: 15s
+  - expect:
+      {
+        sent: TransactionEvent,
+        payload: { eventType: Ended, triggerReason: Deauthorized },
+        answer: {},
+      }
+---
+name: TC_E_20_CSMS and TC_E_38_CSMS An EV that is not ready, then unplugged at the EV
+csms: ws://localhost:8081
+station: { id: MIMIC-E20, persona: regression-2.0.1 }
+vars: { CITRINE: http://localhost:8080 }
+steps:
+  - plugIn: {}
+  - evSuspend: {}
+  - presentCard: { idToken: AA000073, result: authorized }
+  - expect: { sent: Authorize, answer: { idTokenInfo: { status: Accepted } } }
+  - expect:
+      {
+        sent: TransactionEvent,
+        payload: { transactionInfo: { chargingState: SuspendedEV } },
+        answer: {},
+      }
+  - evResume: {}
+  - expect:
+      {
+        sent: TransactionEvent,
+        payload: { transactionInfo: { chargingState: Charging } },
+        answer: {},
+      }
+  - unplug: {}
+  - expect:
+      sent: TransactionEvent
+      payload:
+        {
+          eventType: Ended,
+          triggerReason: EVCommunicationLost,
+          transactionInfo: { stoppedReason: EVDisconnected },
+        }
+      answer: {}
+---
+name: TC_E_21_CSMS With TxStopPoint Authorized a remote stop from CitrineOS ends the transaction
+csms: ws://localhost:8081
+station:
+  {
+    id: MIMIC-E21,
+    persona: regression-2.0.1,
+    deviceModel: { TxCtrlr: { TxStopPoint: Authorized } },
+  }
+vars: { CITRINE: http://localhost:8080 }
+steps:
+  - http:
+      method: POST
+      url: '{{CITRINE}}/dev/token'
+      json: { roles: [admin], tenantId: 1 }
+      save: { TOKEN: $.json.accessToken }
+  - presentCard: { idToken: AA000074, result: authorized }
+  - expect: { sent: Authorize, answer: { idTokenInfo: { status: Accepted } } }
+  - plugIn: {}
+  - expect:
+      sent: TransactionEvent
+      payload: { eventType: Started }
+      answer: {}
+      save: { tx: $.payload.transactionInfo.transactionId }
+  - http:
+      method: POST
+      url: '{{CITRINE}}/ocpp/2.0.1/evdriver/requestStopTransaction?identifier=MIMIC-E21&tenantId=1'
+      headers: { authorization: 'Bearer {{TOKEN}}' }
+      json: { transactionId: '{{tx}}' }
+  - expect: { received: RequestStopTransaction, answer: { status: Accepted } }
+  - expect:
+      sent: TransactionEvent
+      payload:
+        { eventType: Ended, triggerReason: RemoteStop, transactionInfo: { stoppedReason: Remote } }
+      answer: {}
+---
+name: TC_E_26_CSMS With StopTxOnEVSideDisconnect false unplugging at the EV suspends the transaction
+csms: ws://localhost:8081
+station:
+  {
+    id: MIMIC-E26,
+    persona: regression-2.0.1,
+    deviceModel: { TxCtrlr: { StopTxOnEVSideDisconnect: false, TxStopPoint: Authorized } },
+  }
+vars: { CITRINE: http://localhost:8080 }
+steps:
+  - presentCard: { idToken: AA000075, result: authorized }
+  - expect: { sent: Authorize, answer: { idTokenInfo: { status: Accepted } } }
+  - plugIn: {}
+  - expect:
+      sent: TransactionEvent
+      payload: { eventType: Started }
+      answer: {}
+      save: { tx: $.payload.transactionInfo.transactionId }
+  - unplug: {}
+  - expect:
+      sent: TransactionEvent
+      payload:
+        {
+          eventType: Updated,
+          triggerReason: EVCommunicationLost,
+          transactionInfo: { chargingState: Idle },
+        }
+      answer: {}
+  - plugIn: {}
+  - expect:
+      {
+        sent: TransactionEvent,
+        payload: { eventType: Updated, transactionInfo: { chargingState: Charging } },
+        answer: {},
+      }
+  - presentCard: { idToken: AA000075, result: stopping }
+  - expect: { sent: TransactionEvent, payload: { eventType: Ended }, answer: {} }
+---
+name: TC_F_03_CSMS Remote start first, with AuthorizeRemoteStart false
+csms: ws://localhost:8081
+station:
+  {
+    id: MIMIC-F03,
+    persona: regression-2.0.1,
+    deviceModel: { AuthCtrlr: { AuthorizeRemoteStart: false } },
+  }
+vars: { CITRINE: http://localhost:8080 }
+steps:
+  - http:
+      method: POST
+      url: '{{CITRINE}}/dev/token'
+      json: { roles: [admin], tenantId: 1 }
+      save: { TOKEN: $.json.accessToken }
+  - http:
+      method: POST
+      url: '{{CITRINE}}/ocpp/2.0.1/evdriver/requestStartTransaction?identifier=MIMIC-F03&tenantId=1'
+      headers: { authorization: 'Bearer {{TOKEN}}' }
+      json: { idToken: { idToken: AA000076, type: ISO14443 }, remoteStartId: 23, evseId: 1 }
+  - expect: { received: RequestStartTransaction, answer: { status: Accepted } }
+  - expectNo: { sent: Authorize, within: 500ms }
+  - plugIn: {}
+  - expect:
+      sent: TransactionEvent
+      payload: { eventType: Started, transactionInfo: { remoteStartId: 23 } }
+      answer: {}
+      save: { tx: $.payload.transactionInfo.transactionId }
+  - http:
+      method: POST
+      url: '{{CITRINE}}/ocpp/2.0.1/evdriver/requestStopTransaction?identifier=MIMIC-F03&tenantId=1'
+      headers: { authorization: 'Bearer {{TOKEN}}' }
+      json: { transactionId: '{{tx}}' }
+  - expect: { sent: TransactionEvent, payload: { eventType: Ended }, answer: {} }
+---
+name: TC_K_15_CSMS SetChargingProfile to a station without smart charging
+csms: ws://localhost:8081
+station: { id: MIMIC-K15, persona: core-only-2.0.1 }
+vars: { CITRINE: http://localhost:8080 }
+steps:
+  - http:
+      method: POST
+      url: '{{CITRINE}}/dev/token'
+      json: { roles: [admin], tenantId: 1 }
+      save: { TOKEN: $.json.accessToken }
+  - http:
+      method: POST
+      url: '{{CITRINE}}/ocpp/2.0.1/smartcharging/setChargingProfile?identifier=MIMIC-K15&tenantId=1'
+      headers: { authorization: 'Bearer {{TOKEN}}' }
+      json:
+        {
+          evseId: 1,
+          chargingProfile:
+            {
+              id: 115,
+              stackLevel: 0,
+              chargingProfilePurpose: TxDefaultProfile,
+              chargingProfileKind: Absolute,
+              chargingSchedule:
+                [
+                  {
+                    id: 1,
+                    startSchedule: '2026-01-01T00:00:00Z',
+                    chargingRateUnit: W,
+                    chargingSchedulePeriod: [{ startPeriod: 0, limit: 4000 }],
+                  },
+                ],
+            },
+        }
+  # Not supported: the station answers CALLERROR NotSupported.
+  - expect: { received: SetChargingProfile }
+---
+name: TC_L_02_CSMS Secure firmware update with a scheduled installation
+csms: ws://localhost:8081
+station:
+  id: MIMIC-L02
+  persona: regression-2.0.1
+  security: { manufacturerRoot: 'test-pki:ca.crt' }
+vars:
+  CITRINE: http://localhost:8080
+  signer: |
+    -----BEGIN CERTIFICATE-----
+    MIIDWTCCAkGgAwIBAgIJANpl6eJKs6qVMA0GCSqGSIb3DQEBCwUAMDIxEzARBgNV
+    BAoMCm9jcHAtbWltaWMxGzAZBgNVBAMMEm9jcHAtbWltaWMgVGVzdCBDQTAeFw0y
+    NjExMTQwODM4MTFaFw00NjExMDkwODM4MTFaMDIxEzARBgNVBAoMCm9jcHAtbWlt
+    aWMxGzAZBgNVBAMMEm9jcHAtbWltaWMtdGVzdC1jcDCCASIwDQYJKoZIhvcNAQEB
+    BQADggEPADCCAQoCggEBAN6I+NGA1+retm1S4nowAKGLUK/5RVnShvlY0xQh6Drp
+    T7hKw35PAJDzuhNnoUzX38aLpBlPKv6iRG+yxJliCcO8/O9oUdE7EZLmO6uX8pnB
+    kDh0ePZDUzxEqxOa8kcl8cPDQqmEhuaY4xYe0palTfYc/HIIq4ZGPMh/BCo/uIKy
+    f98QPHkHsPVusvgM5HNgwYlgsIkEo0zMiUyGGWuMRWz1S4cBsZLKq03Kp2dKEd5M
+    kip0n3dm9qoVgS9eZx9NKCcWf6TzQen33BODCYOAVXOfpUfGdFGmwEVgQUXkGti0
+    4E8/+Q5hLaoa3CW5lPtlwpvgJLgRQdGQK3Rs48KCKOMCAwEAAaNyMHAwCQYDVR0T
+    BAIwADAOBgNVHQ8BAf8EBAMCBaAwEwYDVR0lBAwwCgYIKwYBBQUHAwIwHQYDVR0O
+    BBYEFB5b/9tnBfTff5j3Ri+RUFl0CCPfMB8GA1UdIwQYMBaAFEpiHVbhiwpBXr0O
+    JNRVWsVny3DTMA0GCSqGSIb3DQEBCwUAA4IBAQAzqarRB+DQimUpUSSetDP5elLp
+    jSCexpo+yShSk+QtoZmjXEeFXS8KQ4iO3YIykb3xSopONmCHokGnFUvJR/XqptNf
+    8i8wLn6jtwC8HccSnA4O0zwPhwAt5iMupsWFa8uuISwTySYXAZ6lfIcYZFhkvJrY
+    VMhHS71bJPAr9nsfQmb9lyDw15P0rHHy2AFAzSW7/dXIhfJaRuAeKaiWWUL7DDKs
+    mTY6kyvSMMAWwaHNoVW7RC0Tsm6hT64Cm4H4QtfbrX1dcMHObwpczis17HonKnYY
+    FL4HbuetfXOl/1nTdnHLobDKk7V+moH2FFQcdPCiiKzmhtw3EPQGEzPSl31Q
+    -----END CERTIFICATE-----
+steps:
+  - http:
+      method: POST
+      url: '{{CITRINE}}/dev/token'
+      json: { roles: [admin], tenantId: 1 }
+      save: { TOKEN: $.json.accessToken }
+  - http:
+      method: POST
+      url: '{{CITRINE}}/ocpp/2.0.1/configuration/updateFirmware?identifier=MIMIC-L02&tenantId=1'
+      headers: { authorization: 'Bearer {{TOKEN}}' }
+      json:
+        {
+          requestId: 12,
+          firmware:
+            {
+              location: 'ftp://fw.example.com/fw-5.0.0.bin',
+              retrieveDateTime: '2020-01-01T00:00:00Z',
+              signingCertificate: '{{signer}}',
+              signature: c2lnbmF0dXJl,
+              installDateTime: '{{now+4s}}',
+            },
+        }
+      expect: { json: [{ success: true }] }
+  - expect: { received: UpdateFirmware, answer: { status: Accepted } }
+  - expect:
+      {
+        sent: FirmwareStatusNotification,
+        payload: { status: Downloading, requestId: 12 },
+        answer: {},
+      }
+  - expect:
+      {
+        sent: FirmwareStatusNotification,
+        payload: { status: SignatureVerified, requestId: 12 },
+        answer: {},
+      }
+  - expect:
+      {
+        sent: FirmwareStatusNotification,
+        payload: { status: InstallScheduled, requestId: 12 },
+        answer: {},
+      }
+  - expect:
+      {
+        sent: FirmwareStatusNotification,
+        payload: { status: Installing, requestId: 12 },
+        answer: {},
+        within: 10s,
+      }
+  - expect: { sent: BootNotification, payload: { reason: FirmwareUpdate }, within: 15s }
+  - expect:
+      {
+        sent: FirmwareStatusNotification,
+        payload: { status: Installed, requestId: 12 },
+        answer: {},
+      }
+---
+name: TC_L_03_CSMS Secure firmware update with a scheduled download
+csms: ws://localhost:8081
+station:
+  id: MIMIC-L03
+  persona: regression-2.0.1
+  security: { manufacturerRoot: 'test-pki:ca.crt' }
+vars:
+  CITRINE: http://localhost:8080
+  signer: |
+    -----BEGIN CERTIFICATE-----
+    MIIDWTCCAkGgAwIBAgIJANpl6eJKs6qVMA0GCSqGSIb3DQEBCwUAMDIxEzARBgNV
+    BAoMCm9jcHAtbWltaWMxGzAZBgNVBAMMEm9jcHAtbWltaWMgVGVzdCBDQTAeFw0y
+    NjExMTQwODM4MTFaFw00NjExMDkwODM4MTFaMDIxEzARBgNVBAoMCm9jcHAtbWlt
+    aWMxGzAZBgNVBAMMEm9jcHAtbWltaWMtdGVzdC1jcDCCASIwDQYJKoZIhvcNAQEB
+    BQADggEPADCCAQoCggEBAN6I+NGA1+retm1S4nowAKGLUK/5RVnShvlY0xQh6Drp
+    T7hKw35PAJDzuhNnoUzX38aLpBlPKv6iRG+yxJliCcO8/O9oUdE7EZLmO6uX8pnB
+    kDh0ePZDUzxEqxOa8kcl8cPDQqmEhuaY4xYe0palTfYc/HIIq4ZGPMh/BCo/uIKy
+    f98QPHkHsPVusvgM5HNgwYlgsIkEo0zMiUyGGWuMRWz1S4cBsZLKq03Kp2dKEd5M
+    kip0n3dm9qoVgS9eZx9NKCcWf6TzQen33BODCYOAVXOfpUfGdFGmwEVgQUXkGti0
+    4E8/+Q5hLaoa3CW5lPtlwpvgJLgRQdGQK3Rs48KCKOMCAwEAAaNyMHAwCQYDVR0T
+    BAIwADAOBgNVHQ8BAf8EBAMCBaAwEwYDVR0lBAwwCgYIKwYBBQUHAwIwHQYDVR0O
+    BBYEFB5b/9tnBfTff5j3Ri+RUFl0CCPfMB8GA1UdIwQYMBaAFEpiHVbhiwpBXr0O
+    JNRVWsVny3DTMA0GCSqGSIb3DQEBCwUAA4IBAQAzqarRB+DQimUpUSSetDP5elLp
+    jSCexpo+yShSk+QtoZmjXEeFXS8KQ4iO3YIykb3xSopONmCHokGnFUvJR/XqptNf
+    8i8wLn6jtwC8HccSnA4O0zwPhwAt5iMupsWFa8uuISwTySYXAZ6lfIcYZFhkvJrY
+    VMhHS71bJPAr9nsfQmb9lyDw15P0rHHy2AFAzSW7/dXIhfJaRuAeKaiWWUL7DDKs
+    mTY6kyvSMMAWwaHNoVW7RC0Tsm6hT64Cm4H4QtfbrX1dcMHObwpczis17HonKnYY
+    FL4HbuetfXOl/1nTdnHLobDKk7V+moH2FFQcdPCiiKzmhtw3EPQGEzPSl31Q
+    -----END CERTIFICATE-----
+steps:
+  - http:
+      method: POST
+      url: '{{CITRINE}}/dev/token'
+      json: { roles: [admin], tenantId: 1 }
+      save: { TOKEN: $.json.accessToken }
+  - http:
+      method: POST
+      url: '{{CITRINE}}/ocpp/2.0.1/configuration/updateFirmware?identifier=MIMIC-L03&tenantId=1'
+      headers: { authorization: 'Bearer {{TOKEN}}' }
+      json:
+        {
+          requestId: 13,
+          firmware:
+            {
+              location: 'ftp://fw.example.com/fw-5.0.0.bin',
+              retrieveDateTime: '{{now+4s}}',
+              signingCertificate: '{{signer}}',
+              signature: c2lnbmF0dXJl,
+            },
+        }
+      expect: { json: [{ success: true }] }
+  - expect: { received: UpdateFirmware, answer: { status: Accepted } }
+  - expect:
+      {
+        sent: FirmwareStatusNotification,
+        payload: { status: DownloadScheduled, requestId: 13 },
+        answer: {},
+      }
+  - expect:
+      {
+        sent: FirmwareStatusNotification,
+        payload: { status: Downloading, requestId: 13 },
+        answer: {},
+        within: 10s,
+      }
+  - expect:
+      {
+        sent: FirmwareStatusNotification,
+        payload: { status: Installing, requestId: 13 },
+        answer: {},
+      }
+  - expect: { sent: BootNotification, payload: { reason: FirmwareUpdate }, within: 15s }
+  - expect:
+      {
+        sent: FirmwareStatusNotification,
+        payload: { status: Installed, requestId: 13 },
+        answer: {},
+      }
+---
+name: TC_L_09_CSMS Secure firmware update - InstallationFailed
+csms: ws://localhost:8081
+station:
+  id: MIMIC-L09
+  persona: firmware-install-fails-2.0.1
+  security: { manufacturerRoot: 'test-pki:ca.crt' }
+vars:
+  CITRINE: http://localhost:8080
+  signer: |
+    -----BEGIN CERTIFICATE-----
+    MIIDWTCCAkGgAwIBAgIJANpl6eJKs6qVMA0GCSqGSIb3DQEBCwUAMDIxEzARBgNV
+    BAoMCm9jcHAtbWltaWMxGzAZBgNVBAMMEm9jcHAtbWltaWMgVGVzdCBDQTAeFw0y
+    NjExMTQwODM4MTFaFw00NjExMDkwODM4MTFaMDIxEzARBgNVBAoMCm9jcHAtbWlt
+    aWMxGzAZBgNVBAMMEm9jcHAtbWltaWMtdGVzdC1jcDCCASIwDQYJKoZIhvcNAQEB
+    BQADggEPADCCAQoCggEBAN6I+NGA1+retm1S4nowAKGLUK/5RVnShvlY0xQh6Drp
+    T7hKw35PAJDzuhNnoUzX38aLpBlPKv6iRG+yxJliCcO8/O9oUdE7EZLmO6uX8pnB
+    kDh0ePZDUzxEqxOa8kcl8cPDQqmEhuaY4xYe0palTfYc/HIIq4ZGPMh/BCo/uIKy
+    f98QPHkHsPVusvgM5HNgwYlgsIkEo0zMiUyGGWuMRWz1S4cBsZLKq03Kp2dKEd5M
+    kip0n3dm9qoVgS9eZx9NKCcWf6TzQen33BODCYOAVXOfpUfGdFGmwEVgQUXkGti0
+    4E8/+Q5hLaoa3CW5lPtlwpvgJLgRQdGQK3Rs48KCKOMCAwEAAaNyMHAwCQYDVR0T
+    BAIwADAOBgNVHQ8BAf8EBAMCBaAwEwYDVR0lBAwwCgYIKwYBBQUHAwIwHQYDVR0O
+    BBYEFB5b/9tnBfTff5j3Ri+RUFl0CCPfMB8GA1UdIwQYMBaAFEpiHVbhiwpBXr0O
+    JNRVWsVny3DTMA0GCSqGSIb3DQEBCwUAA4IBAQAzqarRB+DQimUpUSSetDP5elLp
+    jSCexpo+yShSk+QtoZmjXEeFXS8KQ4iO3YIykb3xSopONmCHokGnFUvJR/XqptNf
+    8i8wLn6jtwC8HccSnA4O0zwPhwAt5iMupsWFa8uuISwTySYXAZ6lfIcYZFhkvJrY
+    VMhHS71bJPAr9nsfQmb9lyDw15P0rHHy2AFAzSW7/dXIhfJaRuAeKaiWWUL7DDKs
+    mTY6kyvSMMAWwaHNoVW7RC0Tsm6hT64Cm4H4QtfbrX1dcMHObwpczis17HonKnYY
+    FL4HbuetfXOl/1nTdnHLobDKk7V+moH2FFQcdPCiiKzmhtw3EPQGEzPSl31Q
+    -----END CERTIFICATE-----
+steps:
+  - http:
+      method: POST
+      url: '{{CITRINE}}/dev/token'
+      json: { roles: [admin], tenantId: 1 }
+      save: { TOKEN: $.json.accessToken }
+  - http:
+      method: POST
+      url: '{{CITRINE}}/ocpp/2.0.1/configuration/updateFirmware?identifier=MIMIC-L09&tenantId=1'
+      headers: { authorization: 'Bearer {{TOKEN}}' }
+      json:
+        {
+          requestId: 19,
+          firmware:
+            {
+              location: 'ftp://fw.example.com/fw-5.0.0.bin',
+              retrieveDateTime: '2020-01-01T00:00:00Z',
+              signingCertificate: '{{signer}}',
+              signature: c2lnbmF0dXJl,
+            },
+        }
+      expect: { json: [{ success: true }] }
+  - expect: { received: UpdateFirmware, answer: { status: Accepted } }
+  - expect:
+      {
+        sent: FirmwareStatusNotification,
+        payload: { status: Installing, requestId: 19 },
+        answer: {},
+      }
+  - expect:
+      {
+        sent: FirmwareStatusNotification,
+        payload: { status: InstallationFailed, requestId: 19 },
+        answer: {},
+        within: 30s,
+      }
+---
+name: TC_N_62_CSMS Customer information by customerIdentifier, cleared and reported
+csms: ws://localhost:8081
+station: { id: MIMIC-N62, persona: regression-2.0.1 }
+vars: { CITRINE: http://localhost:8080 }
+steps:
+  - http:
+      method: POST
+      url: '{{CITRINE}}/dev/token'
+      json: { roles: [admin], tenantId: 1 }
+      save: { TOKEN: $.json.accessToken }
+  - http:
+      method: POST
+      url: '{{CITRINE}}/ocpp/2.0.1/reporting/customerInformation?identifier=MIMIC-N62&tenantId=1'
+      headers: { authorization: 'Bearer {{TOKEN}}' }
+      json: { requestId: 62, report: true, clear: true, customerIdentifier: customer-62 }
+  - expect: { received: CustomerInformation, answer: { status: Accepted } }
+  - expect: { sent: NotifyCustomerInformation, payload: { requestId: 62 }, answer: {} }
+
+---
+name: TC_C_40_CSMS and TC_C_43_CSMS Group idTokens from the local list, one with a bad status
+csms: ws://localhost:8081
+station:
+  id: MIMIC-C40
+  persona: regression-2.0.1
+  deviceModel: { AuthCtrlr: { LocalPreAuthorize: true } }
+vars: { CITRINE: http://localhost:8080 }
+steps:
+  - http:
+      method: POST
+      url: '{{CITRINE}}/dev/token'
+      json: { roles: [admin], tenantId: 1 }
+      save: { TOKEN: $.json.accessToken }
+  - http:
+      method: POST
+      url: '{{CITRINE}}/ocpp/2.0.1/evdriver/sendLocalList?identifier=MIMIC-C40&tenantId=1'
+      headers: { authorization: 'Bearer {{TOKEN}}' }
+      json:
+        versionNumber: 1
+        updateType: Full
+        localAuthorizationList:
+          - idToken: { idToken: AA000077, type: ISO14443 }
+            idTokenInfo: { status: Accepted, groupIdToken: { idToken: MIMIC-GROUP, type: Central } }
+          - idToken: { idToken: AA000078, type: ISO14443 }
+            idTokenInfo: { status: Accepted, groupIdToken: { idToken: MIMIC-GROUP, type: Central } }
+          - idToken: { idToken: AA000079, type: ISO14443 }
+            idTokenInfo: { status: Blocked, groupIdToken: { idToken: MIMIC-GROUP, type: Central } }
+  - expect: { received: SendLocalList, answer: { status: Accepted } }
+  - presentCard: { idToken: AA000077, result: authorized }
+  - plugIn: {}
+  - expect: { sent: TransactionEvent, payload: { eventType: Started }, answer: {} }
+  # Listed Blocked: the station asks CitrineOS, which does not accept it; it does not stop.
+  - presentCard: { idToken: AA000079, result: busy }
+  - expect:
+      {
+        sent: Authorize,
+        payload: { idToken: { idToken: AA000079 } },
+        answer: { idTokenInfo: { status: { $ne: Accepted } } },
+      }
+  - expectNo: { sent: TransactionEvent, payload: { eventType: Ended }, within: 500ms }
+  # Listed Accepted in the same group: it stops the transaction without Authorize.
+  - presentCard: { idToken: AA000078, result: stopping }
+  - expect:
+      {
+        sent: TransactionEvent,
+        payload: { eventType: Ended, triggerReason: StopAuthorized },
+        answer: {},
+      }

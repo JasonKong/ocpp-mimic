@@ -131,7 +131,7 @@ steps:
 # 2.1 keeps 2.0.1's behaviour here. The station reports availability with the
 # StatusNotification these scenarios expect (statusnotification-2.1), and every
 # frame is checked against OCA's 2.1 schemas.
-name: 2.1 TC_K_60_CS and TC_K_05_CS A TxProfile caps a running transaction until it is cleared
+name: 2.1 K02, TC_K_60_CS and TC_K_05_CS A TxProfile from the CSMS caps a running transaction until it is cleared
 station: { id: REG21X-SC-TX, persona: statusnotification-2.1 }
 steps:
   - presentCard: { idToken: TAG-1, result: authorized }
@@ -451,3 +451,62 @@ steps:
           transactionInfo: { chargingState: SuspendedEVSE },
         }
   - expectConnector: { powerW: 0, chargingState: SuspendedEVSE }
+---
+name: K06 and K07 Charging profiles keep applying while the station is offline
+station:
+  id: REG21-SC-OFFLINE
+  persona: regression-2.1
+  deviceModel: { AuthCtrlr: { OfflineTxForUnknownIdEnabled: true } }
+steps:
+  - csmsCall:
+      action: SetChargingProfile
+      payload:
+        evseId: 1
+        chargingProfile:
+          id: 71
+          stackLevel: 0
+          chargingProfilePurpose: TxDefaultProfile
+          chargingProfileKind: Absolute
+          chargingSchedule:
+            - {
+                id: 71,
+                startSchedule: '2026-01-01T00:00:00Z',
+                chargingRateUnit: W,
+                chargingSchedulePeriod: [{ startPeriod: 0, limit: 5000 }],
+              }
+      answer: { status: Accepted }
+  # K07: offline when the transaction starts, the TxDefaultProfile limits it.
+  - offline: { mode: clean }
+  - presentCard: { idToken: TAG-1, result: authorized }
+  - plugIn: { ev: compact-40kwh }
+  - expectConnector: { chargingState: Charging, powerW: 5000, limitW: 5000 }
+  - online: {}
+  - expect:
+      sent: TransactionEvent
+      payload: { eventType: Started, offline: true }
+      save: { tx: $.payload.transactionInfo.transactionId }
+      within: 15s
+  - csmsCall:
+      action: SetChargingProfile
+      payload:
+        evseId: 1
+        chargingProfile:
+          id: 72
+          stackLevel: 1
+          chargingProfilePurpose: TxProfile
+          chargingProfileKind: Relative
+          transactionId: '{{tx}}'
+          chargingSchedule:
+            [
+              {
+                id: 72,
+                chargingRateUnit: W,
+                chargingSchedulePeriod: [{ startPeriod: 0, limit: 3000 }],
+              },
+            ]
+      answer: { status: Accepted }
+  - expectConnector: { powerW: 3000, limitW: 3000 }
+  # K06: offline during the transaction, the TxProfile still applies.
+  - offline: { mode: clean }
+  - wait: 1s
+  - expectConnector: { chargingState: Charging, powerW: 3000, limitW: 3000 }

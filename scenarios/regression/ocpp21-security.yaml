@@ -2,7 +2,7 @@
 # (T100): 2.1 keeps 2.0.1's security behaviour, adds a requestId to SignCertificate
 # that the built-in CSMS echoes (A02.FR.24, .25), and checks every frame against
 # OCA's 2.1 schemas.
-name: 2.1 TC_A_01_CS Basic Auth with Security Profile 1, and a new BasicAuthPassword
+name: 2.1 TC_A_01_CS and TC_A_09_CS Basic Auth with Security Profile 1, and a new BasicAuthPassword used on the next connection
 csmsOptions: { passwords: { REG21S-SEC-1: station-key-0001 } }
 station:
   id: REG21S-SEC-1
@@ -386,3 +386,52 @@ steps:
       answer: { status: Accepted }
   - expect: { sent: LogStatusNotification, payload: { status: Uploading, requestId: 9 } }
   - expect: { sent: LogStatusNotification, payload: { status: Uploaded, requestId: 9 } }
+---
+name: 2.1 TC_A_10_CS A BasicAuthPassword that is not 16 to 40 passwordString characters is refused
+csmsOptions: { passwords: { REG21C-PW-SHORT: station-key-0010 } }
+station:
+  id: REG21C-PW-SHORT
+  persona: statusnotification-2.1
+  password: station-key-0010
+  security: { profile: 1 }
+steps:
+  - expect: { sent: BootNotification }
+  - csmsCall:
+      action: SetVariables
+      payload:
+        setVariableData:
+          - component: { name: SecurityCtrlr }
+            variable: { name: BasicAuthPassword }
+            attributeValue: too-short-key
+      answer: { setVariableResult: [{ attributeStatus: Rejected }] }
+  # The old password still connects.
+  - offline: { mode: clean }
+  - online: {}
+  - expectStation: { registration: Accepted, transport: open, within: 15s }
+---
+name: L02 An unsigned firmware update on a 2.1 station, reboot and Installed
+station: { id: REG21-FW-UNSIGNED, persona: regression-2.1 }
+steps:
+  - csmsCall:
+      action: UpdateFirmware
+      payload:
+        requestId: 102
+        firmware:
+          {
+            location: 'ftp://fw.example.com/fw-5.0.0.bin',
+            retrieveDateTime: '2020-01-01T00:00:00Z',
+          }
+      answer: { status: Accepted }
+  - expect: { sent: FirmwareStatusNotification, payload: { status: Downloading, requestId: 102 } }
+  - expect: { sent: FirmwareStatusNotification, payload: { status: Downloaded, requestId: 102 } }
+  # No signature: nothing to verify (L02).
+  - expect: { sent: FirmwareStatusNotification, payload: { status: Installing, requestId: 102 } }
+  - expect:
+      sent: BootNotification
+      payload: { reason: FirmwareUpdate, chargingStation: { firmwareVersion: 5.0.0 } }
+      within: 15s
+  - expect: { sent: FirmwareStatusNotification, payload: { status: Installed, requestId: 102 } }
+  - expectNo:
+      sent: FirmwareStatusNotification
+      payload: { status: SignatureVerified }
+      within: 100ms

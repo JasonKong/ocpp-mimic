@@ -260,6 +260,35 @@ describe('a 2.0.1 station: boot and registration', () => {
     expect(calls('BootNotification')).toHaveLength(3);
     expect(statuses()).toEqual(['1/1:Occupied', '2/1:Available']);
   });
+
+  it('answers SecurityError to CSMS calls while its boot is Rejected, not while Pending (B03.FR.08)', async () => {
+    let status = 'Pending';
+    const { cp, csmsCall, advance, boot } = setup({
+      csms: {
+        BootNotification: () => ({ status, currentTime: new Date(T0).toISOString(), interval: 30 }),
+      },
+    });
+    await boot();
+    // Pending: the CSMS may configure the station (B02.FR.01).
+    expect(
+      await csmsCall('GetVariables', {
+        getVariableData: [
+          { component: { name: 'OCPPCommCtrlr' }, variable: { name: 'HeartbeatInterval' } },
+        ],
+      }),
+    ).toMatchObject({ getVariableResult: [{ attributeStatus: 'Accepted' }] });
+    status = 'Rejected';
+    await advance(30_000);
+    expect(cp.snapshot().registration).toBe('Rejected');
+    expect(
+      await csmsCall('GetBaseReport', { requestId: 1, reportBase: 'FullInventory' }),
+    ).toMatchObject({ type: 4, errorCode: 'SecurityError' });
+    status = 'Accepted';
+    await advance(30_000);
+    expect(await csmsCall('GetBaseReport', { requestId: 2, reportBase: 'FullInventory' })).toEqual({
+      status: 'Accepted',
+    });
+  });
 });
 
 describe('a 2.0.1 station: status and availability', () => {
@@ -1522,6 +1551,36 @@ describe('a 2.0.1 station: transactions', () => {
       meterValue?: { sampledValue: { context?: string; measurand?: string }[] }[];
     };
 
+  it('sends clock-aligned values idle in MeterValues and in events during a transaction; SendDuringIdle pauses them (J01)', async () => {
+    const clockEvents = (h: ReturnType<typeof setup>) =>
+      h.calls('TransactionEvent').filter((c) => c.payload.triggerReason === 'MeterValueClock');
+    const h = setup({ deviceModel: { AlignedDataCtrlr: { Interval: 60 } } });
+    await h.boot();
+    await h.advance(60_000);
+    // Without SendDuringIdle an idle EVSE still reports (J01.FR.14).
+    expect(h.calls('MeterValues').length).toBeGreaterThan(0);
+    await h.present(1, 'TAG-1');
+    h.cp.plugIn(1);
+    await h.settle();
+    await h.advance(60_000);
+    expect(clockEvents(h)).toHaveLength(1);
+
+    const idleOnly = setup({
+      deviceModel: { AlignedDataCtrlr: { Interval: 60, SendDuringIdle: 'true' } },
+    });
+    await idleOnly.boot();
+    await idleOnly.advance(60_000);
+    const idle = idleOnly.calls('MeterValues').length;
+    expect(idle).toBeGreaterThan(0);
+    await idleOnly.present(1, 'TAG-1');
+    idleOnly.cp.plugIn(1);
+    await idleOnly.settle();
+    await idleOnly.advance(120_000);
+    // A transaction runs: nothing clock-aligned, not even for the idle EVSE (J01.FR.20).
+    expect(clockEvents(idleOnly)).toHaveLength(0);
+    expect(idleOnly.calls('MeterValues')).toHaveLength(idle);
+  });
+
   it('starts at PowerPathClosed and ends when the same card stops it', async () => {
     const { cp, present, calls, boot, settle, events, allValid } = setup();
     await boot();
@@ -1699,7 +1758,7 @@ describe('a 2.0.1 station: transactions', () => {
     await cap.present(1, 'TAG-1');
     cap.cp.plugIn(1);
     await cap.settle();
-    expect(cap.events()).toEqual(['Started CablePluggedIn', 'Updated EnergyLimitReached']);
+    expect(cap.events()).toEqual(['Started CablePluggedIn', 'Updated ChargingStateChanged']);
     expect(cap.cp.snapshot().connectors[0]).toMatchObject({
       powerW: 0,
       chargingState: 'SuspendedEVSE',
@@ -2332,6 +2391,48 @@ describe('a 2.0.1 station: security', () => {
     });
   });
 
+  it('keeps the replaced CSMS root as a fallback until the new root verifies the CSMS (M05)', async () => {
+    const tools = fakeTools();
+    const h = setup({
+      extra: { certificateTools: tools, certificates: { centralSystemRoots: [cert('old')] } },
+      deviceModel: { SecurityCtrlr: { AdditionalRootCertificateCheck: 'true' } },
+    });
+    await h.boot();
+    const install = (certificate: string) =>
+      h.csmsCall('InstallCertificate', { certificateType: 'CSMSRootCertificate', certificate });
+    expect(await install(cert('other'))).toEqual({ status: 'Rejected' });
+    expect(await install(cert('new', 'old'))).toEqual({ status: 'Accepted' });
+    expect(h.cp.connectionSecurity().centralSystemRoots).toEqual([cert('new', 'old')]);
+    const listed = async () =>
+      (
+        (await h.csmsCall('GetInstalledCertificateIds', {
+          certificateType: ['CSMSRootCertificate'],
+        })) as { certificateHashDataChain: { certificateHashData: unknown }[] }
+      ).certificateHashDataChain.map((c) => c.certificateHashData);
+    // The old root stays installed as the fallback (M05.FR.12).
+    expect(await listed()).toEqual([hashOf('old'), hashOf('new', 'old')]);
+    // The new root fails: the old one verifies the next attempt (M05.FR.14).
+    h.cp.disconnected();
+    h.cp.connectionFailed();
+    expect(h.cp.connectionSecurity().centralSystemRoots).toEqual([cert('old')]);
+    // Connected through the fallback: it stays, across a restart too.
+    await h.boot();
+    const after = setup({
+      restore: h.cp.persistentState(),
+      extra: { certificateTools: tools },
+      deviceModel: { SecurityCtrlr: { AdditionalRootCertificateCheck: 'true' } },
+    });
+    after.cp.connectionFailed();
+    expect(after.cp.connectionSecurity().centralSystemRoots).toEqual([cert('old')]);
+    // Connected with the new root: the fallback goes (M05.FR.13).
+    h.cp.disconnected();
+    await h.boot();
+    expect(await listed()).toEqual([hashOf('new', 'old')]);
+    h.cp.disconnected();
+    h.cp.connectionFailed();
+    expect(h.cp.connectionSecurity().centralSystemRoots).toEqual([cert('new', 'old')]);
+  });
+
   it('installs, lists and deletes CA certificates (M03 to M05)', async () => {
     const tools = fakeTools();
     const { cp, csmsCall, boot } = setup({
@@ -2508,7 +2609,7 @@ describe('a 2.0.1 station: security', () => {
     expect(cp.connectionSecurity().authorizationKey).toBe('station-key-0000002');
   });
 
-  it('rejects a new BasicAuthPassword with the refuse-password switch (A01)', async () => {
+  it('rejects a new BasicAuthPassword with the refuse-password switch or outside passwordString[16..40] (A01)', async () => {
     const { cp, csmsCall, boot } = setup({
       deviceModel: { SecurityCtrlr: { BasicAuthPassword: 'station-key-0000001' } },
     });
@@ -2528,6 +2629,17 @@ describe('a 2.0.1 station: security', () => {
       setVariableResult: [{ attributeStatus: 'Rejected' }],
     });
     cp.setBehaviour({ refusePassword: false });
+    // Not a passwordString of 16 to 40 characters (A00.FR.205).
+    for (const bad of [
+      'short-key-15chr',
+      'x'.repeat(41),
+      'station key 000002',
+      'station-key-00000#2',
+    ]) {
+      expect(await set(bad)).toMatchObject({
+        setVariableResult: [{ attributeStatus: 'Rejected' }],
+      });
+    }
     expect(await set('station-key-0000002')).toMatchObject({
       setVariableResult: [{ attributeStatus: 'Accepted' }],
     });

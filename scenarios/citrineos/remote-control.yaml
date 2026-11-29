@@ -447,7 +447,7 @@ steps:
       expect: { json: [{ success: true }] }
   - expect: { received: CustomerInformation, answer: { status: Accepted } }
 ---
-name: TC_P_02_CSMS DataTransfer for an unknown vendor
+name: CitrineOS sends a DataTransfer for a vendor the station does not know
 csms: ws://localhost:8081
 station: { id: MIMIC-P02, persona: regression-2.0.1 }
 vars: { CITRINE: http://localhost:8080 }
@@ -464,3 +464,13 @@ steps:
       json: { vendorId: org.example.unknown, messageId: hello }
       expect: { json: [{ success: true }] }
   - expect: { received: DataTransfer, answer: { status: UnknownVendorId } }
+---
+name: TC_P_02_CSMS The station sends CitrineOS a DataTransfer for a vendor it does not know
+csms: ws://localhost:8081
+station: { id: MIMIC-P02-OUT, persona: regression-2.0.1 }
+steps:
+  - dataTransfer: { vendorId: org.example.unknown, messageId: hello }
+  - expect:
+      sent: DataTransfer
+      payload: { vendorId: org.example.unknown, messageId: hello }
+      answer: { status: { $regex: '^(UnknownVendorId|Rejected|UnknownMessageId)$' } }

@@ -72,6 +72,7 @@ steps:
       basicAuth: *steve
       json: { chargeBoxIdList: [REG-STEVE-RESERVE], reservationId: '{{reservation}}' }
       expect: { json: { successResponses: [{ response: Accepted }] } }
+  - expect: { received: CancelReservation, payload: { reservationId: '{{reservation}}' } }
   - expect: { sent: StatusNotification, payload: { connectorId: 1, status: Available } }
 ---
 name: SteVe sets, reads and clears a charging profile
@@ -117,6 +118,7 @@ steps:
           chargingProfilePk: 1001,
         }
       expect: { json: { successResponses: [{ response: Accepted }] } }
+  - expect: { received: ClearChargingProfile, answer: { status: Accepted } }
   - expectStation: { chargingProfiles: [] }
 ---
 name: SteVe updates the firmware and fetches diagnostics
@@ -212,7 +214,8 @@ steps:
       basicAuth: &steve { user: admin, password: '{{env.STEVE_API_SECRET}}' }
       json: { chargeBoxIdList: [REG-STEVE-SECURITY], triggerMessage: Heartbeat }
       expect: { json: { successResponses: [{ response: Accepted }] } }
-  - expect: { sent: Heartbeat, from: step, within: 5s }
+  - expect: { received: ExtendedTriggerMessage, payload: { requestedMessage: Heartbeat } }
+  - expect: { sent: Heartbeat, within: 5s }
   - http:
       method: POST
       url: '{{STEVE_API}}/operations/GetLog'
@@ -243,6 +246,7 @@ steps:
           certificate: '{{root}}',
         }
       expect: { json: { successResponses: [{ response: Accepted }] } }
+  - expect: { received: InstallCertificate, answer: { status: Accepted } }
   - http:
       method: POST
       url: '{{STEVE_API}}/operations/GetInstalledCertificateIds'
@@ -263,6 +267,7 @@ steps:
         signature: c2lnbmF0dXJl
         signingCertificate: '{{signer}}'
       expect: { json: { successResponses: [{ response: Accepted }] } }
+  - expect: { received: SignedUpdateFirmware, answer: { status: Accepted } }
   - expect:
       {
         sent: SignedFirmwareStatusNotification,
@@ -282,6 +287,9 @@ steps:
       basicAuth: *steve
       json: { chargeBoxIdList: [REG-STEVE-SECURITY], triggerMessage: SignChargePointCertificate }
       expect: { json: { successResponses: [{ response: Accepted }] } }
+  - expect:
+      received: ExtendedTriggerMessage
+      payload: { requestedMessage: SignChargePointCertificate }
   - expect:
       sent: SignCertificate
       payload: { csr: { $regex: '^-----BEGIN CERTIFICATE REQUEST-----' } }

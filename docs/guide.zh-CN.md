@@ -638,6 +638,8 @@ ocpp-mimic run my-tests/ --csms ws://127.0.0.1:8081 --var APP=http://127.0.0.1:3
 | `offline` | `mode`：`clean` 或 `half-open` | 模拟断线 |
 | `online` | | 结束断线 |
 | `stopStation`、`startStation` | | 断开或重新连接 |
+| `csmsDisconnect` | | 内置 CSMS 关闭桩的 WebSocket；桩按自己的退避时间重连 |
+| `dataTransfer` | `vendorId`、`messageId`、`data` | 桩发送 DataTransfer；用 `expect: { sent: DataTransfer, answer: ... }` 检查它和应答 |
 | `setBehaviour` | `refuseRemoteStart`、`cableLock`、`failUnlock`、`failCertificates`、`refuseLogs`、`refusePassword`、`failNetworkProfile`、`failLock` | 测试开关（桩的 `behaviour` 也可以设置） |
 | `inject`、`clearInjections` | `type`、参数、`for` | 故障注入 |
 | `wait` | 时长 | 暂停 |
@@ -700,7 +702,7 @@ CSMS 步骤（`csmsCall`、`csmsReply`）只能配合内置 CSMS 使用；测你
 
 ### OCPP 2.0.1
 
-桩由 EVSE 和连接器组成，有带标准控制器组件的 Device Model，交易通过 TransactionEvent 上报。已覆盖：配置管理（启动、报告、变量、网络配置、重置）、授权（本地列表、缓存）、可用性、可配置开始和结束点的交易、远程控制、电表值、智能充电、预约、固件、日志、安全等级和证书，以及车辆的 ISO 15118 充电需求。显示消息、监控、外部充电限值、ISO 15118 证书和本地控制器不在范围内，一律回复 NotSupported。CSMS 用 SetVariables 设置的变量会像 1.6 的 ChangeConfiguration 一样改变桩的行为；你也可以在 persona 或桩的 `deviceModel`、Web UI 的 Device Model 浏览器，或 `PATCH /api/stations/<id>/device-model` 里设置。固件安装等待交易结束期间，桩上报 InstallScheduled，并把空闲的 EVSE 设为 Unavailable，除非 `ChargingStation.AllowNewSessionsPendingFirmwareUpdate` 为 true。
+桩由 EVSE 和连接器组成，有带标准控制器组件的 Device Model，交易通过 TransactionEvent 上报。已覆盖：配置管理（启动、报告、变量、网络配置、重置）、授权（本地列表、缓存）、可用性、可配置开始和结束点的交易、远程控制、电表值、智能充电、预约、固件、日志、安全等级和证书，以及车辆的 ISO 15118 充电需求。显示消息、监控、外部充电限值、ISO 15118 证书和本地控制器不在范围内，一律回复 NotSupported。CSMS 用 SetVariables 设置的变量会像 1.6 的 ChangeConfiguration 一样改变桩的行为；你也可以在 persona 或桩的 `deviceModel`、Web UI 的 Device Model 浏览器，或 `PATCH /api/stations/<id>/device-model` 里设置。固件安装等待交易结束期间，桩上报 InstallScheduled，并把空闲的 EVSE 设为 Unavailable，除非 `ChargingStation.AllowNewSessionsPendingFirmwareUpdate` 为 true。连接断开后，桩按 OCPP-J 的规定重连：等待 `OCPPCommCtrlr.RetryBackOffWaitMinimum` 秒（默认 1），每次失败后加倍，最多加倍 `RetryBackOffRepeatTimes` 次（默认 6），每次再加上不超过 `RetryBackOffRandomRange` 秒（默认 1）的随机时间。CALL 超过 `OCPPCommCtrlr.MessageTimeout`（默认 30 秒）没有应答就算失败；TransactionEvent 之后会按 `MessageAttempts` 重试。时钟对齐的电表值（`AlignedDataCtrlr.Interval`）在 EVSE 空闲时用 MeterValues 发送，交易进行中则放在 TransactionEvent 里；`AlignedDataCtrlr.SendDuringIdle` 为 true 时，只要有交易在进行就都不发送。
 
 场景覆盖了 OCA 的哪些测试用例（OCPP 2.0.1 Part 6），见 [conformance.md](conformance.md)：ocpp-mimic 实现的认证配置（Core、Advanced Security、Local Authorization List Management、Smart Charging 和 Reservation）里的每个测试用例，分充电桩（`_CS`）和 CSMS（`_CSMS`）两个方向，列出覆盖它的场景，或者没有覆盖的原因。场景名以测试用例 ID 开头（例如 `TC_B_01_CS`）就计入。这个页面由 `node tools/conformance.mjs` 从 `conformance/ocpp201.yaml` 生成；场景引用了矩阵里没有的测试用例，或者已覆盖的测试用例失去了场景，CI 都会失败。
 
@@ -989,7 +991,7 @@ API、模板和场景里的桩都可以带 `security: { profile, ca, cert, key }
 | 2 | `wss://`，用 `ca` 校验服务器证书，再加 Basic Auth |
 | 3 | `wss://`，使用客户端证书 `cert` 和 `key` |
 
-CSMS 修改密码（1.6 的 AuthorizationKey，2.x 的 BasicAuthPassword）或提高安全等级后，桩会用新设置重连，失败时回退。证书管理（SignCertificate、CertificateSigned、安装 CA 证书）两个版本都支持。在安全等级 3 下证书续期后，桩用新的客户端证书重连；连不上时，每次尝试轮流使用旧证书和新证书，先连上的那张保留，另一张丢弃（新证书被丢弃时，1.6 的桩会上报 DiscardedRenewedClientCertificate）。启用 AdditionalRootCertificateCheck 时，被新证书替换的 CSMS 根证书在桩连上之前仍可用于验证 CSMS。
+CSMS 修改密码（1.6 的 AuthorizationKey，2.x 的 BasicAuthPassword）或提高安全等级后，桩会用新设置重连，失败时回退。按 OCPP 的要求，2.x 的桩只接受 16 到 40 个字母、数字和 `*-_=:+|@.` 组成的 BasicAuthPassword，其他的一律拒绝。证书管理（SignCertificate、CertificateSigned、安装 CA 证书）两个版本都支持。在安全等级 3 下证书续期后，桩用新的客户端证书重连；连不上时，每次尝试轮流使用旧证书和新证书，先连上的那张保留，另一张丢弃（新证书被丢弃时，1.6 的桩会上报 DiscardedRenewedClientCertificate）。启用 AdditionalRootCertificateCheck 时，被替换的 CSMS 根证书作为备用证书保留在证书库里：桩先用新根证书连接，新根证书验证失败时才用旧的，新根证书验证通过一次连接后再删掉旧的。迁移到另一个网络配置时，桩在新配置上只用新根证书，回退到原来的配置时才用旧根证书。
 
 `packages/engine/test-pki/` 里有一套固定的测试 CA 以及服务器和客户端证书，仅供测试（见其 README；`generate.sh` 可重新生成）。场景里用 `test-pki:<文件>` 引用其中的文件。通过 API 创建的桩，`security` 里的文件必须是 `test-pki:<文件>`，或者 `serve --cert-dir <目录>` 指定的目录下的文件，这样 API 客户端无法让引擎读取其他文件。让内置 CSMS 启用 TLS：
 

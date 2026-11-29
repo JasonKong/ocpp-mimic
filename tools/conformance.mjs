@@ -57,6 +57,8 @@ const STATUS_TEXT = {
 };
 const DIRECTION_KEYS = ['cs', 'csms'];
 const TEST_CASE = /\bTC_[A-Z]_\d+_(?:CSMS|CS)\b/g;
+// `TC_B_12_CS to TC_B_14_CS` names the test cases between too.
+const TEST_CASE_RANGE = /\bTC_([A-Z])_(\d+)_(CSMS|CS) to TC_\1_(\d+)_\3\b/g;
 // A use case id (C25), alone or with a requirement (C18.FR.04); not part of a test case id.
 const USE_CASE = /(?<![A-Za-z0-9_])([A-R]\d{2})(?:\.FR\.\d+)?(?![A-Za-z0-9_])/g;
 const ACTION = /^[A-Z][A-Za-z0-9]+$/;
@@ -135,6 +137,17 @@ export function scenarioInfo(files, versions) {
         const [, base, suffix] = /^(TC_[A-Z]_\d+)_(CSMS|CS)$/.exec(id);
         return { id: base, direction: suffix.toLowerCase() };
       });
+      // The ones between the ends of a range: those the matrix lacks are no error.
+      for (const [, letter, from, suffix, to] of name.matchAll(TEST_CASE_RANGE)) {
+        const width = from.length;
+        for (let n = Number(from) + 1; n < Number(to); n += 1) {
+          const id = `TC_${letter}_${String(n).padStart(width, '0')}`;
+          const direction = suffix.toLowerCase();
+          if (!testCases.some((t) => t.id === id && t.direction === direction)) {
+            testCases.push({ id, direction, inRange: true });
+          }
+        }
+      }
       const useCases = [...new Set([...name.matchAll(USE_CASE)].map((m) => m[1]))];
       const label = `${file}#${index + 1}`;
       const station = scenario.station ?? scenario.stations?.[0];
@@ -164,9 +177,10 @@ export function matrixCases(matrix, version, docs) {
     switch (matrix.match ?? 'testCases') {
       case 'testCases':
         for (const t of doc.testCases) {
-          if (entries[t.id]?.[t.direction] === undefined) {
+          if (entries[t.id]?.[t.direction] !== undefined) add(doc, t.id, t.direction);
+          else if (!t.inRange) {
             problems.push(`${doc.label} names ${tc(t)}, which ${where} does not have`);
-          } else add(doc, t.id, t.direction);
+          }
         }
         break;
       case 'useCases':
@@ -179,7 +193,7 @@ export function matrixCases(matrix, version, docs) {
           const listing = Object.entries(entries).filter(([, e]) =>
             (e.testCases ?? []).includes(tc(t)),
           );
-          if (listing.length === 0) {
+          if (listing.length === 0 && !t.inRange) {
             problems.push(`${doc.label} names ${tc(t)}, which no use case of ${where} lists`);
           }
           for (const [id, entry] of listing) {

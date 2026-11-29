@@ -127,6 +127,8 @@ export interface AuthorizationSettings {
   disableRemoteAuthorization: boolean;
   /** AuthCacheCtrlr.DisablePostAuthorize. */
   disablePostAuthorize: boolean;
+  /** LocalAuthListCtrlr.DisablePostAuthorize; missing is false. */
+  listDisablePostAuthorize?: boolean;
 }
 
 export type LocalDecision =
@@ -154,8 +156,10 @@ export function decideToken(
     : undefined;
   if (settings.online) {
     if (listed !== undefined) {
-      return listed.status === 'Accepted'
-        ? { decision: 'start', info: listed }
+      if (listed.status === 'Accepted') return { decision: 'start', info: listed };
+      // Not Accepted: asked again (C14.FR.03) unless DisablePostAuthorize says no.
+      return settings.listDisablePostAuthorize === true
+        ? { decision: 'reject', info: listed }
         : { decision: 'ask' };
     }
     if (cached !== undefined) {

@@ -51,3 +51,16 @@ steps:
   - expect: { sent: StatusNotification, payload: { evseId: 2, connectorStatus: Unavailable } }
   - fault: { evse: 1, errorCode: GroundFailure }
   - expect: { sent: StatusNotification, payload: { evseId: 1, connectorStatus: Faulted } }
+---
+name: 2.1 TC_G_20_CS A connector that cannot lock its cable reports the problem
+station: { id: REG21-LOCKFAIL, persona: regression-2.1, behaviour: { failLock: true } }
+steps:
+  - plugIn: { ev: compact-40kwh }
+  - expect:
+      sent: NotifyEvent
+      payload:
+        eventData:
+          - trigger: Delta
+            actualValue: 'true'
+            component: { name: ConnectorPlugRetentionLock }
+            variable: { name: Problem }
