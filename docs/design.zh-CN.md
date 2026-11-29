@@ -1943,6 +1943,17 @@ M12 之后确定：度量 ocpp-mimic 覆盖了多少 OCPP，并让 CSMS 团队�
 
 - 已实现（T156）：预认证用例包放在 `scenarios/precert/`（随示例一起发布）：`2.0.1/` 有 73 个场景，涉及 134 个 `_CSMS` 测试用例，每个认证配置一个文件（Core、Local Authorization List Management、Smart Charging、Reservation；Advanced Security 的用例需要能签发证书的 CSMS，而 CitrineOS 测试环境只能通过 ACME 签发）；`1.6/` 有 11 个场景，按功能 profile 编写，因为 OCA 的 1.6 测试用例不公开。这些场景由 CitrineOS 和 SteVe 场景转换而来：每个与具体 CSMS 有关的 `http` 步骤都变成新的 `csmsAction` 步骤（动作和它的 OCPP 载荷），桩 ID 和 idToken 换成占位符。`ocpp-mimic precert [config]` 读取 `precert.yaml`（CSMS、哪一部分、驱动及其 vars、两个桩 ID 或每个场景各用一对、安全等级，以及 CSMS 接受、封禁、已过期、不认识、分组和用作 Master Pass 的 idToken），把桩、安全设置和组填进场景，给每个场景从列表里分配新的有效 token，然后运行。CSMS 驱动（core 里的 `parseCsmsDriver`）把每个动作映射成 `http` 步骤形式的请求，可以有每个场景一次的登录和公共请求头；驱动里的模板还能用路径（`{{payload.evseId}}`、`[*]`、末尾的 `?`）。用例包附带三个驱动：内置 CSMS（其控制 API 的 `call`）、CitrineOS（`/ocpp/<version>/<module>` 下的 REST API）和 SteVe（其 operations API，把 OCPP 请求映射成 SteVe 的参数）。使用 `--interactive` 时改为提示操作员，步骤最多等待五分钟这条 CALL；操作员回调同时拿到结构化的请求，测试用它来扮演操作员。报告按认证配置和测试用例汇总结果（Markdown、JSON，以及每个配置一个 suite 的 JUnit）。内置 CSMS 增加了 `idTokens`（每个 token 的状态和组），这样用例包也能对它运行；它对 DataTransfer 现在回复 UnknownVendorId。运行用例包时发现三个问题，一并修复：runner 把期望的 CALL 与同一消息 ID 的第一个应答配对，而内置 CSMS 重连后会重用 ID；2.x 桩在 CSMS 应答 InstallRebooting 之前就重启了；内置 CSMS 接受任何 DataTransfer。对内置 CSMS，73 个 2.0.1 场景和 11 个 1.6 场景全部通过；对 CitrineOS 73 个全部通过；对 SteVe 11 个全部通过。CI 的 precert 任务运行前两项，CitrineOS workflow 运行 2.0.1 部分，SteVe workflow 运行 1.6 部分。Closes #352。
 
+**已验收（M13）**
+
+M13 的退出标准 G13 在 main d069826 上达成：
+
+- **矩阵（T153 到 T155）。** `conformance/ocpp201.yaml` 列出 Part 5 中五个认证配置的 333 个测试用例，两个方向都有。309 个 `_CS` 方向中，覆盖 291 个、部分覆盖 1 个、未覆盖 5 个、不在范围内 12 个；175 个 `_CSMS` 方向中，覆盖 151 个、未覆盖 16 个、不在范围内 8 个。部分覆盖、未覆盖和不在范围内的每一项都写明了原因。1.6 的测试用例 OCA 不公开，矩阵列出各功能 profile 的 39 个操作：充电桩一侧 39 个全部覆盖，对 SteVe 覆盖 37 个（SteVe 不签发证书，它的 DeleteCertificate 请求格式也没有文档）。2.1 同样没有公开的测试用例，矩阵列出 173 个用例加上 A00：充电桩一侧 174 个方向中覆盖 111 个、不在范围内 61 个、未覆盖 2 个；CSMS 一侧 82 个中覆盖 53 个、不在范围内 24 个、未覆盖 5 个。所有引用了测试用例的场景都在 CI 中通过：对内置 CSMS 的回归场景、CitrineOS 场景，以及 SteVe workflow 中的 SteVe 场景。
+- **CI 检查矩阵。** check 任务运行 `node tools/conformance.mjs --check`：场景引用了矩阵里没有的测试用例、已覆盖的方向没有场景、缺少原因或者 `docs/conformance.md` 过期时都会失败（[CI 46267099684](https://github.com/JasonKong/ocpp-mimic/actions/runs/46267099684)）。
+- **预认证用例包（T156）。** `ocpp-mimic precert` 通过驱动或 `--interactive` 对任何 CSMS 运行，并按认证配置和测试用例给出报告。在 main 上：对内置 CSMS，2.0.1 部分的 134 个测试用例和 1.6 部分的 11 个场景全部通过（[CI 46267099684](https://github.com/JasonKong/ocpp-mimic/actions/runs/46267099684) 的 precert pack 任务）；对 CitrineOS 134 个全部通过（[CitrineOS 46267099470](https://github.com/JasonKong/ocpp-mimic/actions/runs/46267099470)）；1.6 部分对 SteVe 通过（[SteVe 46267148002](https://github.com/JasonKong/ocpp-mimic/actions/runs/46267148002)）。交互模式由 `precert.test.ts`（engine 和 CLI）测试。
+- **Issue。** #92 到 #96、#177 和 #178 都已关闭并有测试（T157 到 T160）。#178 的安全等级场景在 CI 中对 CitrineOS 通过，连同 2.1 副本共 14 个（[CitrineOS 46267099470](https://github.com/JasonKong/ocpp-mimic/actions/runs/46267099470)）。
+
+编写这些场景和用例包时发现了桩和 runner 的若干问题，已在 T155 和 T156 中修复：时钟对齐的电表值、被替换的 CSMS 根证书、启动被拒绝时回复 SecurityError、BasicAuthPassword 的规则、RetryBackOff 变量、MessageTimeout、MaxEnergyOnInvalidId 的上报、重启前发出 InstallRebooting，以及 CALL 与应答的配对。main 上没有未处理的 CodeQL 告警。M13 以 0.6.0 发布。
+
 ## 观测与 UI
 
 UI 只是引擎 API 的一个客户端，所有操作都能通过 REST / WebSocket API 和 CLI 完成。
