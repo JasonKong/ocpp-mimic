@@ -1,13 +1,14 @@
 # Threat model
 
-This is ocpp-mimic's threat model: what it exposes, who could misuse that, and what stops them. It goes through each entry point with STRIDE (spoofing, tampering, repudiation, information disclosure, denial of service, elevation of privilege). Every threat ends in one of four outcomes:
+This is ocpp-mimic's threat model: what it exposes, who could misuse that, and what stops them. It goes through each entry point with STRIDE (spoofing, tampering, repudiation, information disclosure, denial of service, elevation of privilege). Every threat ends in one of five outcomes:
 
 - **Mitigated**: an existing control, named with the test that checks it;
 - **Fixed**: found by this review and fixed, with the issue;
 - **Task**: left to an M12 task, which names the threat in its scope;
-- **Accepted**: left as it is, with the reason.
+- **Accepted**: left as it is, with the reason;
+- **For the owner**: a repository setting only its owner changes, open until it is changed.
 
-First written for M12 (T143, #339) on 0.4.2. The M12 acceptance (T152) updates it, and so should any change that adds an entry point. [SECURITY.md](../SECURITY.md) says how to report a problem.
+First written for M12 (T143, #339) on 0.4.2 and brought up to date by the M12 acceptance (T152) for 0.5.0. Any change that adds an entry point updates it too. [SECURITY.md](../SECURITY.md) says how to report a problem.
 
 ## What ocpp-mimic protects, and from whom
 
@@ -133,6 +134,8 @@ Whoever runs ocpp-mimic, and whoever holds its API token, controls every station
 | 7.5 | T | The base image `node:24-slim` was used by tag | **Mitigated** in T146: pinned by its multi-platform digest, with Dependabot proposing new ones |
 | 7.6 | T | A new dependency version is malicious, or the code has a known weakness | **Mitigated**: pnpm's `minimumReleaseAge` holds new versions back for 7 days, and Dependabot waits as long; `--frozen-lockfile` in CI; CodeQL's extended security queries on every pull request and main, and OpenSSF Scorecard each week (T146) |
 | 7.7 | I | The npm package contains the test PKI's private keys | **Accepted**: it is public and for tests only, as SECURITY.md says |
+| 7.8 | D | minimatch 10.2.6 has an advisory (GHSA-g3hv-75wg-m249: a crafted glob takes long to expand) | **Accepted**: only ESLint uses it, in development, on the globs of our own configuration; it is not in the package. The fix is in minimatch 11, which `@eslint/config-array` does not take yet, and Dependabot will propose it when it does |
+| 7.9 | I, T | Private vulnerability reporting, which SECURITY.md names, secret scanning with push protection, Dependabot alerts and a rule for main are repository settings that were off at the M12 acceptance | **For the owner**: settings only the owner changes; recorded in the M12 acceptance |
 
 ### E8 The process environment
 

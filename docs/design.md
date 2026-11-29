@@ -1837,6 +1837,67 @@ The adversarial cases are for CSMSs the tester runs or may test. They go only to
 
 - Implemented (T150): `ocpp-mimic adversarial` in `cli/src/adversarial.ts`, with the reports in `engine/src/adversarial/report.ts`. It calls `runAdversarial` directly rather than through `run`: the pack is not a scenario. Without `--csms` it starts a built-in CSMS on loopback, so the pack runs anywhere without a target. It prints a line per case and a count, writes `adversarial.md` (the verdict table, then each case's frames, 40 lines at most, the rest in the JSON), `adversarial.json` (the run with its counts) and, with `--junit`, JUnit, where a failed case is a failure, a skipped one is skipped and an observed one passes with what the CSMS did in its output. Exit 1 when a case fails, 2 when the address is not allowed or no case matches `--case`. Options: `--ocpp`, two `--station` ids (ADVERSARIAL-1 and ADVERSARIAL-2 by default), `--password`, `--id-token`, `--case`, `--report-dir`, `--junit`, `--timeout`, `--allow-csms`. CI's `adversarial pack` job runs it on 1.6, 2.0.1 and 2.1 against the built-in CSMS and fails on a failed case; the CitrineOS (2.0.1, 2.1) and SteVe (1.6, with two registered stations) workflows run it after their scenarios with `continue-on-error`, add a section to the job summary and keep the reports with their artifacts. The built-in CSMS takes an `onWarning` option, so the pack's run does not fill the console with the warnings it provokes on purpose. CitrineOS refuses a station id with 401 for a few milliseconds after its connection closed, which skipped most cases on the first run: a connection a case needs now retries a refused upgrade after 100, 250, 500 and 1000 ms, each refusal in the evidence; a connection the case expects refused does not. The guide's chapter 8 gains a section on the pack and the command reference a row.
 
+**Accepted (M12)**
+
+M12's exit criterion G12 is met on main 99cb292:
+
+- **Threat model (T143).** `docs/threat-model.md` goes through the eight entry points. Every threat has an outcome: mitigated with its test, fixed, or accepted with the reason. No row is left as an M12 task: T144 to T151 closed them. The acceptance adds CodeQL's findings (1.12, 3.9, 5.7, 5.8), a development dependency's advisory (7.8) and the repository settings below (7.9).
+- **Limits and fuzzing (T144, T145).** `limits.test.ts` and `ocppj.test.ts` test each limit at the limit and one past it: frames of 1 MiB (1009 past it), nesting of 64 levels, files of 8 MiB and 256 MiB, event frames of 64 KiB. The four fuzz suites run in every CI run. The fuzz workflow on main ([46227876187](https://github.com/JasonKong/ocpp-mimic/actions/runs/46227876187)) ran 20,000 cases per property with seed 649161596, and 17 of 17 properties held. T145's four findings stay as regression tests.
+- **CodeQL, Dependabot and Scorecard (T146).** All three run on main.
+  - CodeQL's first scans of main raised 17 alerts, and #379 fixed all of them in code. One was a real denial of service: a 1.6 UpdateFirmware location made of digits took quadratic time (3.9). No CodeQL alert is open on main.
+  - Dependabot proposes updates weekly, after a 7-day cooldown.
+  - Scorecard gives 6.4 on 99cb292, up from 6.1 before #380 (Security-Policy from 4 to 10). The checks below 10:
+
+| Check | Score | Why |
+| --- | --- | --- |
+| Code-Review | 0 | One maintainer: every change merges through a pull request with CI, but without a second approval |
+| Maintained | 0 | The repository is younger than 90 days |
+| CII-Best-Practices | 0 | No OpenSSF badge applied for; that is for the owner |
+| Branch-Protection | 0 | A repository setting, for the owner (7.9) |
+| Signed-Releases | 0 | Releases before 0.5.0 carry no signature among their assets. From 0.5.0 each carries the package's sigstore bundle (#380) |
+| Contributors | 0 | Scorecard counts contributors' organizations; there are none |
+| SAST | 7 | CodeQL runs on every pull request and push since T146; earlier commits count against it |
+| Pinned-Dependencies | 9 | `npm install --global` of the package built in the same run (`Dockerfile`, `tools/smoke-package.sh`), which cannot be pinned by hash |
+| Vulnerabilities | 9 | GHSA-g3hv-75wg-m249 in minimatch 10.2.6, which only ESLint uses, in development, on globs from our own configuration (7.8) |
+| License | 9 | BUSL-1.1 is neither OSI- nor FSF-approved |
+
+- **Browser guard (T147).** Against the running demo, without a token:
+  - Host `evil.example:7300` got 403;
+  - Origin `http://evil.example` got 403;
+  - Host `127.0.0.1:7300` got 200.
+
+  `local-api.test.ts` covers the DNS-rebinding request and the cross-site POST.
+- **The pack (T148 to T151).** `ocpp-mimic adversarial` against the built-in CSMS on main had no failure. On 1.6: 11 passed, 7 observed, 1 skipped. On 2.0.1 and 2.1: 10 passed, 8 observed, 1 skipped. CI's `adversarial pack` job gates on it. CitrineOS v2.1.0 ([46228401422](https://github.com/JasonKong/ocpp-mimic/actions/runs/46228401422), with its 67 scenarios) and SteVe ([46228413708](https://github.com/JasonKong/ocpp-mimic/actions/runs/46228413708)) on main:
+
+| Case | CitrineOS 2.0.1 | CitrineOS 2.1 | SteVe 1.6 |
+| --- | --- | --- | --- |
+| `credentials` | observed | observed | observed |
+| `two-connections` | pass | pass | **fail** |
+| `before-boot`, `foreign-transaction`, `impossible-meter`, `timestamps`, `replay` | observed | observed | observed |
+| `transaction-id-reuse` | observed | observed | pass |
+| `subprotocol`, `deep-nesting`, `invalid-utf8`, `field-limits`, `wrong-types`, `flood`, `slow-client` | pass | pass | pass |
+| `downgrade` | skipped | skipped | skipped |
+| `oversized-frame`, `injection-probes` | observed | observed | observed |
+| `many-connections` | **fail** | pass | **fail** |
+
+  - **SteVe's two failures are its design.** It keeps every connection of a charge box in a deque and sends its own requests to the newest (`ws.session.select.strategy = ALWAYS_LAST`). The pack's criterion is that only one stays: 25 stayed.
+  - **CitrineOS's failure is a race.** It refuses an id that is connected (401, so `two-connections` passes), but connections that arrive together get past the check. Two of 25 stayed on 2.0.1 here, and on 2.1 in an earlier run. It has not been reported upstream.
+  - **Observed on both.** The CI stacks run at security profile 0, so any id gets in. Both answer before a boot, let another station end a transaction, and take impossible readings and timestamps 6 hours off. Both take 8 MiB frames, so memory is their only limit.
+  - **Replays.** CitrineOS answers a replayed start, and a reused transaction id, with ConcurrentTx. SteVe starts another transaction and gives each start its own id.
+  - **Not done.** The injection probes' markers were not searched for in their databases.
+  - `downgrade` is skipped because both run on ws://.
+- **Its reach.**
+  - `ocpp-mimic adversarial --csms ws://csms.example.com/ocpp` exits 2 before connecting.
+  - `pack.test.ts` holds `LOAD_CAPS` at 500 calls, 25 connections, 8 MiB and 6 s.
+  - `adversarial.test.ts` checks the exit codes.
+- **CI**: green on #375 to #380. The last local check ran 961 unit tests and 222 regression scenarios.
+- **For the owner** (7.9), repository settings:
+  - private vulnerability reporting, where SECURITY.md sends reporters; it is off;
+  - secret scanning and push protection;
+  - Dependabot alerts;
+  - a rule for main that requires the CI checks (requiring a review would block a single maintainer);
+  - the npm trusted publisher ([#333](https://github.com/JasonKong/ocpp-mimic/issues/333)).
+
 ## M13 Conformance
 
 Decided for M13 after M12: measure how much of OCPP ocpp-mimic covers, and let a CSMS team rehearse certification with it. OCA certifies charging stations and CSMSs with its test tool (OCTT); a simulator is not certified. In the CSMS test cases (`TC_…_CSMS`) the test tool plays the charging station, which is ocpp-mimic's role, so the scenarios that already follow them can become a pack for any CSMS. Releases as 0.6.0.
