@@ -40,7 +40,17 @@ export function adversarialSummary(run: AdversarialRun): string {
   return `${counts.pass} passed, ${counts.fail} failed, ${counts.observed} observed, ${counts.skipped} skipped`;
 }
 
-const cell = (text: string) => text.replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
+/** Text a CSMS chose, made safe for a table cell: backslashes and pipes escaped, one line. */
+const cell = (text: string) =>
+  text.replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
+/** A code fence longer than any run of backticks in the lines, so they cannot close it. */
+const fenceFor = (lines: readonly string[]) => {
+  const longest = Math.max(
+    0,
+    ...lines.map((l) => Math.max(0, ...(l.match(/`+/g) ?? []).map((r) => r.length))),
+  );
+  return '`'.repeat(Math.max(3, longest + 1));
+};
 const shorten = (line: string) =>
   line.length > 400 ? `${line.slice(0, 400)}… (${line.length} characters)` : line;
 
@@ -70,7 +80,8 @@ export function adversarialMarkdown(run: AdversarialRun): string {
       continue;
     }
     const shown = r.evidence.slice(0, EVIDENCE_LINES).map(shorten);
-    lines.push('```text', ...shown, '```');
+    const fence = fenceFor(shown);
+    lines.push(`${fence}text`, ...shown, fence);
     if (r.evidence.length > EVIDENCE_LINES)
       lines.push('', `${r.evidence.length - EVIDENCE_LINES} more lines in the JSON report.`);
   }

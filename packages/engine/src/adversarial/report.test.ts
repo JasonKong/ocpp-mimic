@@ -58,6 +58,24 @@ describe('the adversarial report', () => {
     expect(md).toContain('No frames.');
   });
 
+  it('keeps what a CSMS sends inside its cell and its code block', () => {
+    const md = adversarialMarkdown({
+      ...run,
+      results: [
+        result({
+          id: 'hostile',
+          summary: 'ends with a backslash \\| <i>',
+          evidence: ['← [4,"a","GenericError","```\\n# Not a heading",{}]'],
+        }),
+      ],
+    });
+    // The backslash is escaped too, so it cannot unescape the pipe after it.
+    expect(md).toContain('| ends with a backslash \\\\\\| <i> |');
+    // Three backticks in a frame get a fence of four around them.
+    expect(md).toContain('````text\n← [4,"a","GenericError","```');
+    expect(md).toMatch(/# Not a heading",\{\}\]\n````\n/);
+  });
+
   it('keeps everything in the JSON report', () => {
     const json = JSON.parse(adversarialJson(run)) as AdversarialRun & { counts: object };
     expect(json.counts).toEqual({ pass: 1, fail: 1, observed: 1, skipped: 1 });
