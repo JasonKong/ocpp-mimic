@@ -255,3 +255,231 @@ steps:
   - expect:
       received: GetVariables
       answer: { getVariableResult: [{ attributeStatus: Accepted, attributeValue: '2' }] }
+---
+# The same on a 2.1 station: CitrineOS serves security profiles 1 to 3 over
+# ocpp2.1 too, and each 2.1 run has a station of its own (stations.txt).
+name: 2.1 TC_A_01_CSMS Security profile 1, the right password
+csms: ws://localhost:8082
+station:
+  id: MIMIC21C-A01
+  persona: statusnotification-2.1
+  password: mimic-a01-password-01
+  security: { profile: 1 }
+  waitForBoot: false
+vars: { CITRINE: http://localhost:8080 }
+steps:
+  - http:
+      method: POST
+      url: '{{CITRINE}}/dev/token'
+      json: { roles: [admin], tenantId: 1 }
+      save: { TOKEN: $.json.accessToken }
+  - http:
+      method: POST
+      url: '{{CITRINE}}/commands/setStationPassword?tenantId=1'
+      headers: { authorization: 'Bearer {{TOKEN}}' }
+      json:
+        { ocppConnectionName: MIMIC21C-A01, password: mimic-a01-password-01, setOnCharger: true }
+      expect: { json: { success: true } }
+  - expectStation: { registration: Accepted, transport: open, within: 30s }
+---
+name: 2.1 TC_A_03_CSMS Security profile 1, a wrong password is refused
+csms: ws://localhost:8082
+station:
+  id: MIMIC21C-A03
+  persona: statusnotification-2.1
+  password: not-mimic-a03-password
+  security: { profile: 1 }
+  waitForBoot: false
+vars: { CITRINE: http://localhost:8080 }
+steps:
+  - http:
+      method: POST
+      url: '{{CITRINE}}/dev/token'
+      json: { roles: [admin], tenantId: 1 }
+      save: { TOKEN: $.json.accessToken }
+  - http:
+      method: POST
+      url: '{{CITRINE}}/commands/setStationPassword?tenantId=1'
+      headers: { authorization: 'Bearer {{TOKEN}}' }
+      json:
+        { ocppConnectionName: MIMIC21C-A03, password: mimic-a03-password-01, setOnCharger: true }
+      expect: { json: { success: true } }
+  - wait: 3s
+  - expectStation: { connectionError: { $regex: '401' }, registration: Offline }
+---
+name: 2.1 TC_A_04_CSMS Security profile 2, TLS checked against the test CA, plus Basic Auth
+csms: wss://localhost:8443
+station:
+  id: MIMIC21C-A04
+  persona: statusnotification-2.1
+  password: mimic-a04-password-01
+  security: { profile: 2, ca: 'test-pki:ca.crt' }
+  waitForBoot: false
+vars: { CITRINE: http://localhost:8080 }
+steps:
+  - http:
+      method: POST
+      url: '{{CITRINE}}/dev/token'
+      json: { roles: [admin], tenantId: 1 }
+      save: { TOKEN: $.json.accessToken }
+  - http:
+      method: POST
+      url: '{{CITRINE}}/commands/setStationPassword?tenantId=1'
+      headers: { authorization: 'Bearer {{TOKEN}}' }
+      json:
+        { ocppConnectionName: MIMIC21C-A04, password: mimic-a04-password-01, setOnCharger: true }
+      expect: { json: { success: true } }
+  - expectStation: { registration: Accepted, transport: open, within: 30s }
+---
+name: 2.1 TC_A_09_CSMS CitrineOS sets a new password, and the station reconnects with it
+csms: ws://localhost:8082
+station:
+  id: MIMIC21C-A09
+  persona: statusnotification-2.1
+  password: mimic-a09-password-01
+  security: { profile: 1 }
+  waitForBoot: false
+vars: { CITRINE: http://localhost:8080 }
+steps:
+  - http:
+      method: POST
+      url: '{{CITRINE}}/dev/token'
+      json: { roles: [admin], tenantId: 1 }
+      save: { TOKEN: $.json.accessToken }
+  - http:
+      method: POST
+      url: '{{CITRINE}}/commands/setStationPassword?tenantId=1'
+      headers: { authorization: 'Bearer {{TOKEN}}' }
+      json:
+        { ocppConnectionName: MIMIC21C-A09, password: mimic-a09-password-01, setOnCharger: true }
+      expect: { json: { success: true } }
+  - expectStation: { registration: Accepted, transport: open, within: 30s }
+  # Without setOnCharger, CitrineOS sends the password with SetVariables and keeps it once accepted.
+  - http:
+      method: POST
+      url: '{{CITRINE}}/commands/setStationPassword?tenantId=1'
+      headers: { authorization: 'Bearer {{TOKEN}}' }
+      json: { ocppConnectionName: MIMIC21C-A09, password: mimic-a09-password-02 }
+      expect: { json: { success: true } }
+  - expect:
+      received: SetVariables
+      payload: { setVariableData: [{ variable: { name: BasicAuthPassword } }] }
+      answer: { setVariableResult: [{ attributeStatus: Accepted }] }
+  # The station reconnects with the new password (A01); CitrineOS takes it.
+  - wait: 3s
+  - expectStation: { registration: Accepted, transport: open, within: 30s }
+  - http:
+      method: POST
+      url: '{{CITRINE}}/ocpp/2.1/configuration/triggerMessage?identifier=MIMIC21C-A09&tenantId=1'
+      headers: { authorization: 'Bearer {{TOKEN}}' }
+      json: { requestedMessage: Heartbeat }
+  - expect: { sent: Heartbeat }
+---
+name: 2.1 TC_A_10_CSMS The station rejects a new password, and CitrineOS keeps the old one
+csms: ws://localhost:8082
+station:
+  id: MIMIC21C-A10
+  persona: statusnotification-2.1
+  password: mimic-a10-password-01
+  security: { profile: 1 }
+  waitForBoot: false
+vars: { CITRINE: http://localhost:8080 }
+steps:
+  - http:
+      method: POST
+      url: '{{CITRINE}}/dev/token'
+      json: { roles: [admin], tenantId: 1 }
+      save: { TOKEN: $.json.accessToken }
+  - http:
+      method: POST
+      url: '{{CITRINE}}/commands/setStationPassword?tenantId=1'
+      headers: { authorization: 'Bearer {{TOKEN}}' }
+      json:
+        { ocppConnectionName: MIMIC21C-A10, password: mimic-a10-password-01, setOnCharger: true }
+      expect: { json: { success: true } }
+  - expectStation: { registration: Accepted, transport: open, within: 30s }
+  - setBehaviour: { refusePassword: true }
+  - http:
+      method: POST
+      url: '{{CITRINE}}/commands/setStationPassword?tenantId=1'
+      headers: { authorization: 'Bearer {{TOKEN}}' }
+      json: { ocppConnectionName: MIMIC21C-A10, password: mimic-a10-password-02 }
+  - expect:
+      received: SetVariables
+      payload: { setVariableData: [{ variable: { name: BasicAuthPassword } }] }
+      answer: { setVariableResult: [{ attributeStatus: Rejected }] }
+  # After a restart the station connects with its old password, which CitrineOS still takes.
+  - stopStation: {}
+  - startStation: {}
+  - expect: { sent: BootNotification, answer: { status: Accepted }, within: 30s }
+---
+name: 2.1 TC_A_19_CSMS CitrineOS upgrades the station from security profile 1 to 2
+csms: ws://localhost:8082
+station:
+  id: MIMIC21C-A19
+  persona: statusnotification-2.1
+  password: mimic-a19-password-01
+  security: { profile: 1, ca: 'test-pki:ca.crt' }
+  waitForBoot: false
+vars: { CITRINE: http://localhost:8080 }
+steps:
+  - http:
+      method: POST
+      url: '{{CITRINE}}/dev/token'
+      json: { roles: [admin], tenantId: 1 }
+      save: { TOKEN: $.json.accessToken }
+  - http:
+      method: POST
+      url: '{{CITRINE}}/commands/setStationPassword?tenantId=1'
+      headers: { authorization: 'Bearer {{TOKEN}}' }
+      json:
+        { ocppConnectionName: MIMIC21C-A19, password: mimic-a19-password-01, setOnCharger: true }
+      expect: { json: { success: true } }
+  - expectStation: { registration: Accepted, transport: open, within: 30s }
+  - http:
+      method: POST
+      url: '{{CITRINE}}/ocpp/2.1/configuration/setNetworkProfile?identifier=MIMIC21C-A19&tenantId=1'
+      headers: { authorization: 'Bearer {{TOKEN}}' }
+      json:
+        configurationSlot: 1
+        connectionData:
+          ocppVersion: OCPP20
+          ocppTransport: JSON
+          ocppCsmsUrl: 'wss://localhost:8443'
+          messageTimeout: 30
+          securityProfile: 2
+          ocppInterface: Wired0
+  - expect: { received: SetNetworkProfile, answer: { status: Accepted } }
+  - http:
+      method: POST
+      url: '{{CITRINE}}/ocpp/2.1/monitoring/setVariables?identifier=MIMIC21C-A19&tenantId=1'
+      headers: { authorization: 'Bearer {{TOKEN}}' }
+      json:
+        setVariableData:
+          - component: { name: OCPPCommCtrlr }
+            variable: { name: NetworkConfigurationPriority }
+            attributeValue: '1,0'
+  # A station may want a reboot first: the Reset follows anyway.
+  - expect:
+      received: SetVariables
+      answer:
+        { setVariableResult: [{ attributeStatus: { $regex: '^(Accepted|RebootRequired)$' } }] }
+  - http:
+      method: POST
+      url: '{{CITRINE}}/ocpp/2.1/configuration/reset?identifier=MIMIC21C-A19&tenantId=1'
+      headers: { authorization: 'Bearer {{TOKEN}}' }
+      json: { type: Immediate }
+  - expect: { received: Reset, answer: { status: Accepted } }
+  # After the reboot the station connects to the TLS server on profile 2.
+  - expect: { sent: BootNotification, answer: { status: Accepted }, within: 30s }
+  - http:
+      method: POST
+      url: '{{CITRINE}}/ocpp/2.1/monitoring/getVariables?identifier=MIMIC21C-A19&tenantId=1'
+      headers: { authorization: 'Bearer {{TOKEN}}' }
+      json:
+        getVariableData:
+          - component: { name: SecurityCtrlr }
+            variable: { name: SecurityProfile }
+  - expect:
+      received: GetVariables
+      answer: { getVariableResult: [{ attributeStatus: Accepted, attributeValue: '2' }] }

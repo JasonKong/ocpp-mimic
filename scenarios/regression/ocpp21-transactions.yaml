@@ -369,3 +369,26 @@ steps:
       within: 15s
       payload:
         { triggerReason: EnergyLimitReached, transactionInfo: { chargingState: SuspendedEVSE } }
+---
+name: C17 A prepaid card without credit is refused; one with credit charges up to its maxCost
+station: { id: REG21-PREPAID, persona: regression-2.1 }
+steps:
+  - csmsReply:
+      action: Authorize
+      payload: { idTokenInfo: { status: NoCredit, cacheExpiryDateTime: '{{now}}' } }
+      times: 1
+  - presentCard: { idToken: PREPAID-EMPTY, result: rejected }
+  - csmsReply:
+      action: Authorize
+      payload: { idTokenInfo: { status: Accepted, cacheExpiryDateTime: '{{now}}' } }
+      times: 1
+  - csmsReply: { action: TransactionEvent, payload: { transactionLimit: { maxCost: 3 } }, times: 1 }
+  - presentCard: { idToken: PREPAID-OK, result: authorized }
+  - plugIn: {}
+  - expect:
+      sent: TransactionEvent
+      payload: { triggerReason: LimitSet, transactionInfo: { transactionLimit: { maxCost: 3 } } }
+      save: { tx: '$.payload.transactionInfo.transactionId' }
+  - csmsCall:
+      { action: CostUpdated, payload: { totalCost: 3.1, transactionId: '{{tx}}' }, answer: {} }
+  - expect: { sent: TransactionEvent, payload: { triggerReason: CostLimitReached }, within: 5s }

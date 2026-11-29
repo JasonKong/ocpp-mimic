@@ -51,13 +51,13 @@ cases:
         TC_A_13_CS,
       ]
     cs: {}
-    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+    csms: {}
   A01:
     profile: Security
     summary: The CSMS sets a new Basic Auth password
     testCases: [TC_A_09_CS, TC_A_09_CSMS, TC_A_10_CS, TC_A_10_CSMS]
     cs: {}
-    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+    csms: {}
   A02:
     profile: Security
     summary: The CSMS asks the station to renew its certificate
@@ -89,7 +89,7 @@ cases:
     summary: Moving to a higher security profile
     testCases: [TC_A_19_CS, TC_A_19_CSMS, TC_A_20_CS, TC_A_21_CS, TC_A_22_CS]
     cs: {}
-    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+    csms: {}
   # Provisioning
   B01:
     profile: Provisioning
@@ -178,7 +178,7 @@ cases:
         TC_B_56_CS,
       ]
     cs: {}
-    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+    csms: {}
   B09:
     profile: Provisioning
     summary: SetNetworkProfile
@@ -360,7 +360,7 @@ cases:
         TC_C_57_CS,
       ]
     cs: {}
-    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+    csms: {}
   C13:
     profile: Authorization
     summary: Offline authorization from the local list
@@ -381,11 +381,11 @@ cases:
     summary: A Master Pass stops transactions
     testCases: [TC_C_47_CS, TC_C_47_CSMS, TC_C_48_CS, TC_C_48_CSMS, TC_C_49_CS, TC_C_49_CSMS]
     cs: {}
-    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+    csms: {}
   C17:
     profile: Authorization
     summary: Starting with a prepaid card
-    cs: { status: not-covered, why: 'No scenario yet: T155' }
+    cs: {}
   C18:
     profile: Authorization
     summary: A payment terminal at the station authorizes the session
@@ -397,7 +397,7 @@ cases:
   C20:
     profile: Authorization
     summary: A card payment canceled after the transaction started
-    cs: { status: not-covered, why: 'No scenario yet: T155' }
+    cs: {}
   C21:
     profile: Authorization
     summary: The payment is settled when the transaction ends
@@ -575,7 +575,7 @@ cases:
         TC_J_10_CS,
       ]
     cs: {}
-    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+    csms: {}
   E11:
     profile: Transactions
     summary: The connection drops during a transaction
@@ -643,7 +643,7 @@ cases:
     summary: Remote stop
     testCases: [TC_E_21_CS, TC_E_21_CSMS, TC_F_08_CS, TC_F_09_CS]
     cs: {}
-    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+    csms: {}
   F04:
     profile: Remote Control
     summary: Remote stop of ISO 15118 charging
@@ -754,7 +754,7 @@ cases:
     profile: Availability
     summary: A connector cannot lock its cable
     testCases: [TC_G_20_CS, TC_G_20_CSMS]
-    cs: { status: not-covered, why: 'No scenario yet: T155' }
+    cs: {}
     csms: {}
   # Reservation
   H01:
@@ -825,31 +825,31 @@ cases:
   I01:
     profile: Tariff and Cost
     summary: Showing the driver tariff
-    cs: { status: not-covered, why: 'No scenario yet: T155' }
+    cs: {}
   I02:
     profile: Tariff and Cost
     summary: Showing the running cost
     testCases: [TC_I_01_CS, TC_I_01_CSMS, TC_I_07_CS]
-    cs: { status: not-covered, why: 'No scenario yet: T155' }
+    cs: {}
     csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
   I03:
     profile: Tariff and Cost
     summary: Showing the final cost
     testCases: [TC_I_02_CS, TC_I_02_CSMS]
-    cs: { status: not-covered, why: 'No scenario yet: T155' }
+    cs: {}
     csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
   I04:
     profile: Tariff and Cost
     summary: Showing the fallback tariff
-    cs: { status: not-covered, why: 'No scenario yet: T155' }
+    cs: {}
   I05:
     profile: Tariff and Cost
     summary: Showing the fallback cost message
-    cs: { status: not-covered, why: 'No scenario yet: T155' }
+    cs: {}
   I06:
     profile: Tariff and Cost
     summary: Tariff information updated during a transaction
-    cs: { status: not-covered, why: 'No scenario yet: T155' }
+    cs: {}
   I07:
     profile: Tariff and Cost
     summary: 'Local cost: the CSMS sets a default tariff'

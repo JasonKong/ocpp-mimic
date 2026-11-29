@@ -282,7 +282,7 @@ cases:
     profile: Core
     summary: An authorized start while the EV is not ready to charge
     cs: { requirement: C }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    csms: { requirement: M }
   TC_C_56:
     profile: Core
     summary: An unknown idToken offered locally gets no energy
@@ -330,7 +330,7 @@ cases:
     profile: Core
     summary: 'A Master Pass stops all transactions, no display'
     cs: { requirement: C }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    csms: { requirement: M }
   TC_C_32:
     profile: Core
     summary: The authorization cache survives a reboot
@@ -360,7 +360,7 @@ cases:
     profile: Core
     summary: ClearCache rejected
     cs: { requirement: C }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    csms: { requirement: M }
   TC_C_41:
     profile: Core
     summary: A group idToken from the cache stops the transaction
@@ -373,7 +373,7 @@ cases:
     profile: Core
     summary: A cached Accepted idToken starts at once
     cs: { requirement: C }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    csms: { requirement: M }
   TC_C_09:
     profile: Core
     summary: 'A cached idToken no longer valid, refused by the CSMS'
@@ -413,7 +413,7 @@ cases:
   TC_C_20:
     profile: Core
     summary: The CSMS answers an invalid idToken in a transaction
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    csms: { requirement: M }
   TC_C_57:
     profile: Core
     summary: 'AuthCacheDisablePostAuthorize: a cached non-Accepted idToken is not asked again'
@@ -479,7 +479,7 @@ cases:
     profile: Core
     summary: 'Unplugging at the EV ends it, for an EV that can charge'
     cs: { requirement: C }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    csms: { requirement: M }
   TC_E_54:
     profile: Core
     summary: 'Unplugging at the EV, for an EV that cannot charge'
@@ -493,7 +493,7 @@ cases:
     profile: Core
     summary: 'TxStopPoint Authorized: a remote stop ends it'
     cs: { requirement: C }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    csms: { requirement: M }
   TC_E_16:
     profile: Core
     summary: 'Deauthorized: an idToken found invalid ends it'
@@ -549,7 +549,7 @@ cases:
     profile: Core
     summary: 'Unplugged at the EV with StopTxOnEVSideDisconnect false: suspended'
     cs: { requirement: C }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    csms: { requirement: M }
   TC_E_27:
     profile: Core
     summary: 'Unplugged at the EV with a fixed cable: suspended'
@@ -637,7 +637,7 @@ cases:
     profile: Core
     summary: 'Remote start first, with AuthorizeRemoteStart false'
     cs: { requirement: C }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    csms: { requirement: M }
   TC_F_04:
     profile: Core
     summary: 'Remote start first, then no cable within the timeout'
@@ -891,12 +891,12 @@ cases:
     profile: Core
     summary: Secure firmware update with a scheduled installation
     cs: { requirement: M }
-    csms: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    csms: { requirement: C }
   TC_L_03:
     profile: Core
     summary: Secure firmware update with a scheduled download
     cs: { requirement: M }
-    csms: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    csms: { requirement: C }
   TC_L_04:
     profile: Core
     summary: The CSMS handles a signing certificate the station finds revoked
@@ -924,7 +924,7 @@ cases:
   TC_L_09:
     profile: Core
     summary: The CSMS handles a failed installation
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    csms: { requirement: M }
   TC_L_10:
     profile: Core
     summary: A new UpdateFirmware cancels the running one
@@ -1083,7 +1083,7 @@ cases:
     profile: Core
     summary: CustomerInformation by customerIdentifier clears and reports
     cs: { requirement: C }
-    csms: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    csms: { requirement: C }
   TC_P_01:
     profile: Core
     summary: 'DataTransfer to the station: unknown vendor or message'
@@ -1300,7 +1300,7 @@ cases:
   TC_K_15:
     profile: Smart Charging
     summary: The CSMS handles a station without smart charging
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    csms: { requirement: M }
   TC_K_16:
     profile: Smart Charging
     summary: SetChargingProfile TxProfile for an unknown transaction

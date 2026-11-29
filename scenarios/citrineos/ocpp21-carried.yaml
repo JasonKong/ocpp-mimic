@@ -2227,3 +2227,171 @@ steps:
       within: 5s
   - presentCard: { idToken: AA002155, result: stopping }
   - expect: { sent: TransactionEvent, payload: { eventType: Ended }, answer: {} }
+---
+name: 2.1 TC_C_08_CSMS A cached Accepted idToken starts at once
+csms: ws://localhost:8081
+station:
+  {
+    id: MIMIC21C-C08,
+    persona: statusnotification-2.1,
+    deviceModel: { AuthCtrlr: { LocalPreAuthorize: true } },
+  }
+vars: { CITRINE: http://localhost:8080 }
+steps:
+  - presentCard: { idToken: AA002170, result: authorized }
+  - expect: { sent: Authorize, answer: { idTokenInfo: { status: Accepted } } }
+  - presentCard: { idToken: AA002170, result: stopping }
+  # Cached: the next start goes without Authorize, and CitrineOS takes the transaction.
+  - presentCard: { idToken: AA002170, result: authorized }
+  - expectNo: { sent: Authorize, within: 500ms }
+  - plugIn: {}
+  - expect:
+      {
+        sent: TransactionEvent,
+        payload: { eventType: Started },
+        answer: { idTokenInfo: { status: Accepted } },
+      }
+  - presentCard: { idToken: AA002170, result: stopping }
+  - expect: { sent: TransactionEvent, payload: { eventType: Ended }, answer: {} }
+---
+name: 2.1 TC_C_49_CSMS A Master Pass stops every transaction
+csms: ws://localhost:8081
+station:
+  {
+    id: MIMIC21C-C49,
+    persona: statusnotification-2.1,
+    deviceModel: { AuthCtrlr: { MasterPassGroupId: MIMIC21-MASTER } },
+  }
+vars: { CITRINE: http://localhost:8080 }
+steps:
+  - presentCard: { idToken: AA002171, result: authorized }
+  - plugIn: {}
+  - expect: { sent: TransactionEvent, payload: { eventType: Started }, answer: {} }
+  - presentCard: { idToken: AA002172, evse: 2, result: authorized }
+  - plugIn: { evse: 2 }
+  - expect: { sent: TransactionEvent, payload: { eventType: Started, evse: { id: 2 } }, answer: {} }
+  - presentCard: { idToken: AA00217A, result: stopping }
+  - expect:
+      {
+        sent: Authorize,
+        payload: { idToken: { idToken: AA00217A } },
+        answer: { idTokenInfo: { groupIdToken: { idToken: MIMIC21-MASTER } } },
+      }
+  - expect:
+      {
+        sent: TransactionEvent,
+        payload: { eventType: Ended, transactionInfo: { stoppedReason: MasterPass } },
+        answer: {},
+      }
+  - expect:
+      {
+        sent: TransactionEvent,
+        payload: { eventType: Ended, transactionInfo: { stoppedReason: MasterPass } },
+        answer: {},
+      }
+---
+name: 2.1 TC_E_20_CSMS and TC_E_38_CSMS An EV that is not ready, then unplugged at the EV
+csms: ws://localhost:8081
+station: { id: MIMIC21C-E20, persona: statusnotification-2.1 }
+vars: { CITRINE: http://localhost:8080 }
+steps:
+  - plugIn: {}
+  - evSuspend: {}
+  - presentCard: { idToken: AA002173, result: authorized }
+  - expect: { sent: Authorize, answer: { idTokenInfo: { status: Accepted } } }
+  - expect:
+      {
+        sent: TransactionEvent,
+        payload: { transactionInfo: { chargingState: SuspendedEV } },
+        answer: {},
+      }
+  - evResume: {}
+  - expect:
+      {
+        sent: TransactionEvent,
+        payload: { transactionInfo: { chargingState: Charging } },
+        answer: {},
+      }
+  - unplug: {}
+  - expect:
+      sent: TransactionEvent
+      payload:
+        {
+          eventType: Ended,
+          triggerReason: EVCommunicationLost,
+          transactionInfo: { stoppedReason: EVDisconnected },
+        }
+      answer: {}
+---
+name: 2.1 TC_E_21_CSMS With TxStopPoint Authorized a remote stop from CitrineOS ends the transaction
+csms: ws://localhost:8081
+station:
+  {
+    id: MIMIC21C-E21,
+    persona: statusnotification-2.1,
+    deviceModel: { TxCtrlr: { TxStopPoint: Authorized } },
+  }
+vars: { CITRINE: http://localhost:8080 }
+steps:
+  - http:
+      method: POST
+      url: '{{CITRINE}}/dev/token'
+      json: { roles: [admin], tenantId: 1 }
+      save: { TOKEN: $.json.accessToken }
+  - presentCard: { idToken: AA002174, result: authorized }
+  - expect: { sent: Authorize, answer: { idTokenInfo: { status: Accepted } } }
+  - plugIn: {}
+  - expect:
+      sent: TransactionEvent
+      payload: { eventType: Started }
+      answer: {}
+      save: { tx: $.payload.transactionInfo.transactionId }
+  - http:
+      method: POST
+      url: '{{CITRINE}}/ocpp/2.1/evdriver/requestStopTransaction?identifier=MIMIC21C-E21&tenantId=1'
+      headers: { authorization: 'Bearer {{TOKEN}}' }
+      json: { transactionId: '{{tx}}' }
+  - expect: { received: RequestStopTransaction, answer: { status: Accepted } }
+  - expect:
+      sent: TransactionEvent
+      payload:
+        { eventType: Ended, triggerReason: RemoteStop, transactionInfo: { stoppedReason: Remote } }
+      answer: {}
+---
+name: 2.1 TC_E_26_CSMS With StopTxOnEVSideDisconnect false unplugging at the EV suspends the transaction
+csms: ws://localhost:8081
+station:
+  {
+    id: MIMIC21C-E26,
+    persona: statusnotification-2.1,
+    deviceModel: { TxCtrlr: { StopTxOnEVSideDisconnect: false, TxStopPoint: Authorized } },
+  }
+vars: { CITRINE: http://localhost:8080 }
+steps:
+  - presentCard: { idToken: AA002175, result: authorized }
+  - expect: { sent: Authorize, answer: { idTokenInfo: { status: Accepted } } }
+  - plugIn: {}
+  - expect:
+      sent: TransactionEvent
+      payload: { eventType: Started }
+      answer: {}
+      save: { tx: $.payload.transactionInfo.transactionId }
+  - unplug: {}
+  - expect:
+      sent: TransactionEvent
+      payload:
+        {
+          eventType: Updated,
+          triggerReason: EVCommunicationLost,
+          transactionInfo: { chargingState: Idle },
+        }
+      answer: {}
+  - plugIn: {}
+  - expect:
+      {
+        sent: TransactionEvent,
+        payload: { eventType: Updated, transactionInfo: { chargingState: Charging } },
+        answer: {},
+      }
+  - presentCard: { idToken: AA002175, result: stopping }
+  - expect: { sent: TransactionEvent, payload: { eventType: Ended }, answer: {} }
