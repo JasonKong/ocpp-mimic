@@ -26,23 +26,26 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           ref: v${{ inputs.version }}
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 24
           # Only npm and the release's tarball here: no pnpm cache from packageManager.
           package-manager-cache: false
+      # The version reaches the scripts through the environment, never pasted into them.
       - name: Download the package from the GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release download "v${{ inputs.version }}" --repo "$GITHUB_REPOSITORY" --pattern "ocpp-mimic-${{ inputs.version }}.tgz" --dir artifacts
+          VERSION: ${{ inputs.version }}
+        run: gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" --pattern "ocpp-mimic-$VERSION.tgz" --dir artifacts
       - name: Install it and run the quick start, the examples and the smoke plan
         env:
           SMOKE_EXAMPLES: all
           SMOKE_LOAD_DURATION: 2m
-        run: bash tools/smoke-package.sh "artifacts/ocpp-mimic-${{ inputs.version }}.tgz"
+          VERSION: ${{ inputs.version }}
+        run: bash tools/smoke-package.sh "artifacts/ocpp-mimic-$VERSION.tgz"
 
   image:
     strategy:
@@ -52,17 +55,23 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           ref: v${{ inputs.version }}
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Pull the image on ${{ runner.arch }}
-        run: docker pull "ghcr.io/jasonkong/ocpp-mimic:${{ inputs.version }}"
+        env:
+          VERSION: ${{ inputs.version }}
+        run: docker pull "ghcr.io/jasonkong/ocpp-mimic:$VERSION"
       - name: Quick start through the image
-        run: bash tools/smoke-image.sh "ghcr.io/jasonkong/ocpp-mimic:${{ inputs.version }}" "${{ inputs.version }}"
+        env:
+          VERSION: ${{ inputs.version }}
+        run: bash tools/smoke-image.sh "ghcr.io/jasonkong/ocpp-mimic:$VERSION" "$VERSION"
       - name: The examples and the smoke plan in containers
-        run: bash tools/accept-image.sh "ghcr.io/jasonkong/ocpp-mimic:${{ inputs.version }}"
+        env:
+          VERSION: ${{ inputs.version }}
+        run: bash tools/accept-image.sh "ghcr.io/jasonkong/ocpp-mimic:$VERSION"

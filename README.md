@@ -1,5 +1,7 @@
 # ocpp-mimic
 
+[![CI](https://github.com/JasonKong/ocpp-mimic/actions/workflows/ci.yml/badge.svg)](https://github.com/JasonKong/ocpp-mimic/actions/workflows/ci.yml) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/JasonKong/ocpp-mimic/badge)](https://scorecard.dev/viewer/?uri=github.com/JasonKong/ocpp-mimic)
+
 An OCPP charge point simulator: a headless engine runs many virtual charge points against the CSMS under test.
 
 - **[User guide](docs/guide.md)** ([中文版](docs/guide.zh-CN.md)): installing, the Web UI, personas, scenarios, the built-in CSMS, OCPP 2.1 features, load tests, logs and the API.

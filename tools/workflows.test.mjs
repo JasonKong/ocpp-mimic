@@ -36,7 +36,97 @@ export function cacheProblem(job) {
     : undefined;
 }
 
+/** Actions referred to by anything but a full commit SHA (local actions and workflows aside). */
+export function unpinnedActions(text) {
+  return [...text.matchAll(/^\s*-?\s*uses:\s*([^\s#]+)/gm)]
+    .map((match) => match[1])
+    .filter((uses) => !uses.startsWith('./') && !uses.startsWith('docker://'))
+    .filter((uses) => !/@[0-9a-f]{40}$/.test(uses));
+}
+
+/** Whether a workflow sets its default permissions at the top. */
+export const setsPermissions = (text) => /^permissions:/m.test(text);
+
+/**
+ * Lines of `run:` scripts that paste workflow inputs or event text into the
+ * script, where a crafted value becomes shell code; they belong in `env`.
+ */
+export function pastedIntoScripts(text) {
+  const found = [];
+  let block = undefined;
+  for (const line of text.split('\n')) {
+    const indent = line.length - line.trimStart().length;
+    if (block !== undefined && line.trim() !== '' && indent <= block) block = undefined;
+    const run = /^(\s*)(?:-\s*)?run:\s*(.*)$/.exec(line);
+    if (run) {
+      if (/^[|>]/.test(run[2])) block = run[1].length;
+      else if (/\$\{\{\s*(inputs\.|github\.event\.|github\.head_ref)/.test(run[2]))
+        found.push(line.trim());
+      continue;
+    }
+    if (block !== undefined && /\$\{\{\s*(inputs\.|github\.event\.|github\.head_ref)/.test(line)) {
+      found.push(line.trim());
+    }
+  }
+  return found;
+}
+
+const workflows = () =>
+  readdirSync(dir)
+    .filter((f) => /\.ya?ml$/.test(f))
+    .map((f) => ({ file: f, text: readFileSync(join(dir, f), 'utf8') }));
+
 describe('the workflows', () => {
+  it('pin every action to a commit SHA', () => {
+    const found = workflows().flatMap(({ file, text }) =>
+      unpinnedActions(text).map((uses) => `${file}: ${uses}`),
+    );
+    assert.deepEqual(found, []);
+  });
+
+  it('start read-only, with permissions set at the top', () => {
+    const found = workflows()
+      .filter(({ text }) => !setsPermissions(text))
+      .map(({ file }) => file);
+    assert.deepEqual(found, []);
+  });
+
+  it('pass inputs and event text to scripts through env', () => {
+    const found = workflows().flatMap(({ file, text }) =>
+      pastedIntoScripts(text).map((line) => `${file}: ${line}`),
+    );
+    assert.deepEqual(found, []);
+  });
+
+  it('find unpinned actions, missing permissions and pasted inputs', () => {
+    const steps = [
+      '    steps:',
+      '      - uses: actions/checkout@v5',
+      '      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0',
+      '      - uses: ./.github/actions/local',
+      '  ci:',
+      '    uses: ./.github/workflows/ci.yml',
+    ].join('\n');
+    assert.deepEqual(unpinnedActions(steps), ['actions/checkout@v5']);
+    const jobOnly = 'on: push\njobs:\n  a:\n    permissions:\n      contents: read\n';
+    assert.equal(setsPermissions(jobOnly), false);
+    assert.equal(setsPermissions('on: push\npermissions:\n  contents: read\n'), true);
+    const scripts = [
+      '      - run: echo "${{ inputs.version }}"',
+      '      - env:',
+      '          VERSION: ${{ inputs.version }}',
+      '        run: |',
+      '          echo "$VERSION"',
+      '          echo "${{ github.event.issue.title }}"',
+      '      - with:',
+      '          ref: v${{ inputs.version }}',
+    ].join('\n');
+    assert.deepEqual(pastedIntoScripts(scripts), [
+      '- run: echo "${{ inputs.version }}"',
+      'echo "${{ github.event.issue.title }}"',
+    ]);
+  });
+
   it('turn off the pnpm cache in jobs that set up Node.js without pnpm', () => {
     const problems = readdirSync(dir)
       .filter((f) => /\.ya?ml$/.test(f))
