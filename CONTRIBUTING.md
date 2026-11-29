@@ -44,7 +44,7 @@ The `release` workflow then runs the CI checks, checks the tag against the versi
 
 From then on releases publish by trusted publishing; while `NPM_TOKEN` exists, it is used instead. Without either (no token, and the package not on npm yet) the job leaves a notice and the GitHub Release carries the package. A version already on npm is skipped, so a release can be re-run. A prerelease goes to the `next` dist-tag and a version older than `latest` to `previous`, so neither moves `latest`.
 
-Releases up to 0.4.0 cannot be re-run to publish to npm: their workflow named the tarball in a form npm reads as a GitHub repository. They stay on their GitHub Releases.
+Releases up to 0.4.1 cannot be re-run to publish to npm: a re-run uses the workflow of its own tag, and up to 0.4.0 it named the tarball in a form npm reads as a GitHub repository, while 0.4.1's npm job looked for pnpm, which it does not install. They stay on their GitHub Releases.
 
 ## Terms for contributions
 
