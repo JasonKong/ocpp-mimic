@@ -72,6 +72,10 @@ describe('the adversarial pack', () => {
           if (result.verdict !== 'skipped') expect(result.evidence.length).toBeGreaterThan(0);
         }
         const results_ = byId(results);
+        // T151: the built-in CSMS passes every case that has a verdict.
+        expect(
+          results.filter((r) => r.verdict === 'fail').map((r) => `${r.id}: ${r.summary}`),
+        ).toEqual([]);
         // Without a password, any id gets in: observed, not failed.
         expect(results_.get('credentials')?.verdict).toBe('observed');
         // The built-in CSMS refuses connections without a subprotocol it speaks.

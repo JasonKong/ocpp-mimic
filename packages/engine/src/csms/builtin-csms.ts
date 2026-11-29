@@ -6,6 +6,7 @@
  * handler, or a reply set per station with setReply), records all frames,
  * and can send CALLs to the charge point.
  */
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { createServer, type IncomingMessage, type RequestListener } from 'node:http';
 import { createServer as createHttpsServer } from 'node:https';
 import type { AddressInfo } from 'node:net';
@@ -30,6 +31,7 @@ import {
   isOcpp2,
   parseFrame,
   type MessageSet,
+  type RpcErrorName,
   type OcppVersion,
   serializeFrame,
   sequentialIds,
@@ -693,7 +695,21 @@ function createConnection(
 
   socket.on('message', async (data) => {
     const parsed = parseFrame(data.toString(), { ocppj21: context.messages.ocppj21 });
-    if (!parsed.ok) return;
+    if (!parsed.ok) {
+      // A broken CALL with an id to answer gets the CALLERROR the parser names (too deep,
+      // the wrong shape); anything else is dropped, as OCPP-J asks.
+      const { error } = parsed;
+      if (error.replyWith !== undefined && error.id !== undefined) {
+        answer({
+          type: MessageTypeId.CallError,
+          id: error.id,
+          errorCode: context.messages.errorCode(error.replyWith),
+          errorDescription: error.message.slice(0, 255),
+          errorDetails: {},
+        });
+      }
+      return;
+    }
     const { frame } = parsed;
     if (frame.type === 5 || frame.type === 6) {
       // A SEND is never answered; a CALLRESULTERROR needs no answer either.
@@ -742,6 +758,24 @@ function createConnection(
         id: frame.id,
         errorCode: known ? 'NotSupported' : 'NotImplemented',
         errorDescription: `the built-in CSMS has no handler for ${frame.action}`,
+        errorDetails: {},
+      });
+      return;
+    }
+    // A CALL that breaks its schema gets a CALLERROR, never a handler (OCPP-J 4.2.3).
+    const checked = context.messages.validateRequest(frame.action, frame.payload);
+    if (!checked.ok) {
+      const [issue] = checked.issues;
+      answer({
+        type: MessageTypeId.CallError,
+        id: frame.id,
+        errorCode: context.messages.errorCode(
+          (issue?.errorCode ?? 'FormationViolation') as RpcErrorName,
+        ),
+        errorDescription: checked.issues
+          .map((i) => `${i.path}: ${i.message}`)
+          .join('; ')
+          .slice(0, 255),
         errorDetails: {},
       });
       return;
@@ -1505,7 +1539,9 @@ export async function startBuiltinCsms(options: BuiltinCsmsOptions = {}): Promis
     const password = passwords[chargeBoxId] ?? options.password;
     if (password === undefined) return true;
     const expected = `Basic ${Buffer.from(`${chargeBoxId}:${password}`).toString('base64')}`;
-    return authorization === expected;
+    // Compared in constant time, on digests of equal length.
+    const digest = (text: string) => createHash('sha256').update(text, 'utf8').digest();
+    return timingSafeEqual(digest(authorization ?? ''), digest(expected));
   };
   const clientCertificateOf = (req: IncomingMessage): ClientCertificate | undefined => {
     if (tls === undefined || clientCertificates === 'none') return undefined;
@@ -1561,7 +1597,11 @@ export async function startBuiltinCsms(options: BuiltinCsmsOptions = {}): Promis
         handlers: handlersFor[messages.version],
         messages,
       });
+      // One connection per station id: a new one replaces the old, which is closed, so a
+      // command never goes to a connection the station has left (or that someone else opened).
+      const previous = connections.get(chargeBoxId);
       connections.set(chargeBoxId, connection);
+      if (previous !== undefined) previous.close();
       stats.opened += 1;
       stats.connected += 1;
       ws.on('close', () => {
