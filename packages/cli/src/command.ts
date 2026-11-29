@@ -1,6 +1,6 @@
 import { parseArgs } from 'node:util';
 import { parseDuration } from '@ocpp-mimic/core';
-import { DEFAULT_ALLOWED_CSMS, DEFAULT_PORT } from '@ocpp-mimic/engine';
+import { DEFAULT_ALLOWED_CSMS, DEFAULT_PORT, isCsmsAllowEntry } from '@ocpp-mimic/engine';
 
 export interface ServeCommand {
   kind: 'serve';
@@ -446,9 +446,11 @@ export function parseCommand(argv: readonly string[]): Command {
       return error(`--${option} is an option of ${list}`);
     }
 
-    const badPrefix = values['allow-csms']?.find((prefix) => !/^wss?:\/\/.+/.test(prefix));
+    const badPrefix = values['allow-csms']?.find((prefix) => !isCsmsAllowEntry(prefix));
     if (badPrefix !== undefined) {
-      return error(`--allow-csms needs a ws:// or wss:// prefix, got ${badPrefix}`);
+      return error(
+        `--allow-csms needs a ws:// or wss:// address without user info, got ${badPrefix}`,
+      );
     }
     if (command === 'run') return parseRun(rest, values);
     if (command === 'import') return parseImport(rest, values);

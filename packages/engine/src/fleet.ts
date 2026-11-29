@@ -188,13 +188,44 @@ export interface Fleet {
   subscribe(listener: (event: FleetEvent) => void): () => void;
 }
 
-/** True when `url` starts with one of `allowed` at a boundary (end, ':', '/' or '?'). */
+/** A ws:// or wss:// URL, parsed; undefined for anything else. */
+function parseCsmsUrl(text: string): URL | undefined {
+  try {
+    const url = new URL(text);
+    return url.protocol === 'ws:' || url.protocol === 'wss:' ? url : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** The port an allow-list entry names, if it names one (`ws://host:80` names 80). */
+const namedPort = (entry: string) => /^wss?:\/\/(?:\[[^\]]*\]|[^/?#:@]*):(\d+)/i.exec(entry)?.[1];
+
+const effectivePort = (url: URL) => url.port || (url.protocol === 'wss:' ? '443' : '80');
+
+/** True when `entry` is a ws:// or wss:// URL that can be an allow-list entry. */
+export function isCsmsAllowEntry(entry: string): boolean {
+  const url = parseCsmsUrl(entry);
+  return url !== undefined && url.username === '' && url.password === '';
+}
+
+/**
+ * True when `url` is on one of the `allowed` CSMS addresses: the same scheme
+ * and host, the same port when the entry names one, and at or under the
+ * entry's path when it has one. The parsed URL is compared, not its text, so
+ * user info cannot hide the real host (`ws://localhost:80@evil.example`).
+ */
 export function isAllowedCsms(url: string, allowed: readonly string[]): boolean {
-  return allowed.some((prefix) => {
-    const normalized = prefix.replace(/\/+$/, '');
-    if (!url.startsWith(normalized)) return false;
-    const next = url.charAt(normalized.length);
-    return next === '' || next === ':' || next === '/' || next === '?';
+  const target = parseCsmsUrl(url);
+  if (target === undefined) return false;
+  return allowed.some((entry) => {
+    const rule = isCsmsAllowEntry(entry) ? parseCsmsUrl(entry) : undefined;
+    if (rule === undefined) return false;
+    if (rule.protocol !== target.protocol || rule.hostname !== target.hostname) return false;
+    const port = namedPort(entry);
+    if (port !== undefined && String(Number(port)) !== effectivePort(target)) return false;
+    const path = rule.pathname.replace(/\/+$/, '');
+    return path === '' || target.pathname === path || target.pathname.startsWith(`${path}/`);
   });
 }
 

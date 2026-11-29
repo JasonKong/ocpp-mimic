@@ -126,6 +126,8 @@ ocpp-mimic serve --personas scenarios/personas --store ocpp-mimic.db
 ocpp-mimic serve --allow-csms wss://csms.staging.example.com/
 ```
 
+地址按协议和主机名与放行项比较；放行项写了端口就还要端口相同，写了路径就要在这个路径之下：`ws://my-csms.test:8180/ocpp` 放行这台主机 8180 端口上 `/ocpp` 之下的地址。比较的是桩实际连接的主机，所以写在主机前面的用户信息（`ws://localhost:80@other.example`）不算作 `localhost`。
+
 只测试你自己运维或已获授权测试的 CSMS，压测尤其如此。
 
 ### 在本机以外监听：API 令牌

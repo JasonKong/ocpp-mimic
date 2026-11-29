@@ -124,6 +124,8 @@ To keep a mistyped URL from sending traffic to a system you did not mean to test
 ocpp-mimic serve --allow-csms wss://csms.staging.example.com/
 ```
 
+An address matches an entry by its scheme and host, by its port when the entry names one, and by its path when the entry has one: `ws://my-csms.test:8180/ocpp` allows port 8180 and anything under `/ocpp` on that host. The host is the one the station connects to, so user info in front of it (`ws://localhost:80@other.example`) does not count as `localhost`.
+
 Only test a CSMS you operate or have permission to test, above all with load tests.
 
 ### Listening beyond this machine: the API token
