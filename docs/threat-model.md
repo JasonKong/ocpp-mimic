@@ -82,7 +82,7 @@ Whoever runs ocpp-mimic, and whoever holds its API token, controls every station
 
 | | | Threat | Outcome |
 | --- | --- | --- | --- |
-| 3.1 | S | A station, load plan or the adversarial pack reaches a CSMS nobody meant to test | **Mitigated**: `--allow-csms` admits only this machine by default, also for the addresses a CSMS sends in SetNetworkProfile (`fleet.test.ts`) |
+| 3.1 | S | A station, load plan or the adversarial pack reaches a CSMS nobody meant to test | **Mitigated**: `--allow-csms` admits only this machine by default, also for the addresses a CSMS sends in SetNetworkProfile (`fleet.test.ts`). `ocpp-mimic adversarial` refuses an address it does not admit before connecting, with exit 2, and its load cases keep to fixed caps whatever the options (`pack.test.ts`, `adversarial.test.ts`) |
 | 3.2 | S | `ws://localhost:80@other.example` passed the allow list while the station connected to `other.example` | **Fixed** in #356: the parsed address is compared, not its text (`fleet.test.ts`) |
 | 3.3 | T, I | A CSMS's TLS certificate is not checked | **Mitigated**: Node verifies it by default, against the CA given or installed; profiles 2 and 3 require wss:// and TLS 1.2 |
 | 3.4 | I | Profile 1 sends the Basic Auth password over plain ws:// | **Accepted**: OCPP's profile 1 does exactly that; testers who care use profile 2 |
@@ -151,3 +151,4 @@ Whoever runs ocpp-mimic, and whoever holds its API token, controls every station
 | The parser, validators and readers under random input (3.5, 5.6) | T145, done. Its findings: a session fee above maxCost took the price past it, rounded parts could add up past maxCost, minCost was decided on another total than the one reported, and the OCA check refused multiples of 0.1 such as 0.3 |
 | Actions by tag, missing workflow permissions, `acceptance.yml` input, base image by tag (7.3 to 7.5) | T146, done |
 | The CSMS's password comparison and second connections under one id (2.2, 2.3), schema-breaking requests and deep frames (2.11, 2.12) | T151, done: the built-in CSMS passes every case of the pack that has a verdict |
+| The pack as a command and in CI | T150, done: `ocpp-mimic adversarial`; CI fails when the built-in CSMS fails a case on any version, and runs the pack against CitrineOS and SteVe without gating |

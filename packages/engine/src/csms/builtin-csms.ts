@@ -129,6 +129,8 @@ export interface BuiltinCsmsTls {
 }
 
 export interface BuiltinCsmsOptions {
+  /** Problems that do not stop the CSMS, such as a station's invalid frame. Default console.warn. */
+  onWarning?: (message: string) => void;
   /** The largest frame accepted from a station, in bytes. Default 1 MiB (DEFAULT_MAX_FRAME_BYTES). */
   maxFrameBytes?: number;
   port?: number;
@@ -1362,7 +1364,7 @@ export async function startBuiltinCsms(options: BuiltinCsmsOptions = {}): Promis
   const controlAuthorized = createTokenCheck(options.apiToken);
   const controlBrowserGuard = createBrowserGuard(options.apiToken);
   // Nothing a client sends may end the process: a failing handler answers 500.
-  const warn = (message: string) => console.warn(message);
+  const warn = options.onWarning ?? ((message: string) => console.warn(message));
   const control: RequestListener = (req, res) => {
     const json = (status: number, body: unknown) => {
       res.writeHead(status, { 'content-type': 'application/json; charset=utf-8' });

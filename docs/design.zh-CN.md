@@ -1834,6 +1834,8 @@ M11 之后确定：在开新的功能方向之前，先让 ocpp-mimic 经得起�
 
 - 已实现（T151），放在 T150 之前，好让 CI 从一开始就以用例包为准：内置 CSMS 在交给处理函数之前，按版本的 schema 检查每个收到的 CALL，不符合时回复校验器给出的 CALLERROR（idTag 过长为 PropertyConstraintViolation，连接器编号为 `"one"` 为 TypeConstraintViolation，未知字段为 FormationViolation，2.x 上为 FormatViolation）。解析器拒绝的坏 CALL（嵌套超过 64 层、结构不对）现在会得到解析器指定的 CALLERROR，而不是没有应答。同一个桩 ID 的第二条连接会关闭第一条。Basic Auth 密码改为用 `timingSafeEqual` 比较摘要。测试用例 `field-limits` 改用各版本 idToken 的 maxLength（20、36、255）。对内置 CSMS，用例包在任何版本上都没有失败：11 到 12 个通过，6 到 7 个为观察结果，`downgrade` 在 ws:// 上跳过。
 
+- 已实现（T150）：`cli/src/adversarial.ts` 里的 `ocpp-mimic adversarial`，报告在 `engine/src/adversarial/report.ts`。它直接调用 `runAdversarial`，而不是通过 `run`：用例包不是场景。不写 `--csms` 时，它在本机环回地址上启动一个内置 CSMS，所以没有目标也能在任何地方运行用例包。它每个用例打印一行并给出计数，写出 `adversarial.md`（先是结论表，然后是每个用例的帧，最多 40 行，其余在 JSON 里）、`adversarial.json`（运行信息和计数），用 `--junit` 时还写 JUnit：失败的用例记为失败，跳过的记为跳过，观察结果记为通过，并在输出里写明 CSMS 做了什么。有用例失败时退出码为 1，地址不被允许或没有用例匹配 `--case` 时为 2。选项：`--ocpp`、两个 `--station` ID（默认 ADVERSARIAL-1 和 ADVERSARIAL-2）、`--password`、`--id-token`、`--case`、`--report-dir`、`--junit`、`--timeout`、`--allow-csms`。CI 的 `adversarial pack` 任务在 1.6、2.0.1 和 2.1 上对内置 CSMS 运行它，有用例失败即不通过；CitrineOS（2.0.1、2.1）和 SteVe（1.6，注册了两个桩）的 workflow 在场景之后以 `continue-on-error` 运行它，在任务摘要里加一节，并把报告和其他产物一起保存。内置 CSMS 增加了 `onWarning` 选项，这样用例包运行时，控制台不会被它故意引起的警告刷屏。手册第 8 章增加一节介绍用例包，命令参考增加一行。
+
 ## M13 一致性
 
 M12 之后确定：度量 ocpp-mimic 覆盖了多少 OCPP，并让 CSMS 团队可以用它预演认证。OCA 用自己的测试工具（OCTT）认证充电桩和 CSMS，模拟器不在认证范围内。在 CSMS 测试用例（`TC_…_CSMS`）里，测试工具扮演充电桩，这正是 ocpp-mimic 的角色，所以已经按这些用例写的场景可以变成一套适用于任何 CSMS 的用例包。M13 发布为 0.6.0。
