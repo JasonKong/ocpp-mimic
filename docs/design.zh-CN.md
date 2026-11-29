@@ -1828,6 +1828,8 @@ M11 之后确定：在开新的功能方向之前，先让 ocpp-mimic 经得起�
 
 - 已实现（T147）：`browser-guard.ts`。没有令牌时，引擎的 API、`/metrics` 和事件，以及内置 CSMS 的控制 API，对 Host 不是用地址指明本机（IP 字面量、`localhost`、`*.localhost`）的请求返回 403，以此挡住 DNS rebinding；Origin 与自己的 Host 不同的请求也返回 403。健康检查、Web UI 的文件和 CSMS 的桩接入端点不受限制；设了令牌时都不检查。Web UI 返回 Content-Security-Policy（只允许 `'self'`，为 Vue 允许内联样式，`frame-ancestors 'none'`）、`nosniff`、`X-Frame-Options: DENY` 和 `no-referrer`，API 的应答带 `nosniff`。在浏览器里检查过：演示页能建站点，车在收款的情况下充电，事件流正常，没有任何 CSP 违规。通过 API 创建的桩，PEM 文件必须是 `test-pki:<文件>` 或在 `serve --cert-dir` 下，`usage.remoteStart` 的 url 必须在本机或 `--allow-csms` 放行的主机上。使用模型现在会先探测桩的 CSMS，再发送控制令牌：测试里，修复前本机的另一个服务器收到了三次 `Bearer csms-secret`。`openStateStore` 把文件权限设为 0600，SQLite 的 -wal 和 -shm 文件沿用这一权限。
 
+- 已实现（T148）：`engine/src/adversarial/`。用例是 TypeScript 模块，而不是最初计划的 YAML 场景：它们要操作原始连接（同一个 ID 的第二条连接、boot 之前的消息、未知的子协议），要判断外部 CSMS 的反应，还需要场景没有的结论类型。`harness.ts` 可以用任意 ID 和子协议连接，可选 Basic Auth，把每一帧记作证据，并对 CSMS 发来的调用回复 NotImplemented。`pack.ts` 定义用例（ID、标题、检查的威胁或要求、严重程度、结论：通过、失败、观察或跳过，以及摘要和证据）和 `runAdversarial`；后者在连接之前就拒绝 `--allow-csms` 不允许的地址。它使用 CSMS 认识的两个桩 ID、对应的密码和一个 CSMS 接受的 idToken。十个身份与会话用例：`credentials`、`two-connections`、`before-boot`、`foreign-transaction`、`transaction-id-reuse`、`impossible-meter`、`timestamps`、`replay`、`subprotocol`、`downgrade`。在三个版本上对内置 CSMS 运行：`two-connections` 失败（两条连接都保持打开；交给 T151）；`subprotocol` 通过；`transaction-id-reuse` 在 1.6 上通过；`downgrade` 对 wss:// 通过，对 ws:// 跳过。其余都是观察结果：没有密码时任何 ID 都能接入，boot 之前的 Authorize 也会被应答，别的桩可以结束一笔交易，不可能的读数、偏移的时间戳和重放的启动都会被接受，1.6 重放启动会开始另一笔交易。
+
 ## M13 一致性
 
 M12 之后确定：度量 ocpp-mimic 覆盖了多少 OCPP，并让 CSMS 团队可以用它预演认证。OCA 用自己的测试工具（OCTT）认证充电桩和 CSMS，模拟器不在认证范围内。在 CSMS 测试用例（`TC_…_CSMS`）里，测试工具扮演充电桩，这正是 ocpp-mimic 的角色，所以已经按这些用例写的场景可以变成一套适用于任何 CSMS 的用例包。M13 发布为 0.6.0。

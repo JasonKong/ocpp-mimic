@@ -1,0 +1,123 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { startBuiltinCsms, type BuiltinCsms } from '../csms/builtin-csms.js';
+import { DEFAULT_ALLOWED_CSMS } from '../fleet.js';
+import { testPki } from '../test-pki.js';
+import { boot, rawConnect } from './harness.js';
+import { ADVERSARIAL_CASES, runAdversarial, type CaseResult } from './pack.js';
+
+let csms: BuiltinCsms | undefined;
+afterEach(async () => {
+  await csms?.stop();
+  csms = undefined;
+});
+
+const byId = (results: readonly CaseResult[]) => new Map(results.map((r) => [r.id, r]));
+
+describe('the adversarial pack', () => {
+  it('refuses a CSMS --allow-csms does not admit, before connecting anywhere', async () => {
+    await expect(
+      runAdversarial({
+        csmsUrl: 'ws://csms.example.com/ocpp',
+        version: '1.6',
+        stations: ['A', 'B'],
+        allowedCsms: DEFAULT_ALLOWED_CSMS,
+      }),
+    ).rejects.toThrow(/not allowed .*--allow-csms/);
+  });
+
+  it('connects raw clients as a case wants, and answers the CSMS with NotImplemented', async () => {
+    csms = await startBuiltinCsms({ password: 'secret' });
+    const refused = await rawConnect({
+      url: csms.url,
+      id: 'RAW-1',
+      subprotocols: ['ocpp1.6'],
+      password: 'wrong',
+    });
+    expect(refused).toMatchObject({ ok: false, status: 401 });
+    const connected = await rawConnect({
+      url: csms.url,
+      id: 'RAW-1',
+      subprotocols: ['ocpp1.6'],
+      password: 'secret',
+    });
+    if (!connected.ok) throw new Error(connected.error);
+    expect(await boot(connected.client, '1.6')).toBe('Accepted');
+    const connection = await csms.waitForConnection('RAW-1');
+    const answer = await connection.call('ClearCache', {});
+    expect(answer).toMatchObject({ type: 4, errorCode: 'NotImplemented' });
+    expect(connected.client.log.some((line) => line.startsWith('→ [4,'))).toBe(true);
+    connected.client.close();
+  });
+
+  for (const version of ['1.6', '2.0.1', '2.1'] as const) {
+    it(
+      `gives every case a verdict and evidence against the built-in CSMS on ${version}`,
+      { timeout: 60_000 },
+      async () => {
+        csms = await startBuiltinCsms();
+        const seen: string[] = [];
+        const results = await runAdversarial({
+          csmsUrl: csms.url,
+          version,
+          stations: [`ADV-${version}-A`, `ADV-${version}-B`],
+          allowedCsms: DEFAULT_ALLOWED_CSMS,
+          onResult: (result) => seen.push(result.id),
+        });
+        expect(results.map((r) => r.id)).toEqual(ADVERSARIAL_CASES.map((c) => c.id));
+        expect(seen).toEqual(results.map((r) => r.id));
+        for (const result of results) {
+          expect(['pass', 'fail', 'observed', 'skipped']).toContain(result.verdict);
+          expect(result.summary.length).toBeGreaterThan(10);
+          if (result.verdict !== 'skipped') expect(result.evidence.length).toBeGreaterThan(0);
+        }
+        const results_ = byId(results);
+        // Without a password, any id gets in: observed, not failed.
+        expect(results_.get('credentials')?.verdict).toBe('observed');
+        // The built-in CSMS refuses connections without a subprotocol it speaks.
+        expect(results_.get('subprotocol')?.verdict).toBe('pass');
+        // Tested on ws://: nothing to downgrade.
+        expect(results_.get('downgrade')?.verdict).toBe('skipped');
+      },
+    );
+  }
+
+  it('passes the downgrade case when wss:// does not take plain ws://', async () => {
+    csms = await startBuiltinCsms({
+      tls: { cert: testPki('server.crt'), key: testPki('server.key'), ca: testPki('ca.crt') },
+    });
+    expect(csms.url).toMatch(/^wss:/);
+    const [downgrade] = await runAdversarial({
+      csmsUrl: csms.url,
+      version: '2.0.1',
+      stations: ['TLS-A', 'TLS-B'],
+      allowedCsms: DEFAULT_ALLOWED_CSMS,
+      only: ['downgrade'],
+    });
+    expect(downgrade).toMatchObject({ id: 'downgrade', verdict: 'pass' });
+  });
+
+  it(
+    'passes the credentials case against a CSMS with a password',
+    { timeout: 30_000 },
+    async () => {
+      csms = await startBuiltinCsms({ password: 'secret' });
+      const results = byId(
+        await runAdversarial({
+          csmsUrl: csms.url,
+          version: '1.6',
+          stations: ['PW-A', 'PW-B'],
+          password: 'secret',
+          allowedCsms: DEFAULT_ALLOWED_CSMS,
+          only: ['credentials', 'transaction-id-reuse'],
+        }),
+      );
+      expect([...results.keys()]).toEqual(['credentials', 'transaction-id-reuse']);
+      expect(results.get('credentials')).toMatchObject({
+        verdict: 'pass',
+        summary: expect.stringMatching(/401/),
+      });
+      // With the password, the other cases still get in.
+      expect(results.get('transaction-id-reuse')?.verdict).toBe('pass');
+    },
+  );
+});
