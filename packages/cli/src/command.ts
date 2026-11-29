@@ -258,8 +258,9 @@ Options for calibrate:
 
 Options for serve, run, load and replay:
   --personas <dir>       Extra persona directory; repeat for more
-  --allow-csms <prefix>  Also allow CSMS URLs starting with <prefix>; repeat
-                         for more (default: ${DEFAULT_ALLOWED_CSMS.slice(0, 2).join(', ')}, ...)
+  --allow-csms <url>     Also allow this CSMS address: its host, its port and
+                         path if it names them; repeat for more (default:
+                         ${DEFAULT_ALLOWED_CSMS.slice(0, 2).join(', ')}, ...)
 
 Options for demo (the CSMS listens on 127.0.0.1 only):
   --port <number>        Port for the engine and the Web UI (default ${DEFAULT_PORT})

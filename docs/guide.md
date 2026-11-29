@@ -581,7 +581,7 @@ ocpp-mimic run my-tests/ --csms ws://127.0.0.1:8081 --var APP=http://127.0.0.1:3
 | `--bail` | Stop after the first scenario that does not pass |
 | `--junit <file>` | Also write a JUnit XML report: a test suite per file, a test case per scenario |
 | `--log-dir <dir>` | Write each scenario's frames as JSONL logs |
-| `--personas <dir>`, `--allow-csms <prefix>` | As for `serve` |
+| `--personas <dir>`, `--allow-csms <url>` | As for `serve` |
 
 Each scenario prints PASS, FAIL (a step failed; the rest are skipped) or ERROR (an invalid file, a timeout, an engine failure), with the failing step's expected and actual values. The exit code is 0 when every scenario passed, 1 when any failed, and 2 for usage errors and files that do not validate. Every frame is checked against the Open Charge Alliance's JSON schemas; a violation fails the scenario unless it sets `checkSchemas: false`.
 
@@ -1058,7 +1058,7 @@ Options of `serve`:
 | `--record-limit <n>` | Frames and log lines kept per station for the UI and API (0 keeps none). By default the stations share 200,000: 1000 each up to 200 stations, fewer each above that, so a large fleet's memory stays bounded |
 | `--sessions-per-station <n>` | Sessions kept per station, with their frames (default 20) |
 | `--personas <dir>` | Extra persona directory; repeatable |
-| `--allow-csms <prefix>` | Allow CSMS URLs starting with it; repeatable |
+| `--allow-csms <url>` | Also allow this CSMS address: its host, and its port and path if it names them ([which addresses are allowed](#which-csms-addresses-are-allowed)); repeatable |
 | `--otlp-endpoint`, `--otlp-header` | Push metrics over OTLP |
 | `--api-token <token>` | Require it on the API, `/metrics` and the Web UI (default: `OCPP_MIMIC_API_TOKEN`) |
 | `--csms-api-token <token>` | The built-in CSMS's control API token, for remote starts (default: `OCPP_MIMIC_CSMS_API_TOKEN`) |
@@ -1070,7 +1070,7 @@ Options of `serve`:
 | Problem | Cause and fix |
 | --- | --- |
 | `SyntaxError: ... does not provide an export named 'parseArgs'` or other start-up errors | Node is too old. Use Node 24 (`fnm use`) |
-| `CSMS address ... is not allowed` | Add `--allow-csms <prefix>` for that CSMS |
+| `CSMS address ... is not allowed` | Add `--allow-csms <url>` for that CSMS |
 | `unknown persona ...` | Pass the persona's directory with `--personas` (the samples need `--personas scenarios/personas`) |
 | A station stays Connecting | The CSMS is not listening at that URL, or it refused the subprotocol or the password. The message log and the engine's output say which |
 | BootNotification Pending or Rejected | The CSMS does not know the station. Register its id in the CSMS, or use the built-in CSMS |
