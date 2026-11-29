@@ -1,0 +1,1650 @@
+# OCPP 2.1 conformance matrix. OCA has not published 2.1 test cases, so this lists the
+# use cases of every functional block in OCPP 2.1 Edition 1 Part 2, with ocpp-mimic's own
+# summary. A 2.1 scenario covers a use case when its name carries the use case id (C25,
+# C18.FR.04) or a 2.0.1 test case listed under testCases: the test cases OCPP 2.0.1
+# Edition 3 Part 6 gives for that use case, which 2.1 keeps. Only the charging station
+# side (cs) is listed for every use case, the CSMS side (csms) where Part 6 has CSMS test
+# cases for it. A direction without a status is covered; the others say why. A00 holds
+# the security profiles, which Part 2 states before the use cases.
+version: '2.1'
+match: useCases
+source: OCPP 2.1 Edition 1, Part 2 (use cases), and OCPP 2.0.1 Edition 3, Part 6 (test cases by use case)
+intro: OCA has not published test cases for OCPP 2.1, so the measure is the use cases of each functional block. A 2.1 scenario covers a use case when its name carries the use case id, or one of the 2.0.1 test cases Part 6 gives for it.
+profiles:
+  - Security
+  - Provisioning
+  - Authorization
+  - Local Authorization List Management
+  - Transactions
+  - Remote Control
+  - Availability
+  - Reservation
+  - Tariff and Cost
+  - Meter Values
+  - Smart Charging
+  - Firmware Management
+  - ISO 15118 Certificate Management
+  - Diagnostics
+  - Display Message
+  - Data Transfer
+  - Bidirectional Power Transfer
+  - DER Control
+cases:
+  # Security
+  A00:
+    profile: Security
+    summary: 'Security profiles 1 to 3: Basic Auth, TLS and client certificates'
+    testCases:
+      [
+        TC_A_01_CS,
+        TC_A_01_CSMS,
+        TC_A_02_CSMS,
+        TC_A_03_CSMS,
+        TC_A_04_CS,
+        TC_A_04_CSMS,
+        TC_A_05_CS,
+        TC_A_06_CS,
+        TC_A_06_CSMS,
+        TC_A_07_CS,
+        TC_A_07_CSMS,
+        TC_A_08_CSMS,
+        TC_A_13_CS,
+      ]
+    cs: {}
+    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+  A01:
+    profile: Security
+    summary: The CSMS sets a new Basic Auth password
+    testCases: [TC_A_09_CS, TC_A_09_CSMS, TC_A_10_CS, TC_A_10_CSMS]
+    cs: { status: not-covered, why: 'No scenario yet: T155' }
+    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+  A02:
+    profile: Security
+    summary: The CSMS asks the station to renew its certificate
+    testCases:
+      [
+        TC_A_11_CS,
+        TC_A_11_CSMS,
+        TC_A_12_CS,
+        TC_A_12_CSMS,
+        TC_A_13_CS,
+        TC_A_13_CSMS,
+        TC_A_14_CS,
+        TC_A_14_CSMS,
+        TC_A_15_CS,
+        TC_A_23_CS,
+      ]
+    cs: {}
+    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+  A03:
+    profile: Security
+    summary: The station renews its certificate on its own
+    cs: { status: not-covered, why: 'No scenario yet: T155' }
+  A04:
+    profile: Security
+    summary: The station reports security events
+    cs: {}
+  A05:
+    profile: Security
+    summary: Moving to a higher security profile
+    testCases: [TC_A_19_CS, TC_A_19_CSMS, TC_A_20_CS, TC_A_21_CS, TC_A_22_CS]
+    cs: {}
+    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+  # Provisioning
+  B01:
+    profile: Provisioning
+    summary: 'Cold boot: BootNotification Accepted'
+    testCases: [TC_A_01_CS, TC_A_01_CSMS, TC_B_01_CS, TC_B_01_CSMS]
+    cs: {}
+    csms: {}
+  B02:
+    profile: Provisioning
+    summary: Cold boot answered Pending
+    testCases: [TC_B_02_CS, TC_B_02_CSMS, TC_B_30_CSMS, TC_B_31_CSMS]
+    cs: {}
+    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+  B03:
+    profile: Provisioning
+    summary: Cold boot answered Rejected
+    testCases: [TC_B_03_CS, TC_B_30_CS, TC_B_30_CSMS]
+    cs: { status: not-covered, why: 'No scenario yet: T155' }
+    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+  B04:
+    profile: Provisioning
+    summary: An idle station reports what changed while offline
+    testCases: [TC_B_51_CS, TC_B_52_CS]
+    cs: { status: not-covered, why: 'No scenario yet: T155' }
+  B05:
+    profile: Provisioning
+    summary: SetVariables
+    testCases:
+      [
+        TC_B_09_CS,
+        TC_B_09_CSMS,
+        TC_B_10_CS,
+        TC_B_10_CSMS,
+        TC_B_11_CS,
+        TC_B_35_CS,
+        TC_B_36_CS,
+        TC_B_37_CS,
+        TC_B_39_CS,
+      ]
+    cs: {}
+    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+  B06:
+    profile: Provisioning
+    summary: GetVariables
+    testCases:
+      [
+        TC_B_06_CS,
+        TC_B_06_CSMS,
+        TC_B_07_CS,
+        TC_B_07_CSMS,
+        TC_B_08_CSMS,
+        TC_B_32_CS,
+        TC_B_33_CS,
+        TC_B_34_CS,
+      ]
+    cs: {}
+    csms: {}
+  B07:
+    profile: Provisioning
+    summary: GetBaseReport and NotifyReport
+    testCases:
+      [
+        TC_B_12_CS,
+        TC_B_12_CSMS,
+        TC_B_13_CS,
+        TC_B_13_CSMS,
+        TC_B_14_CS,
+        TC_B_14_CSMS,
+        TC_B_15_CS,
+        TC_B_53_CS,
+      ]
+    cs: {}
+    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+  B08:
+    profile: Provisioning
+    summary: GetCustomReport
+    testCases:
+      [
+        TC_B_16_CS,
+        TC_B_17_CS,
+        TC_B_18_CS,
+        TC_B_18_CSMS,
+        TC_B_19_CS,
+        TC_B_54_CS,
+        TC_B_55_CS,
+        TC_B_56_CS,
+      ]
+    cs: {}
+    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+  B09:
+    profile: Provisioning
+    summary: SetNetworkProfile
+    testCases: [TC_A_22_CS, TC_B_42_CSMS, TC_B_43_CS, TC_B_44_CSMS, TC_B_45_CS, TC_B_47_CS]
+    cs: {}
+    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+  B10:
+    profile: Provisioning
+    summary: Moving to another CSMS
+    testCases: [TC_B_45_CS, TC_B_46_CS, TC_B_47_CS, TC_B_49_CS, TC_B_50_CS]
+    cs: {}
+  B11:
+    profile: Provisioning
+    summary: Reset with no transaction
+    testCases:
+      [
+        TC_B_20_CS,
+        TC_B_20_CSMS,
+        TC_B_23_CS,
+        TC_B_24_CS,
+        TC_B_25_CS,
+        TC_B_25_CSMS,
+        TC_B_28_CS,
+        TC_B_29_CS,
+      ]
+    cs: {}
+    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+  B12:
+    profile: Provisioning
+    summary: Reset during a transaction
+    testCases:
+      [
+        TC_B_21_CS,
+        TC_B_21_CSMS,
+        TC_B_22_CS,
+        TC_B_22_CSMS,
+        TC_B_26_CS,
+        TC_B_26_CSMS,
+        TC_B_27_CS,
+        TC_B_27_CSMS,
+        TC_B_28_CS,
+        TC_B_41_CS,
+      ]
+    cs: {}
+    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+  B13:
+    profile: Provisioning
+    summary: 'Reset during a transaction, which resumes after the reboot'
+    cs: {}
+  # Authorization
+  C01:
+    profile: Authorization
+    summary: Starting with an RFID card
+    testCases:
+      [
+        TC_C_02_CS,
+        TC_C_02_CSMS,
+        TC_C_04_CS,
+        TC_C_05_CS,
+        TC_C_06_CS,
+        TC_C_06_CSMS,
+        TC_C_07_CS,
+        TC_C_07_CSMS,
+        TC_C_56_CS,
+        TC_E_03_CS,
+        TC_E_04_CS,
+        TC_E_05_CS,
+        TC_E_06_CS,
+        TC_E_10_CS,
+        TC_E_52_CS,
+      ]
+    cs: {}
+    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+  C02:
+    profile: Authorization
+    summary: Starting with a start button
+    testCases: [TC_E_03_CS, TC_E_04_CS, TC_E_05_CS, TC_E_06_CS, TC_E_10_CS]
+    cs: {}
+  C03:
+    profile: Authorization
+    summary: Starting with a credit or debit card
+    cs: { status: not-covered, why: 'No scenario yet: T155' }
+  C04:
+    profile: Authorization
+    summary: Starting with a PIN code
+    testCases:
+      [
+        TC_C_02_CS,
+        TC_C_02_CSMS,
+        TC_C_04_CS,
+        TC_C_05_CS,
+        TC_E_03_CS,
+        TC_E_04_CS,
+        TC_E_05_CS,
+        TC_E_06_CS,
+        TC_E_10_CS,
+      ]
+    cs: {}
+    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+  C05:
+    profile: Authorization
+    summary: Authorization of a transaction the CSMS starts
+    cs: { status: not-covered, why: 'No scenario yet: T155' }
+  C06:
+    profile: Authorization
+    summary: Starting with a local id type
+    testCases:
+      [TC_C_02_CS, TC_C_02_CSMS, TC_C_05_CS, TC_E_03_CS, TC_E_04_CS, TC_E_05_CS, TC_E_10_CS]
+    cs: {}
+    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+  C07:
+    profile: Authorization
+    summary: Starting with an ISO 15118 contract certificate
+    testCases:
+      [
+        TC_C_50_CS,
+        TC_C_50_CSMS,
+        TC_C_51_CS,
+        TC_C_51_CSMS,
+        TC_C_52_CS,
+        TC_C_52_CSMS,
+        TC_C_53_CS,
+        TC_C_54_CS,
+        TC_C_55_CS,
+      ]
+    cs: { status: out-of-scope, why: 'Plug & Charge certificates are not simulated' }
+    csms: { status: out-of-scope, why: 'Plug & Charge certificates are not simulated' }
+  C08:
+    profile: Authorization
+    summary: Starting with external identification at an ISO 15118 EVSE
+    cs: { status: not-covered, why: 'No scenario yet: T155' }
+  C09:
+    profile: Authorization
+    summary: Authorization by group id
+    testCases:
+      [
+        TC_C_39_CS,
+        TC_C_39_CSMS,
+        TC_C_40_CS,
+        TC_C_40_CSMS,
+        TC_C_41_CS,
+        TC_C_42_CS,
+        TC_C_43_CS,
+        TC_C_43_CSMS,
+        TC_C_44_CS,
+        TC_C_45_CS,
+      ]
+    cs: {}
+    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+  C10:
+    profile: Authorization
+    summary: The authorization cache keeps answers
+    testCases: [TC_C_32_CS, TC_C_33_CS, TC_C_34_CS, TC_C_36_CS, TC_C_46_CS]
+    cs: {}
+  C11:
+    profile: Authorization
+    summary: ClearCache
+    testCases: [TC_C_37_CS, TC_C_37_CSMS, TC_C_38_CS, TC_C_38_CSMS]
+    cs: { status: not-covered, why: 'No scenario yet: T155' }
+    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+  C12:
+    profile: Authorization
+    summary: Starting from a cached idToken
+    testCases:
+      [
+        TC_C_08_CS,
+        TC_C_08_CSMS,
+        TC_C_09_CS,
+        TC_C_10_CS,
+        TC_C_11_CS,
+        TC_C_12_CS,
+        TC_C_13_CS,
+        TC_C_14_CS,
+        TC_C_15_CS,
+        TC_C_16_CS,
+        TC_C_17_CS,
+        TC_C_18_CS,
+        TC_C_20_CSMS,
+        TC_C_57_CS,
+      ]
+    cs: {}
+    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+  C13:
+    profile: Authorization
+    summary: Offline authorization from the local list
+    testCases: [TC_C_21_CS, TC_C_22_CS, TC_C_23_CS, TC_C_24_CS, TC_C_25_CS, TC_C_26_CS]
+    cs: { status: not-covered, why: 'No scenario yet: T155' }
+  C14:
+    profile: Authorization
+    summary: Online authorization from the local list
+    testCases: [TC_C_25_CS, TC_C_27_CS, TC_C_28_CS, TC_C_29_CS, TC_C_30_CS, TC_C_31_CS]
+    cs: { status: not-covered, why: 'No scenario yet: T155' }
+  C15:
+    profile: Authorization
+    summary: Offline authorization of an unknown idToken
+    testCases: [TC_C_26_CS]
+    cs: { status: not-covered, why: 'No scenario yet: T155' }
+  C16:
+    profile: Authorization
+    summary: A Master Pass stops transactions
+    testCases: [TC_C_47_CS, TC_C_47_CSMS, TC_C_48_CS, TC_C_48_CSMS, TC_C_49_CS, TC_C_49_CSMS]
+    cs: { status: not-covered, why: 'No scenario yet: T155' }
+    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+  C17:
+    profile: Authorization
+    summary: Starting with a prepaid card
+    cs: { status: not-covered, why: 'No scenario yet: T155' }
+  C18:
+    profile: Authorization
+    summary: A payment terminal at the station authorizes the session
+    cs: {}
+  C19:
+    profile: Authorization
+    summary: A card payment canceled before the transaction
+    cs: {}
+  C20:
+    profile: Authorization
+    summary: A card payment canceled after the transaction started
+    cs: { status: not-covered, why: 'No scenario yet: T155' }
+  C21:
+    profile: Authorization
+    summary: The payment is settled when the transaction ends
+    cs: {}
+  C22:
+    profile: Authorization
+    summary: A settlement that is rejected or fails
+    cs: {}
+  C23:
+    profile: Authorization
+    summary: The terminal raises the amount it holds
+    cs: {}
+  C24:
+    profile: Authorization
+    summary: Ad hoc payment at a stand-alone terminal
+    cs:
+      {
+        status: out-of-scope,
+        why: 'A stand-alone terminal talks to the CSMS, not through the station',
+      }
+  C25:
+    profile: Authorization
+    summary: Ad hoc payment through a QR code
+    cs: {}
+  # Local Authorization List Management
+  D01:
+    profile: Local Authorization List Management
+    summary: SendLocalList
+    testCases:
+      [
+        TC_D_01_CS,
+        TC_D_01_CSMS,
+        TC_D_02_CS,
+        TC_D_02_CSMS,
+        TC_D_03_CS,
+        TC_D_03_CSMS,
+        TC_D_04_CS,
+        TC_D_04_CSMS,
+        TC_D_05_CS,
+        TC_D_06_CS,
+        TC_D_07_CS,
+      ]
+    cs: {}
+    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+  D02:
+    profile: Local Authorization List Management
+    summary: GetLocalListVersion
+    testCases: [TC_D_08_CS, TC_D_08_CSMS, TC_D_09_CSMS, TC_D_10_CS]
+    cs: { status: not-covered, why: 'No scenario yet: T155' }
+    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+  # Transactions
+  E01:
+    profile: Transactions
+    summary: When a transaction starts (TxStartPoint)
+    testCases:
+      [
+        TC_E_01_CS,
+        TC_E_01_CSMS,
+        TC_E_02_CS,
+        TC_E_02_CSMS,
+        TC_E_09_CS,
+        TC_E_09_CSMS,
+        TC_E_10_CS,
+        TC_E_10_CSMS,
+        TC_E_11_CS,
+        TC_E_11_CSMS,
+        TC_E_12_CS,
+        TC_E_12_CSMS,
+        TC_E_13_CS,
+        TC_E_53_CSMS,
+        TC_J_07_CS,
+        TC_J_08_CS,
+        TC_J_09_CS,
+      ]
+    cs: {}
+    csms: {}
+  E02:
+    profile: Transactions
+    summary: 'Start: cable first'
+    testCases: [TC_E_03_CS, TC_E_03_CSMS, TC_J_07_CS, TC_J_08_CS, TC_J_09_CS]
+    cs: { status: not-covered, why: 'No scenario yet: T155' }
+    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+  E03:
+    profile: Transactions
+    summary: 'Start: idToken first'
+    testCases:
+      [
+        TC_E_04_CS,
+        TC_E_04_CSMS,
+        TC_E_05_CS,
+        TC_E_38_CS,
+        TC_E_38_CSMS,
+        TC_E_39_CSMS,
+        TC_E_52_CS,
+        TC_F_04_CS,
+        TC_F_04_CSMS,
+        TC_J_07_CS,
+        TC_J_08_CS,
+        TC_J_09_CS,
+      ]
+    cs: {}
+    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+  E04:
+    profile: Transactions
+    summary: A transaction started while offline
+    testCases: [TC_J_07_CS, TC_J_08_CS, TC_J_09_CS]
+    cs: { status: not-covered, why: 'No scenario yet: T155' }
+  E05:
+    profile: Transactions
+    summary: Start with an idToken that is not accepted
+    testCases: [TC_J_07_CS, TC_J_08_CS, TC_J_09_CS]
+    cs: { status: not-covered, why: 'No scenario yet: T155' }
+  E06:
+    profile: Transactions
+    summary: When a transaction stops (TxStopPoint)
+    testCases:
+      [
+        TC_E_07_CS,
+        TC_E_07_CSMS,
+        TC_E_08_CS,
+        TC_E_08_CSMS,
+        TC_E_14_CS,
+        TC_E_14_CSMS,
+        TC_E_15_CS,
+        TC_E_15_CSMS,
+        TC_E_16_CS,
+        TC_E_16_CSMS,
+        TC_E_17_CS,
+        TC_E_17_CSMS,
+        TC_E_19_CS,
+        TC_E_19_CSMS,
+        TC_E_20_CS,
+        TC_E_20_CSMS,
+        TC_E_21_CS,
+        TC_E_21_CSMS,
+        TC_E_22_CS,
+        TC_E_22_CSMS,
+        TC_E_35_CS,
+        TC_E_37_CS,
+        TC_E_39_CS,
+        TC_E_39_CSMS,
+        TC_E_54_CS,
+        TC_J_03_CS,
+        TC_J_10_CS,
+      ]
+    cs: {}
+    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+  E07:
+    profile: Transactions
+    summary: A local stop with the idToken
+    testCases: [TC_C_04_CS, TC_E_06_CS, TC_J_03_CS, TC_J_10_CS]
+    cs: {}
+  E08:
+    profile: Transactions
+    summary: A transaction stopped while offline
+    testCases: [TC_E_44_CS, TC_E_45_CS, TC_J_03_CS, TC_J_10_CS]
+    cs: {}
+  E09:
+    profile: Transactions
+    summary: 'Unplugged at the EV: the transaction stops'
+    testCases: [TC_E_24_CS, TC_E_25_CS, TC_J_03_CS, TC_J_07_CS, TC_J_08_CS, TC_J_09_CS, TC_J_10_CS]
+    cs: { status: not-covered, why: 'No scenario yet: T155' }
+  E10:
+    profile: Transactions
+    summary: 'Unplugged at the EV: the transaction is suspended'
+    testCases:
+      [
+        TC_E_20_CS,
+        TC_E_20_CSMS,
+        TC_E_26_CS,
+        TC_E_26_CSMS,
+        TC_E_27_CS,
+        TC_E_54_CS,
+        TC_J_03_CS,
+        TC_J_10_CS,
+      ]
+    cs: { status: not-covered, why: 'No scenario yet: T155' }
+    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+  E11:
+    profile: Transactions
+    summary: The connection drops during a transaction
+    testCases: [TC_E_40_CS]
+    cs: {}
+  E12:
+    profile: Transactions
+    summary: Reporting a transaction that happened offline
+    testCases: [TC_E_43_CS, TC_J_03_CS, TC_J_10_CS]
+    cs: {}
+  E13:
+    profile: Transactions
+    summary: A transaction message the CSMS does not accept
+    testCases: [TC_E_41_CS, TC_E_42_CS, TC_E_50_CS, TC_E_51_CS]
+    cs: {}
+  E14:
+    profile: Transactions
+    summary: GetTransactionStatus
+    testCases:
+      [
+        TC_E_28_CS,
+        TC_E_29_CS,
+        TC_E_29_CSMS,
+        TC_E_30_CS,
+        TC_E_30_CSMS,
+        TC_E_31_CS,
+        TC_E_31_CSMS,
+        TC_E_32_CS,
+        TC_E_33_CS,
+        TC_E_33_CSMS,
+        TC_E_34_CS,
+        TC_E_34_CSMS,
+      ]
+    cs: {}
+    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+  E15:
+    profile: Transactions
+    summary: The end of the charging process
+    testCases: [TC_E_46_CS]
+    cs: { status: not-covered, why: 'No scenario yet: T155' }
+  E16:
+    profile: Transactions
+    summary: 'Transactions limited by cost, energy, SoC or time'
+    cs: {}
+  E17:
+    profile: Transactions
+    summary: A transaction resumes after a forced reboot
+    cs: {}
+  # Remote Control
+  F01:
+    profile: Remote Control
+    summary: Remote start with the cable plugged in first
+    testCases: [TC_F_01_CS, TC_F_01_CSMS, TC_K_37_CS, TC_K_37_CSMS, TC_K_38_CS]
+    cs: {}
+    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+  F02:
+    profile: Remote Control
+    summary: Remote start before the cable
+    testCases:
+      [TC_E_13_CS, TC_F_02_CS, TC_F_02_CSMS, TC_F_03_CS, TC_F_03_CSMS, TC_F_04_CS, TC_F_04_CSMS]
+    cs: {}
+    csms: {}
+  F03:
+    profile: Remote Control
+    summary: Remote stop
+    testCases: [TC_E_21_CS, TC_E_21_CSMS, TC_F_08_CS, TC_F_09_CS]
+    cs: {}
+    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+  F04:
+    profile: Remote Control
+    summary: Remote stop of ISO 15118 charging
+    cs: { status: not-covered, why: 'No scenario yet: T155' }
+  F05:
+    profile: Remote Control
+    summary: UnlockConnector
+    testCases: [TC_F_05_CS, TC_F_06_CS, TC_F_06_CSMS, TC_F_07_CS, TC_F_10_CS]
+    cs: {}
+    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+  F06:
+    profile: Remote Control
+    summary: TriggerMessage
+    testCases:
+      [
+        TC_A_11_CS,
+        TC_A_11_CSMS,
+        TC_A_12_CS,
+        TC_A_12_CSMS,
+        TC_A_23_CS,
+        TC_B_02_CS,
+        TC_B_31_CSMS,
+        TC_F_11_CS,
+        TC_F_11_CSMS,
+        TC_F_12_CS,
+        TC_F_12_CSMS,
+        TC_F_13_CS,
+        TC_F_13_CSMS,
+        TC_F_14_CS,
+        TC_F_14_CSMS,
+        TC_F_15_CS,
+        TC_F_15_CSMS,
+        TC_F_16_CS,
+        TC_F_17_CS,
+        TC_F_18_CS,
+        TC_F_18_CSMS,
+        TC_F_19_CS,
+        TC_F_20_CS,
+        TC_F_20_CSMS,
+        TC_F_23_CS,
+        TC_F_23_CSMS,
+        TC_F_24_CS,
+        TC_F_24_CSMS,
+        TC_F_26_CS,
+        TC_F_27_CS,
+        TC_F_27_CSMS,
+      ]
+    cs: {}
+    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+  F07:
+    profile: Remote Control
+    summary: 'Remote start limited by cost, energy, SoC or time'
+    cs: { status: not-covered, why: 'No scenario yet: T155' }
+  # Availability
+  G01:
+    profile: Availability
+    summary: Reporting connector availability
+    testCases: [TC_G_01_CS, TC_G_02_CS]
+    cs: {}
+  G02:
+    profile: Availability
+    summary: Heartbeat
+    cs: { status: not-covered, why: 'No scenario yet: T155' }
+  G03:
+    profile: Availability
+    summary: ChangeAvailability of an EVSE or connector
+    testCases:
+      [
+        TC_G_03_CS,
+        TC_G_03_CSMS,
+        TC_G_04_CS,
+        TC_G_04_CSMS,
+        TC_G_07_CS,
+        TC_G_07_CSMS,
+        TC_G_08_CS,
+        TC_G_08_CSMS,
+        TC_G_09_CS,
+        TC_G_10_CS,
+        TC_G_11_CS,
+        TC_G_11_CSMS,
+        TC_G_15_CS,
+        TC_G_16_CS,
+        TC_G_17_CS,
+        TC_G_17_CSMS,
+        TC_G_18_CS,
+        TC_G_19_CS,
+      ]
+    cs: {}
+    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+  G04:
+    profile: Availability
+    summary: ChangeAvailability of the station
+    testCases:
+      [
+        TC_G_05_CS,
+        TC_G_05_CSMS,
+        TC_G_06_CS,
+        TC_G_06_CSMS,
+        TC_G_12_CS,
+        TC_G_13_CS,
+        TC_G_14_CS,
+        TC_G_14_CSMS,
+        TC_G_21_CS,
+      ]
+    cs: {}
+    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+  G05:
+    profile: Availability
+    summary: A connector cannot lock its cable
+    testCases: [TC_G_20_CS, TC_G_20_CSMS]
+    cs: { status: not-covered, why: 'No scenario yet: T155' }
+    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+  # Reservation
+  H01:
+    profile: Reservation
+    summary: ReserveNow
+    testCases:
+      [
+        TC_H_01_CS,
+        TC_H_01_CSMS,
+        TC_H_02_CS,
+        TC_H_03_CS,
+        TC_H_04_CS,
+        TC_H_06_CS,
+        TC_H_07_CS,
+        TC_H_07_CSMS,
+        TC_H_08_CS,
+        TC_H_08_CSMS,
+        TC_H_09_CS,
+        TC_H_10_CS,
+        TC_H_12_CS,
+        TC_H_13_CS,
+        TC_H_14_CS,
+        TC_H_14_CSMS,
+        TC_H_15_CS,
+        TC_H_15_CSMS,
+        TC_H_16_CS,
+        TC_H_19_CS,
+        TC_H_19_CSMS,
+        TC_H_20_CSMS,
+        TC_H_21_CS,
+        TC_H_22_CS,
+        TC_H_22_CSMS,
+        TC_H_23_CS,
+      ]
+    cs: {}
+    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+  H02:
+    profile: Reservation
+    summary: CancelReservation
+    testCases: [TC_H_17_CS, TC_H_17_CSMS, TC_H_18_CS]
+    cs: {}
+    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+  H03:
+    profile: Reservation
+    summary: Using a reserved EVSE
+    testCases:
+      [
+        TC_H_01_CS,
+        TC_H_01_CSMS,
+        TC_H_02_CS,
+        TC_H_08_CS,
+        TC_H_08_CSMS,
+        TC_H_15_CS,
+        TC_H_15_CSMS,
+        TC_H_19_CS,
+        TC_H_19_CSMS,
+        TC_H_24_CS,
+      ]
+    cs: {}
+    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+  H04:
+    profile: Reservation
+    summary: A reservation that ends unused
+    testCases: [TC_H_07_CS, TC_H_07_CSMS]
+    cs: {}
+    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+  # Tariff and Cost
+  I01:
+    profile: Tariff and Cost
+    summary: Showing the driver tariff
+    cs: { status: not-covered, why: 'No scenario yet: T155' }
+  I02:
+    profile: Tariff and Cost
+    summary: Showing the running cost
+    testCases: [TC_I_01_CS, TC_I_01_CSMS, TC_I_07_CS]
+    cs: { status: not-covered, why: 'No scenario yet: T155' }
+    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+  I03:
+    profile: Tariff and Cost
+    summary: Showing the final cost
+    testCases: [TC_I_02_CS, TC_I_02_CSMS]
+    cs: { status: not-covered, why: 'No scenario yet: T155' }
+    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+  I04:
+    profile: Tariff and Cost
+    summary: Showing the fallback tariff
+    cs: { status: not-covered, why: 'No scenario yet: T155' }
+  I05:
+    profile: Tariff and Cost
+    summary: Showing the fallback cost message
+    cs: { status: not-covered, why: 'No scenario yet: T155' }
+  I06:
+    profile: Tariff and Cost
+    summary: Tariff information updated during a transaction
+    cs: { status: not-covered, why: 'No scenario yet: T155' }
+  I07:
+    profile: Tariff and Cost
+    summary: 'Local cost: the CSMS sets a default tariff'
+    cs: {}
+  I08:
+    profile: Tariff and Cost
+    summary: 'Local cost: a driver tariff comes with the authorization'
+    cs: {}
+  I09:
+    profile: Tariff and Cost
+    summary: 'Local cost: GetTariffs'
+    cs: {}
+  I10:
+    profile: Tariff and Cost
+    summary: 'Local cost: ClearTariffs'
+    cs: {}
+  I11:
+    profile: Tariff and Cost
+    summary: 'Local cost: the transaction changes tariff'
+    cs: {}
+  I12:
+    profile: Tariff and Cost
+    summary: 'Local cost: the cost details of a transaction'
+    cs: {}
+  # Meter Values
+  J01:
+    profile: Meter Values
+    summary: Meter values outside transactions
+    testCases:
+      [
+        TC_J_01_CS,
+        TC_J_01_CSMS,
+        TC_J_02_CS,
+        TC_J_02_CSMS,
+        TC_J_03_CS,
+        TC_J_03_CSMS,
+        TC_J_04_CS,
+        TC_J_04_CSMS,
+        TC_J_06_CS,
+      ]
+    cs: {}
+    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+  J02:
+    profile: Meter Values
+    summary: Meter values in transactions
+    testCases:
+      [
+        TC_J_07_CS,
+        TC_J_07_CSMS,
+        TC_J_08_CS,
+        TC_J_08_CSMS,
+        TC_J_09_CS,
+        TC_J_09_CSMS,
+        TC_J_10_CS,
+        TC_J_10_CSMS,
+        TC_J_11_CS,
+        TC_J_11_CSMS,
+      ]
+    cs: {}
+    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+  J03:
+    profile: Meter Values
+    summary: Metering exchanged in the charging loop
+    cs: { status: not-covered, why: 'No scenario yet: T155' }
+  # Smart Charging
+  K01:
+    profile: Smart Charging
+    summary: SetChargingProfile
+    testCases:
+      [
+        TC_K_01_CS,
+        TC_K_01_CSMS,
+        TC_K_02_CS,
+        TC_K_02_CSMS,
+        TC_K_03_CS,
+        TC_K_03_CSMS,
+        TC_K_04_CS,
+        TC_K_10_CS,
+        TC_K_10_CSMS,
+        TC_K_11_CS,
+        TC_K_12_CS,
+        TC_K_13_CS,
+        TC_K_14_CS,
+        TC_K_15_CS,
+        TC_K_15_CSMS,
+        TC_K_16_CS,
+        TC_K_19_CS,
+        TC_K_19_CSMS,
+        TC_K_21_CS,
+        TC_K_22_CS,
+        TC_K_23_CS,
+        TC_K_28_CS,
+        TC_K_60_CS,
+        TC_K_60_CSMS,
+      ]
+    cs: {}
+    csms: {}
+  K02:
+    profile: Smart Charging
+    summary: Smart charging from the CSMS
+    cs: { status: not-covered, why: 'No scenario yet: T155' }
+  K03:
+    profile: Smart Charging
+    summary: Smart charging by a local controller
+    cs: { status: not-covered, why: 'No scenario yet: T155' }
+  K04:
+    profile: Smart Charging
+    summary: Load balancing inside the station
+    cs: { status: not-covered, why: 'No scenario yet: T155' }
+  K05:
+    profile: Smart Charging
+    summary: Remote start with a charging profile
+    testCases: [TC_K_37_CS, TC_K_37_CSMS]
+    cs: {}
+    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+  K06:
+    profile: Smart Charging
+    summary: Smart charging while offline during a transaction
+    cs: { status: not-covered, why: 'No scenario yet: T155' }
+  K07:
+    profile: Smart Charging
+    summary: Smart charging while offline at the start of a transaction
+    cs: { status: not-covered, why: 'No scenario yet: T155' }
+  K08:
+    profile: Smart Charging
+    summary: GetCompositeSchedule
+    testCases:
+      [TC_K_39_CS, TC_K_40_CS, TC_K_41_CS, TC_K_42_CS, TC_K_43_CSMS, TC_K_44_CSMS, TC_K_47_CS]
+    cs: {}
+    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+  K09:
+    profile: Smart Charging
+    summary: GetChargingProfiles
+    testCases:
+      [
+        TC_K_29_CS,
+        TC_K_29_CSMS,
+        TC_K_30_CS,
+        TC_K_30_CSMS,
+        TC_K_31_CS,
+        TC_K_31_CSMS,
+        TC_K_32_CS,
+        TC_K_32_CSMS,
+        TC_K_33_CS,
+        TC_K_33_CSMS,
+        TC_K_34_CS,
+        TC_K_34_CSMS,
+        TC_K_35_CS,
+        TC_K_35_CSMS,
+        TC_K_36_CS,
+        TC_K_36_CSMS,
+      ]
+    cs: {}
+    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+  K10:
+    profile: Smart Charging
+    summary: ClearChargingProfile
+    testCases:
+      [
+        TC_K_05_CS,
+        TC_K_05_CSMS,
+        TC_K_06_CS,
+        TC_K_06_CSMS,
+        TC_K_07_CS,
+        TC_K_08_CS,
+        TC_K_08_CSMS,
+        TC_K_09_CS,
+        TC_K_24_CS,
+      ]
+    cs: {}
+    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+  K11:
+    profile: Smart Charging
+    summary: An external limit set during a transaction
+    cs:
+      {
+        status: out-of-scope,
+        why: 'External charging limits, local controllers and energy management systems are not simulated',
+      }
+  K12:
+    profile: Smart Charging
+    summary: An external limit set with no transaction
+    testCases: [TC_K_48_CSMS, TC_K_52_CS, TC_K_52_CSMS]
+    cs:
+      {
+        status: out-of-scope,
+        why: 'External charging limits, local controllers and energy management systems are not simulated',
+      }
+    csms:
+      {
+        status: out-of-scope,
+        why: 'External charging limits, local controllers and energy management systems are not simulated',
+      }
+  K13:
+    profile: Smart Charging
+    summary: An external limit released
+    testCases: [TC_K_50_CSMS, TC_K_51_CSMS]
+    cs:
+      {
+        status: out-of-scope,
+        why: 'External charging limits, local controllers and energy management systems are not simulated',
+      }
+    csms:
+      {
+        status: out-of-scope,
+        why: 'External charging limits, local controllers and energy management systems are not simulated',
+      }
+  K14:
+    profile: Smart Charging
+    summary: An external limit through a local controller
+    cs:
+      {
+        status: out-of-scope,
+        why: 'External charging limits, local controllers and energy management systems are not simulated',
+      }
+  K23:
+    profile: Smart Charging
+    summary: An energy management system connected to the stations
+    cs:
+      {
+        status: out-of-scope,
+        why: 'External charging limits, local controllers and energy management systems are not simulated',
+      }
+  K24:
+    profile: Smart Charging
+    summary: An energy management system connected to a local controller
+    cs:
+      {
+        status: out-of-scope,
+        why: 'External charging limits, local controllers and energy management systems are not simulated',
+      }
+  K25:
+    profile: Smart Charging
+    summary: An energy management system as local controller
+    cs:
+      {
+        status: out-of-scope,
+        why: 'External charging limits, local controllers and energy management systems are not simulated',
+      }
+  K26:
+    profile: Smart Charging
+    summary: A hybrid local and cloud energy management system
+    cs:
+      {
+        status: out-of-scope,
+        why: 'External charging limits, local controllers and energy management systems are not simulated',
+      }
+  K27:
+    profile: Smart Charging
+    summary: An energy management system with local generation
+    cs:
+      {
+        status: out-of-scope,
+        why: 'External charging limits, local controllers and energy management systems are not simulated',
+      }
+  K15:
+    profile: Smart Charging
+    summary: ISO 15118-2 charging with load leveling
+    testCases: [TC_K_53_CS, TC_K_53_CSMS, TC_K_54_CS, TC_K_55_CSMS, TC_K_56_CS]
+    cs: { status: not-covered, why: 'No scenario yet: T155' }
+    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+  K16:
+    profile: Smart Charging
+    summary: Renegotiation started by the CSMS
+    testCases: [TC_K_55_CSMS, TC_K_58_CSMS, TC_K_59_CSMS]
+    cs: { status: not-covered, why: 'No scenario yet: T155' }
+    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+  K17:
+    profile: Smart Charging
+    summary: Renegotiation started by the EV
+    testCases: [TC_K_54_CS, TC_K_55_CSMS, TC_K_56_CS, TC_K_57_CS, TC_K_57_CSMS, TC_K_58_CS]
+    cs: { status: not-covered, why: 'No scenario yet: T155' }
+    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+  K18:
+    profile: Smart Charging
+    summary: ISO 15118-20 scheduled control
+    cs: {}
+  K19:
+    profile: Smart Charging
+    summary: ISO 15118-20 dynamic control
+    cs: {}
+  K20:
+    profile: Smart Charging
+    summary: ISO 15118-20 schedule adjusted to new energy needs
+    cs: {}
+  K21:
+    profile: Smart Charging
+    summary: Priority charging requested remotely
+    cs: {}
+  K22:
+    profile: Smart Charging
+    summary: Priority charging requested at the station
+    cs: {}
+  K28:
+    profile: Smart Charging
+    summary: Dynamic charging profiles from the CSMS
+    cs: {}
+  K29:
+    profile: Smart Charging
+    summary: Dynamic charging profiles from an external system
+    cs: { status: not-covered, why: 'No scenario yet: T155' }
+  # Firmware Management
+  L01:
+    profile: Firmware Management
+    summary: Secure firmware update
+    testCases:
+      [
+        TC_L_01_CS,
+        TC_L_01_CSMS,
+        TC_L_02_CS,
+        TC_L_02_CSMS,
+        TC_L_03_CS,
+        TC_L_03_CSMS,
+        TC_L_04_CSMS,
+        TC_L_05_CS,
+        TC_L_05_CSMS,
+        TC_L_06_CS,
+        TC_L_06_CSMS,
+        TC_L_07_CS,
+        TC_L_07_CSMS,
+        TC_L_08_CS,
+        TC_L_08_CSMS,
+        TC_L_09_CSMS,
+        TC_L_10_CS,
+        TC_L_10_CSMS,
+        TC_L_11_CS,
+        TC_L_11_CSMS,
+        TC_L_12_CS,
+        TC_L_13_CS,
+        TC_L_13_CSMS,
+        TC_L_14_CS,
+        TC_L_15_CS,
+        TC_L_16_CS,
+        TC_L_18_CS,
+      ]
+    cs: {}
+    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+  L02:
+    profile: Firmware Management
+    summary: Firmware update without signature
+    cs: { status: not-covered, why: 'No scenario yet: T155' }
+  L03:
+    profile: Firmware Management
+    summary: Publishing firmware on a local controller
+    testCases: [TC_L_17_CSMS, TC_L_19_CSMS, TC_L_20_CSMS, TC_L_24_CSMS]
+    cs: { status: out-of-scope, why: 'Local controllers are not simulated' }
+    csms: { status: out-of-scope, why: 'Local controllers are not simulated' }
+  L04:
+    profile: Firmware Management
+    summary: Unpublishing firmware on a local controller
+    testCases: [TC_L_21_CSMS, TC_L_22_CSMS, TC_L_23_CSMS]
+    cs: { status: out-of-scope, why: 'Local controllers are not simulated' }
+    csms: { status: out-of-scope, why: 'Local controllers are not simulated' }
+  # ISO 15118 Certificate Management
+  M01:
+    profile: ISO 15118 Certificate Management
+    summary: Installing a certificate in the EV
+    testCases: [TC_M_26_CS, TC_M_26_CSMS, TC_M_27_CS]
+    cs: { status: out-of-scope, why: 'Plug & Charge certificates are not simulated' }
+    csms: { status: out-of-scope, why: 'Plug & Charge certificates are not simulated' }
+  M02:
+    profile: ISO 15118 Certificate Management
+    summary: Updating a certificate in the EV
+    testCases: [TC_M_28_CS, TC_M_28_CSMS, TC_M_29_CS]
+    cs: { status: out-of-scope, why: 'Plug & Charge certificates are not simulated' }
+    csms: { status: out-of-scope, why: 'Plug & Charge certificates are not simulated' }
+  M03:
+    profile: ISO 15118 Certificate Management
+    summary: GetInstalledCertificateIds
+    testCases:
+      [
+        TC_M_12_CS,
+        TC_M_12_CSMS,
+        TC_M_13_CS,
+        TC_M_13_CSMS,
+        TC_M_14_CS,
+        TC_M_14_CSMS,
+        TC_M_15_CS,
+        TC_M_15_CSMS,
+        TC_M_16_CS,
+        TC_M_16_CSMS,
+        TC_M_17_CS,
+        TC_M_17_CSMS,
+        TC_M_18_CS,
+        TC_M_18_CSMS,
+        TC_M_19_CS,
+        TC_M_19_CSMS,
+      ]
+    cs: {}
+    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+  M04:
+    profile: ISO 15118 Certificate Management
+    summary: DeleteCertificate
+    testCases: [TC_M_20_CS, TC_M_20_CSMS, TC_M_21_CSMS, TC_M_22_CS, TC_M_23_CS]
+    cs: {}
+    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+  M05:
+    profile: ISO 15118 Certificate Management
+    summary: InstallCertificate of a CA certificate
+    testCases:
+      [
+        TC_B_47_CS,
+        TC_B_50_CS,
+        TC_M_01_CS,
+        TC_M_01_CSMS,
+        TC_M_02_CS,
+        TC_M_02_CSMS,
+        TC_M_03_CS,
+        TC_M_03_CSMS,
+        TC_M_04_CS,
+        TC_M_04_CSMS,
+        TC_M_05_CSMS,
+        TC_M_07_CS,
+        TC_M_09_CS,
+        TC_M_30_CS,
+        TC_M_31_CS,
+      ]
+    cs: {}
+    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+  M06:
+    profile: ISO 15118 Certificate Management
+    summary: Status of the V2G station certificate
+    testCases: [TC_M_24_CS, TC_M_24_CSMS, TC_M_25_CS]
+    cs: { status: out-of-scope, why: 'Plug & Charge certificates are not simulated' }
+    csms: { status: out-of-scope, why: 'Plug & Charge certificates are not simulated' }
+  M07:
+    profile: ISO 15118 Certificate Management
+    summary: Revocation status of a vehicle certificate chain
+    cs: { status: out-of-scope, why: 'Plug & Charge certificates are not simulated' }
+  # Diagnostics
+  N01:
+    profile: Diagnostics
+    summary: GetLog
+    testCases:
+      [
+        TC_N_25_CS,
+        TC_N_25_CSMS,
+        TC_N_26_CS,
+        TC_N_34_CS,
+        TC_N_34_CSMS,
+        TC_N_35_CS,
+        TC_N_35_CSMS,
+        TC_N_36_CS,
+        TC_N_36_CSMS,
+      ]
+    cs: {}
+    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+  N02:
+    profile: Diagnostics
+    summary: Monitoring report
+    testCases:
+      [
+        TC_N_01_CS,
+        TC_N_01_CSMS,
+        TC_N_02_CS,
+        TC_N_02_CSMS,
+        TC_N_03_CS,
+        TC_N_03_CSMS,
+        TC_N_04_CS,
+        TC_N_47_CS,
+        TC_N_47_CSMS,
+        TC_N_60_CSMS,
+      ]
+    cs: { status: out-of-scope, why: 'Monitoring and periodic event streams are not simulated' }
+    csms: { status: out-of-scope, why: 'Monitoring and periodic event streams are not simulated' }
+  N03:
+    profile: Diagnostics
+    summary: SetMonitoringBase
+    testCases: [TC_N_05_CS, TC_N_05_CSMS, TC_N_06_CS, TC_N_07_CS, TC_N_41_CS]
+    cs: { status: out-of-scope, why: 'Monitoring and periodic event streams are not simulated' }
+    csms: { status: out-of-scope, why: 'Monitoring and periodic event streams are not simulated' }
+  N04:
+    profile: Diagnostics
+    summary: SetVariableMonitoring
+    testCases:
+      [
+        TC_N_08_CS,
+        TC_N_08_CSMS,
+        TC_N_09_CS,
+        TC_N_09_CSMS,
+        TC_N_10_CS,
+        TC_N_11_CS,
+        TC_N_12_CS,
+        TC_N_13_CS,
+        TC_N_15_CS,
+        TC_N_37_CS,
+        TC_N_38_CS,
+        TC_N_39_CS,
+        TC_N_40_CS,
+        TC_N_43_CS,
+      ]
+    cs: { status: out-of-scope, why: 'Monitoring and periodic event streams are not simulated' }
+    csms: { status: out-of-scope, why: 'Monitoring and periodic event streams are not simulated' }
+  N05:
+    profile: Diagnostics
+    summary: SetMonitoringLevel
+    testCases: [TC_N_16_CS, TC_N_16_CSMS, TC_N_17_CS, TC_N_17_CSMS]
+    cs: { status: out-of-scope, why: 'Monitoring and periodic event streams are not simulated' }
+    csms: { status: out-of-scope, why: 'Monitoring and periodic event streams are not simulated' }
+  N06:
+    profile: Diagnostics
+    summary: ClearVariableMonitoring
+    testCases: [TC_N_18_CS, TC_N_18_CSMS, TC_N_19_CS, TC_N_44_CS, TC_N_44_CSMS]
+    cs: { status: out-of-scope, why: 'Monitoring and periodic event streams are not simulated' }
+    csms: { status: out-of-scope, why: 'Monitoring and periodic event streams are not simulated' }
+  N07:
+    profile: Diagnostics
+    summary: Alert events
+    testCases:
+      [
+        TC_G_01_CS,
+        TC_G_02_CS,
+        TC_N_20_CS,
+        TC_N_21_CS,
+        TC_N_22_CS,
+        TC_N_23_CS,
+        TC_N_24_CS,
+        TC_N_45_CS,
+        TC_N_48_CS,
+        TC_N_48_CSMS,
+        TC_N_49_CSMS,
+        TC_N_50_CSMS,
+        TC_N_51_CS,
+        TC_N_52_CS,
+        TC_N_53_CS,
+        TC_N_56_CS,
+        TC_N_61_CS,
+      ]
+    cs: {}
+    csms: { status: out-of-scope, why: 'Monitoring and periodic event streams are not simulated' }
+  N08:
+    profile: Diagnostics
+    summary: Periodic events
+    testCases: [TC_N_24_CS, TC_N_24_CSMS]
+    cs: { status: out-of-scope, why: 'Monitoring and periodic event streams are not simulated' }
+    csms: { status: out-of-scope, why: 'Monitoring and periodic event streams are not simulated' }
+  N09:
+    profile: Diagnostics
+    summary: CustomerInformation report
+    testCases: [TC_N_27_CS, TC_N_27_CSMS, TC_N_28_CS, TC_N_28_CSMS, TC_N_29_CS, TC_N_29_CSMS]
+    cs: {}
+    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+  N10:
+    profile: Diagnostics
+    summary: CustomerInformation clear
+    testCases:
+      [
+        TC_N_30_CS,
+        TC_N_30_CSMS,
+        TC_N_31_CS,
+        TC_N_31_CSMS,
+        TC_N_32_CS,
+        TC_N_32_CSMS,
+        TC_N_33_CS,
+        TC_N_46_CSMS,
+        TC_N_62_CS,
+        TC_N_62_CSMS,
+        TC_N_63_CS,
+        TC_N_63_CSMS,
+      ]
+    cs: {}
+    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+  N11:
+    profile: Diagnostics
+    summary: Frequent periodic variable monitoring
+    cs: { status: out-of-scope, why: 'Monitoring and periodic event streams are not simulated' }
+  N12:
+    profile: Diagnostics
+    summary: GetPeriodicEventStream
+    cs: { status: out-of-scope, why: 'Monitoring and periodic event streams are not simulated' }
+  N13:
+    profile: Diagnostics
+    summary: ClosePeriodicEventStream
+    cs: { status: out-of-scope, why: 'Monitoring and periodic event streams are not simulated' }
+  N14:
+    profile: Diagnostics
+    summary: AdjustPeriodicEventStream
+    cs: { status: out-of-scope, why: 'Monitoring and periodic event streams are not simulated' }
+  N15:
+    profile: Diagnostics
+    summary: Periodic event streams
+    cs: { status: out-of-scope, why: 'Monitoring and periodic event streams are not simulated' }
+  # Display Message
+  O01:
+    profile: Display Message
+    summary: SetDisplayMessage
+    testCases:
+      [
+        TC_O_01_CS,
+        TC_O_01_CSMS,
+        TC_O_13_CS,
+        TC_O_13_CSMS,
+        TC_O_14_CS,
+        TC_O_14_CSMS,
+        TC_O_15_CS,
+        TC_O_17_CS,
+        TC_O_17_CSMS,
+        TC_O_18_CS,
+        TC_O_18_CSMS,
+        TC_O_19_CS,
+        TC_O_19_CSMS,
+        TC_O_20_CS,
+        TC_O_22_CS,
+        TC_O_24_CS,
+        TC_O_25_CSMS,
+        TC_O_26_CSMS,
+        TC_O_36_CS,
+        TC_O_37_CS,
+        TC_O_38_CS,
+        TC_O_39_CS,
+      ]
+    cs:
+      {
+        status: out-of-scope,
+        why: 'Display messages are not simulated; the virtual display shows tariff and cost only',
+      }
+    csms:
+      {
+        status: out-of-scope,
+        why: 'Display messages are not simulated; the virtual display shows tariff and cost only',
+      }
+  O02:
+    profile: Display Message
+    summary: SetDisplayMessage for a transaction
+    testCases:
+      [
+        TC_O_06_CS,
+        TC_O_06_CSMS,
+        TC_O_10_CS,
+        TC_O_10_CSMS,
+        TC_O_27_CS,
+        TC_O_27_CSMS,
+        TC_O_28_CS,
+        TC_O_28_CSMS,
+        TC_O_30_CS,
+        TC_O_32_CS,
+      ]
+    cs:
+      {
+        status: out-of-scope,
+        why: 'Display messages are not simulated; the virtual display shows tariff and cost only',
+      }
+    csms:
+      {
+        status: out-of-scope,
+        why: 'Display messages are not simulated; the virtual display shows tariff and cost only',
+      }
+  O03:
+    profile: Display Message
+    summary: 'GetDisplayMessages, all'
+    testCases: [TC_O_02_CS, TC_O_02_CSMS, TC_O_03_CS, TC_O_03_CSMS]
+    cs:
+      {
+        status: out-of-scope,
+        why: 'Display messages are not simulated; the virtual display shows tariff and cost only',
+      }
+    csms:
+      {
+        status: out-of-scope,
+        why: 'Display messages are not simulated; the virtual display shows tariff and cost only',
+      }
+  O04:
+    profile: Display Message
+    summary: 'GetDisplayMessages, some'
+    testCases:
+      [
+        TC_O_07_CS,
+        TC_O_07_CSMS,
+        TC_O_08_CS,
+        TC_O_08_CSMS,
+        TC_O_09_CS,
+        TC_O_09_CSMS,
+        TC_O_11_CS,
+        TC_O_11_CSMS,
+        TC_O_33_CS,
+        TC_O_34_CS,
+        TC_O_35_CS,
+      ]
+    cs:
+      {
+        status: out-of-scope,
+        why: 'Display messages are not simulated; the virtual display shows tariff and cost only',
+      }
+    csms:
+      {
+        status: out-of-scope,
+        why: 'Display messages are not simulated; the virtual display shows tariff and cost only',
+      }
+  O05:
+    profile: Display Message
+    summary: ClearDisplayMessage
+    testCases: [TC_O_04_CS, TC_O_04_CSMS, TC_O_05_CS, TC_O_05_CSMS]
+    cs:
+      {
+        status: out-of-scope,
+        why: 'Display messages are not simulated; the virtual display shows tariff and cost only',
+      }
+    csms:
+      {
+        status: out-of-scope,
+        why: 'Display messages are not simulated; the virtual display shows tariff and cost only',
+      }
+  O06:
+    profile: Display Message
+    summary: Replacing a display message
+    testCases: [TC_O_12_CS, TC_O_12_CSMS]
+    cs:
+      {
+        status: out-of-scope,
+        why: 'Display messages are not simulated; the virtual display shows tariff and cost only',
+      }
+    csms:
+      {
+        status: out-of-scope,
+        why: 'Display messages are not simulated; the virtual display shows tariff and cost only',
+      }
+  # Data Transfer
+  P01:
+    profile: Data Transfer
+    summary: DataTransfer to the station
+    testCases: [TC_P_01_CS]
+    cs: {}
+  P02:
+    profile: Data Transfer
+    summary: DataTransfer to the CSMS
+    testCases: [TC_P_02_CSMS]
+    cs: { status: not-covered, why: 'No scenario yet: T155' }
+    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+  # Bidirectional Power Transfer
+  Q01:
+    profile: Bidirectional Power Transfer
+    summary: V2X authorization
+    cs: { status: out-of-scope, why: 'Bidirectional charging (V2X) is not simulated' }
+  Q02:
+    profile: Bidirectional Power Transfer
+    summary: Charging only before V2X is enabled
+    cs: { status: out-of-scope, why: 'Bidirectional charging (V2X) is not simulated' }
+  Q03:
+    profile: Bidirectional Power Transfer
+    summary: Central V2X control by schedule
+    cs: { status: out-of-scope, why: 'Bidirectional charging (V2X) is not simulated' }
+  Q04:
+    profile: Bidirectional Power Transfer
+    summary: Central V2X control by setpoint
+    cs: { status: out-of-scope, why: 'Bidirectional charging (V2X) is not simulated' }
+  Q05:
+    profile: Bidirectional Power Transfer
+    summary: External V2X setpoint with a profile from the CSMS
+    cs: { status: out-of-scope, why: 'Bidirectional charging (V2X) is not simulated' }
+  Q06:
+    profile: Bidirectional Power Transfer
+    summary: External V2X control with a profile from an external system
+    cs: { status: out-of-scope, why: 'Bidirectional charging (V2X) is not simulated' }
+  Q07:
+    profile: Bidirectional Power Transfer
+    summary: Central V2X frequency support
+    cs: { status: out-of-scope, why: 'Bidirectional charging (V2X) is not simulated' }
+  Q08:
+    profile: Bidirectional Power Transfer
+    summary: Local V2X frequency support
+    cs: { status: out-of-scope, why: 'Bidirectional charging (V2X) is not simulated' }
+  Q09:
+    profile: Bidirectional Power Transfer
+    summary: Local V2X load balancing
+    cs: { status: out-of-scope, why: 'Bidirectional charging (V2X) is not simulated' }
+  Q10:
+    profile: Bidirectional Power Transfer
+    summary: 'Idle, saving energy'
+    cs: { status: out-of-scope, why: 'Bidirectional charging (V2X) is not simulated' }
+  Q11:
+    profile: Bidirectional Power Transfer
+    summary: Going offline during V2X
+    cs: { status: out-of-scope, why: 'Bidirectional charging (V2X) is not simulated' }
+  Q12:
+    profile: Bidirectional Power Transfer
+    summary: Resuming V2X after being offline
+    cs: { status: out-of-scope, why: 'Bidirectional charging (V2X) is not simulated' }
+  # DER Control
+  R01:
+    profile: DER Control
+    summary: V2X with DER control in the EVSE
+    cs: { status: out-of-scope, why: 'DER control is not simulated' }
+  R02:
+    profile: DER Control
+    summary: V2X with DER control in the EV
+    cs: { status: out-of-scope, why: 'DER control is not simulated' }
+  R03:
+    profile: DER Control
+    summary: V2X with DER control in both
+    cs: { status: out-of-scope, why: 'DER control is not simulated' }
+  R04:
+    profile: DER Control
+    summary: Configuring DER control
+    cs: { status: out-of-scope, why: 'DER control is not simulated' }
+  R05:
+    profile: DER Control
+    summary: The station reports a DER event
+    cs: { status: out-of-scope, why: 'DER control is not simulated' }

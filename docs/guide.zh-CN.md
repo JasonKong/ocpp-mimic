@@ -692,7 +692,7 @@ CSMS 步骤（`csmsCall`、`csmsReply`）只能配合内置 CSMS 使用；测你
 
 ### OCPP 1.6J
 
-全部功能 profile：Core、Firmware Management、Local Auth List Management、Reservation、Smart Charging 和 Remote Trigger，以及 Security Whitepaper（安全等级 1 到 3、证书、签名固件、安全事件和日志）。设计方案的“OCPP 1.6J coverage”逐条列出了每个消息。
+全部功能 profile：Core、Firmware Management、Local Auth List Management、Reservation、Smart Charging 和 Remote Trigger，以及 Security Whitepaper（安全等级 1 到 3、证书、签名固件、安全事件和日志）。设计方案的“OCPP 1.6J coverage”逐条列出了每个消息。[conformance.md](conformance.md) 列出 1.6 场景分别对内置 CSMS 和对 SteVe 用到了哪些操作（`conformance/ocpp16.yaml`）。
 
 ### OCPP 2.0.1
 
@@ -717,7 +717,7 @@ CSMS 步骤（`csmsCall`、`csmsReply`）只能配合内置 CSMS 使用；测你
 | **虚拟屏幕** | 桩记录屏幕上会显示的内容（资费说明、实时和总费用）；Web UI 显示它，场景可以检查 `display` |
 | **连接器可用性** | 默认用 NotifyEvent 上报；对还在用旧消息的 CSMS，在 persona 里设 `connectorStatus: StatusNotification` |
 
-不模拟：双向充放电（V2X）、DER 控制、换电、即插即充（Plug & Charge）证书和本地控制器。设计方案的“OCPP 2.1 coverage”逐块列出了覆盖情况。
+不模拟：双向充放电（V2X）、DER 控制、换电、即插即充（Plug & Charge）证书和本地控制器。设计方案的“OCPP 2.1 coverage”逐块列出了覆盖情况。OCA 还没有发布 2.1 的测试用例，所以 [conformance.md](conformance.md) 按各功能块的用例衡量 2.1（`conformance/ocpp21.yaml`）：2.1 场景的名称带有用例 ID（例如 `C25`），或者带有属于这个用例的 2.0.1 测试用例，就算覆盖了这个用例。
 
 ## 8. 故障注入
 

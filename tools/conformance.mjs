@@ -4,15 +4,26 @@
 //   node tools/conformance.mjs           check, then write docs/conformance.md
 //   node tools/conformance.mjs --check   check, and that docs/conformance.md is up to date
 //
-// A matrix lists OCA's test cases by id, each with ocpp-mimic's own summary and,
+// A matrix lists what to cover, each entry with ocpp-mimic's own summary and,
 // per direction (`cs`: ocpp-mimic is the charging station under test; `csms`:
-// ocpp-mimic plays the station against a CSMS), OCA's requirement and a status.
-// A direction without a status is covered: a scenario of the matrix's OCPP
-// version must name it (`TC_B_01_CS`, `TC_B_01_CSMS`). Any other status needs
-// a reason. A scenario that names a test case the matrix lacks fails the check.
-// `profiles` are the certification profiles ocpp-mimic implements, counted in
-// the report; `otherProfiles` hold the test cases outside them that scenarios
-// follow anyway. Requirement `-` marks a direction Part 5 does not list.
+// ocpp-mimic plays the station against a CSMS), a status. A direction without
+// a status is covered: a scenario of the matrix's OCPP version must cover it.
+// Any other status needs a reason. A matrix's `match` says how scenarios cover
+// its entries:
+//
+// - `testCases` (OCPP 2.0.1): entries are OCA test cases (`TC_B_01`), and a
+//   scenario covers one by naming it with its direction (`TC_B_01_CS`). Each
+//   direction has Part 5's requirement: M, C, or `-` for one Part 5 omits.
+// - `useCases` (OCPP 2.1, whose test cases OCA has not published): entries are
+//   use cases (`C25`), covered by a scenario that names the use case, or names
+//   one of the 2.0.1 test cases the entry lists under `testCases` (`TC_B_01_CS`).
+// - `operations` (OCPP 1.6): entries are operations (`RemoteStartTransaction`),
+//   covered by a scenario whose steps send, expect or answer the message; the
+//   matrix's `suites` say which direction each scenario suite covers.
+//
+// A scenario that names a test case or use case the matrix lacks, or uses an
+// operation it lacks, fails the check. `profiles` are counted in the report;
+// `otherProfiles` hold entries outside them that scenarios cover anyway.
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, relative } from 'node:path';
@@ -22,7 +33,11 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 // The yaml package the engine depends on; the tools have no dependencies of their own.
 const YAML = createRequire(join(root, 'packages/engine/package.json'))('yaml');
 
-export const MATRICES = [{ file: 'conformance/ocpp201.yaml', version: '2.0.1' }];
+export const MATRICES = [
+  { file: 'conformance/ocpp16.yaml', version: '1.6' },
+  { file: 'conformance/ocpp201.yaml', version: '2.0.1' },
+  { file: 'conformance/ocpp21.yaml', version: '2.1' },
+];
 
 /** The scenario suites, with the CSMS each runs against. */
 export const SUITES = [
@@ -40,12 +55,37 @@ const STATUS_TEXT = {
   'not-covered': 'not covered',
   'out-of-scope': 'out of scope',
 };
-const DIRECTIONS = [
-  { key: 'cs', suffix: 'CS', title: 'Charging station (`_CS`)' },
-  { key: 'csms', suffix: 'CSMS', title: 'CSMS (`_CSMS`)' },
-];
+const DIRECTION_KEYS = ['cs', 'csms'];
 const TEST_CASE = /\bTC_[A-Z]_\d+_(?:CSMS|CS)\b/g;
-const ID = /^TC_[A-Z]_\d+$/;
+// A use case id (C25), alone or with a requirement (C18.FR.04); not part of a test case id.
+const USE_CASE = /(?<![A-Za-z0-9_])([A-R]\d{2})(?:\.FR\.\d+)?(?![A-Za-z0-9_])/g;
+const ACTION = /^[A-Z][A-Za-z0-9]+$/;
+const ACTION_KEYS = new Set(['sent', 'received', 'action']);
+
+const MODES = {
+  testCases: {
+    id: /^TC_[A-Z]_\d+$/,
+    entry: 'test case',
+    name: (id, key) => `${id}_${key.toUpperCase()}`,
+    titles: { cs: 'Charging station (`_CS`)', csms: 'CSMS (`_CSMS`)' },
+    labels: { cs: '`_CS`', csms: '`_CSMS`' },
+  },
+  useCases: {
+    id: /^[A-R]\d{2}$/,
+    entry: 'use case',
+    name: (id, key) => `${id} (${key})`,
+    titles: { cs: 'Charging station', csms: 'CSMS' },
+    labels: { cs: 'Charging station', csms: 'CSMS' },
+  },
+  operations: {
+    id: ACTION,
+    entry: 'operation',
+    name: (id, key) => `${id} (${key})`,
+    titles: { cs: 'Charge point', csms: 'Central system' },
+    labels: { cs: 'Charge point', csms: 'Central system' },
+  },
+};
+const modeOf = (matrix) => MODES[matrix.match ?? 'testCases'];
 
 /** Each persona's OCPP version, following `extends`; a persona that names none is 1.6. */
 export function personaVersions(personas) {
@@ -62,52 +102,133 @@ export function personaVersions(personas) {
   return versions;
 }
 
+/** The OCPP actions a scenario's steps send, expect or answer. */
+function actionsOf(steps) {
+  const found = new Set();
+  const walk = (value) => {
+    if (Array.isArray(value)) value.forEach(walk);
+    else if (value !== null && typeof value === 'object') {
+      for (const [key, inner] of Object.entries(value)) {
+        if (ACTION_KEYS.has(key) && typeof inner === 'string' && ACTION.test(inner)) {
+          found.add(inner);
+        } else walk(inner);
+      }
+    }
+  };
+  walk(steps);
+  return [...found];
+}
+
 /**
- * The test cases each scenario names, with the scenario's OCPP version (its
- * first station's persona) and label (`<file>#<n>`, as the runner reports it).
+ * Every scenario with its OCPP version (its first station's persona), label
+ * (`<file>#<n>`, as the runner reports it), the test cases and use cases its
+ * name carries and the actions its steps use.
  */
-export function scenarioCases(files, versions) {
-  const cases = [];
+export function scenarioInfo(files, versions) {
+  const docs = [];
   const problems = [];
   for (const { file, suite, text } of files) {
     YAML.parseAllDocuments(text).forEach((doc, index) => {
       const scenario = doc.toJS() ?? {};
       const name = typeof scenario.name === 'string' ? scenario.name : '';
-      const ids = [...new Set(name.match(TEST_CASE) ?? [])];
-      if (ids.length === 0) return;
+      const testCases = [...new Set(name.match(TEST_CASE) ?? [])].map((id) => {
+        const [, base, suffix] = /^(TC_[A-Z]_\d+)_(CSMS|CS)$/.exec(id);
+        return { id: base, direction: suffix.toLowerCase() };
+      });
+      const useCases = [...new Set([...name.matchAll(USE_CASE)].map((m) => m[1]))];
       const label = `${file}#${index + 1}`;
       const station = scenario.station ?? scenario.stations?.[0];
       const version = versions.get(station?.persona);
       if (version === undefined) {
-        problems.push(`${label}: cannot tell its OCPP version (persona ${station?.persona})`);
+        if (testCases.length > 0 || useCases.length > 0) {
+          problems.push(`${label}: cannot tell its OCPP version (persona ${station?.persona})`);
+        }
         return;
       }
-      for (const id of ids) {
-        const [, base, suffix] = /^(TC_[A-Z]_\d+)_(CSMS|CS)$/.exec(id);
-        cases.push({ id: base, direction: suffix.toLowerCase(), version, label, suite });
-      }
+      docs.push({ label, suite, version, testCases, useCases, actions: actionsOf(scenario.steps) });
     });
   }
-  return { cases, problems };
+  return { docs, problems };
 }
 
-/** Checks a matrix against the scenarios of its version; the rows for the report. */
+/** What each scenario of the matrix's version covers, by the matrix's `match`; and what it lacks. */
+export function matrixCases(matrix, version, docs) {
+  const entries = matrix.cases ?? {};
+  const where = `the ${version} matrix`;
+  const cases = [];
+  const problems = [];
+  const add = (doc, id, direction) =>
+    cases.push({ id, direction, label: doc.label, suite: doc.suite });
+  for (const doc of docs.filter((d) => d.version === version)) {
+    const tc = (t) => `${t.id}_${t.direction.toUpperCase()}`;
+    switch (matrix.match ?? 'testCases') {
+      case 'testCases':
+        for (const t of doc.testCases) {
+          if (entries[t.id]?.[t.direction] === undefined) {
+            problems.push(`${doc.label} names ${tc(t)}, which ${where} does not have`);
+          } else add(doc, t.id, t.direction);
+        }
+        break;
+      case 'useCases':
+        for (const id of doc.useCases) {
+          if (entries[id]?.cs === undefined) {
+            problems.push(`${doc.label} names ${id}, which ${where} does not have`);
+          } else add(doc, id, 'cs');
+        }
+        for (const t of doc.testCases) {
+          const listing = Object.entries(entries).filter(([, e]) =>
+            (e.testCases ?? []).includes(tc(t)),
+          );
+          if (listing.length === 0) {
+            problems.push(`${doc.label} names ${tc(t)}, which no use case of ${where} lists`);
+          }
+          for (const [id, entry] of listing) {
+            if (entry[t.direction] === undefined) {
+              problems.push(
+                `${doc.label} names ${tc(t)}, but ${id} has no ${t.direction} direction`,
+              );
+            } else add(doc, id, t.direction);
+          }
+        }
+        break;
+      case 'operations': {
+        const direction = matrix.suites?.[doc.suite];
+        if (direction === undefined) break;
+        for (const action of doc.actions) {
+          if (entries[action]?.[direction] === undefined) {
+            problems.push(
+              `${doc.label} uses ${action}, which ${where} does not have for ${direction}`,
+            );
+          } else add(doc, action, direction);
+        }
+        break;
+      }
+      default:
+        problems.push(`${where}: match ${matrix.match} is not testCases, useCases or operations`);
+        return { cases, problems };
+    }
+  }
+  // One case per scenario and direction, even when a scenario covers it twice.
+  const seen = new Set();
+  const unique = cases.filter((c) => {
+    const key = `${c.id} ${c.direction} ${c.label}`;
+    return seen.has(key) ? false : seen.add(key);
+  });
+  return { cases: unique, problems };
+}
+
+/** Checks a matrix against what the scenarios cover; the rows for the report. */
 export function checkMatrix(matrix, version, cases) {
   const problems = [];
+  const mode = modeOf(matrix);
+  if (mode === undefined) return { problems: [], rows: [] };
   const where = `the ${version} matrix`;
   const profiles = [...(matrix.profiles ?? []), ...(matrix.otherProfiles ?? [])];
   const entries = matrix.cases ?? {};
-  const mine = cases.filter((c) => c.version === version);
-  for (const c of mine) {
-    if (entries[c.id]?.[c.direction] === undefined) {
-      problems.push(
-        `${c.label} names ${c.id}_${c.direction.toUpperCase()}, which ${where} does not have`,
-      );
-    }
-  }
+  const requirements = (matrix.match ?? 'testCases') === 'testCases';
   const rows = [];
   for (const [id, entry] of Object.entries(entries)) {
-    if (!ID.test(id)) problems.push(`${where}: ${id} is not a test case id`);
+    if (!mode.id.test(id)) problems.push(`${where}: ${id} is not a ${mode.entry} id`);
     if (!profiles.includes(entry.profile)) {
       problems.push(`${where}: ${id} has profile ${entry.profile}, not one of its profiles`);
     }
@@ -115,13 +236,13 @@ export function checkMatrix(matrix, version, cases) {
       problems.push(`${where}: ${id} needs a summary`);
     }
     const row = { id, profile: entry.profile, summary: entry.summary, note: entry.note };
-    for (const { key, suffix } of DIRECTIONS) {
+    for (const key of DIRECTION_KEYS) {
       const direction = entry[key];
       if (direction === undefined) continue;
-      const name = `${id}_${suffix}`;
-      const scenarios = mine.filter((c) => c.id === id && c.direction === key);
+      const name = mode.name(id, key);
+      const scenarios = cases.filter((c) => c.id === id && c.direction === key);
       const status = direction.status ?? 'covered';
-      if (!['M', 'C', '-'].includes(direction.requirement)) {
+      if (requirements && !['M', 'C', '-'].includes(direction.requirement)) {
         problems.push(`${where}: ${name} needs a requirement: M, C or - (not in Part 5)`);
       }
       if (!STATUSES.includes(status)) problems.push(`${where}: ${name} has status ${status}`);
@@ -130,12 +251,12 @@ export function checkMatrix(matrix, version, cases) {
       }
       if ((status === 'covered' || status === 'partial') && scenarios.length === 0) {
         problems.push(
-          `${where}: ${name} is ${STATUS_TEXT[status]}, but no ${version} scenario names it`,
+          `${where}: ${name} is ${STATUS_TEXT[status]}, but no ${version} scenario covers it`,
         );
       }
       if ((status === 'not-covered' || status === 'out-of-scope') && scenarios.length > 0) {
         problems.push(
-          `${where}: ${name} is ${STATUS_TEXT[status]}, but ${scenarios.map((s) => s.label).join(', ')} names it`,
+          `${where}: ${name} is ${STATUS_TEXT[status]}, but ${scenarios.map((s) => s.label).join(', ')} covers it`,
         );
       }
       row[key] = { requirement: direction.requirement, status, why: direction.why, scenarios };
@@ -153,7 +274,9 @@ const cell = (text) => String(text).replace(/\\/g, '\\\\').replace(/\|/g, '\\|')
 
 function directionCell(direction) {
   if (direction === undefined) return '';
-  const head = `${direction.requirement} · ${STATUS_TEXT[direction.status]}`;
+  const status = STATUS_TEXT[direction.status];
+  const head =
+    direction.requirement === undefined ? status : `${direction.requirement} · ${status}`;
   const scenarios = direction.scenarios.map(
     (s) => `[${s.label.replace(/^scenarios\//, '')}](../${s.label.replace(/#\d+$/, '')})`,
   );
@@ -161,25 +284,28 @@ function directionCell(direction) {
   return tail.length === 0 ? head : `${head}: ${tail.join(', ')}`;
 }
 
-/** docs/conformance.md: counts by profile and status, then a table per profile. */
+/** docs/conformance.md: per version, counts by profile and status, then a table per profile. */
 export function renderMarkdown(results) {
   const lines = [
     '# Conformance',
     '',
     '<!-- Generated by `node tools/conformance.mjs` from `conformance/*.yaml`. Do not edit by hand. -->',
     '',
-    "How much of OCPP ocpp-mimic covers, measured by OCA's test cases (OCPP Part 6) in the certification profiles it implements (Part 5). Each test case is named by its id with ocpp-mimic's own one-line summary; OCA's test case text stays in OCA's documents.",
+    "How much of OCPP ocpp-mimic covers. For OCPP 2.0.1 the measure is OCA's test cases (Part 6) in the certification profiles ocpp-mimic implements (Part 5); for 2.1, whose test cases OCA has not published, the use cases of each functional block; for 1.6, the operations of each feature profile. Every entry has ocpp-mimic's own one-line summary; OCA's text stays in OCA's documents.",
     '',
-    '- **`_CS`**: ocpp-mimic is the charging station under test, and the built-in CSMS plays the test tool.',
-    "- **`_CSMS`**: ocpp-mimic plays the test tool's charging station against a CSMS: the built-in CSMS or CitrineOS.",
-    '- **M** or **C**: mandatory or conditional for that profile in Part 5; **-**: a direction Part 5 does not list, which the counts leave out.',
-    '- **covered**: a scenario that runs in CI follows the test case; **partial**: one follows part of it; **not covered** and **out of scope** say why.',
+    '- **Charging station** (`_CS`, charge point): ocpp-mimic is the station under test, and the built-in CSMS plays the test tool.',
+    "- **CSMS** (`_CSMS`, central system): ocpp-mimic plays the test tool's station against a CSMS: the built-in CSMS, CitrineOS or SteVe.",
+    '- **covered**: a scenario follows it; **partial**: one follows part of it; **not covered** and **out of scope** say why.',
     '',
   ];
-  for (const { version, source, profiles, otherProfiles, rows } of results) {
+  for (const result of results) {
+    const { version, source, intro, profiles, otherProfiles, rows } = result;
+    const mode = MODES[result.match ?? 'testCases'];
+    const keys = DIRECTION_KEYS.filter((key) => rows.some((r) => r[key] !== undefined));
     lines.push(`## OCPP ${version}`, '', `From ${source}.`, '');
+    if (intro) lines.push(intro.trim(), '');
     lines.push(
-      '| Profile | Direction | Test cases | Covered | Partial | Not covered | Out of scope |',
+      `| Profile | Direction | ${mode.entry[0].toUpperCase()}${mode.entry.slice(1)}s | Covered | Partial | Not covered | Out of scope |`,
       '| --- | --- | ---: | ---: | ---: | ---: | ---: |',
     );
     const count = (profile, key) => {
@@ -192,10 +318,11 @@ export function renderMarkdown(results) {
       return [directions.length, ...STATUSES.map(by)];
     };
     for (const profile of [...profiles, undefined]) {
-      for (const { key, suffix } of DIRECTIONS) {
+      for (const key of keys) {
         const [total, ...statuses] = count(profile, key);
+        if (total === 0 && profile !== undefined) continue;
         const name = profile ?? '**All**';
-        lines.push(`| ${name} | \`_${suffix}\` | ${total} | ${statuses.join(' | ')} |`);
+        lines.push(`| ${name} | ${mode.labels[key]} | ${total} | ${statuses.join(' | ')} |`);
       }
     }
     const sections = [
@@ -205,22 +332,24 @@ export function renderMarkdown(results) {
         : []),
     ];
     for (const section of sections) {
-      lines.push('', `### ${section.title}`, '');
+      const inSection = rows.filter((r) => section.profiles.includes(r.profile));
+      if (inSection.length === 0) continue;
+      lines.push('', `### ${version}: ${section.title}`, '');
       if (section.other) {
         lines.push(
-          'Test cases of other profiles, or not in Part 5, that scenarios follow anyway. They are not counted above.',
+          'Entries of other profiles that scenarios follow anyway. They are not counted above.',
           '',
         );
       }
       lines.push(
-        `| Test case | Summary | ${DIRECTIONS.map((d) => d.title).join(' | ')} |`,
-        '| --- | --- | --- | --- |',
+        `| ${mode.entry[0].toUpperCase()}${mode.entry.slice(1)} | Summary | ${keys.map((k) => mode.titles[k]).join(' | ')} |`,
+        `| --- | --- | ${keys.map(() => '---').join(' | ')} |`,
       );
-      for (const row of rows.filter((r) => section.profiles.includes(r.profile))) {
+      for (const row of inSection) {
         const base = section.other ? `${row.summary} (${row.profile})` : row.summary;
         const summary = row.note ? `${base} (${row.note})` : base;
         lines.push(
-          `| ${row.id} | ${cell(summary)} | ${DIRECTIONS.map((d) => directionCell(row[d.key])).join(' | ')} |`,
+          `| ${row.id} | ${cell(summary)} | ${keys.map((k) => directionCell(row[k])).join(' | ')} |`,
         );
       }
     }
@@ -248,17 +377,21 @@ function main() {
       text: readFileSync(join(root, file), 'utf8'),
     })),
   );
-  const { cases, problems } = scenarioCases(files, versions);
+  const { docs, problems } = scenarioInfo(files, versions);
   const results = [];
   for (const { file, version } of MATRICES) {
     const matrix = YAML.parse(readFileSync(join(root, file), 'utf8'));
-    if (String(matrix.version) !== version)
+    if (String(matrix.version) !== version) {
       problems.push(`${file}: version ${matrix.version}, not ${version}`);
-    const checked = checkMatrix(matrix, version, cases);
-    problems.push(...checked.problems);
+    }
+    const found = matrixCases(matrix, version, docs);
+    const checked = checkMatrix(matrix, version, found.cases);
+    problems.push(...found.problems, ...checked.problems);
     results.push({
       version,
+      match: matrix.match,
       source: matrix.source,
+      intro: matrix.intro,
       profiles: matrix.profiles ?? [],
       otherProfiles: matrix.otherProfiles ?? [],
       rows: checked.rows,
@@ -282,13 +415,12 @@ function main() {
     process.exit(1);
   }
   if (!check) writeFileSync(out, markdown);
-  const directions = results.flatMap((r) =>
-    r.rows.flatMap((row) => [row.cs, row.csms]).filter(Boolean),
-  );
-  const covered = directions.filter((d) => d.status === 'covered').length;
-  console.log(
-    `${check ? 'Checked' : 'Wrote'} ${relative(root, out)}: ${covered} of ${directions.length} test case directions covered`,
-  );
+  for (const { version, rows } of results) {
+    const directions = rows.flatMap((row) => [row.cs, row.csms]).filter(Boolean);
+    const covered = directions.filter((d) => d.status === 'covered').length;
+    console.log(`OCPP ${version}: ${covered} of ${directions.length} covered`);
+  }
+  console.log(`${check ? 'Checked' : 'Wrote'} ${relative(root, out)}`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) main();

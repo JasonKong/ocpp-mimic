@@ -1,0 +1,225 @@
+# OCPP 1.6 conformance matrix. OCA's 1.6 test case document and the Security Whitepaper
+# are not in reach here, so this lists the operations of each feature profile of OCPP 1.6
+# Edition 2, and of the security extension, with ocpp-mimic's own summary. A 1.6 scenario
+# covers an operation when its steps send, expect or answer that message: one against the
+# built-in CSMS (scenarios/regression) covers the charge point side (cs), one against
+# SteVe (scenarios/steve) the central system side (csms). A direction without a status is
+# covered; the others say why.
+version: '1.6'
+match: operations
+source: OCPP 1.6 Edition 2 (feature profiles) and its security extension
+intro: OCA's 1.6 test case document is not in reach, so the measure is the operations of each feature profile. A 1.6 scenario covers an operation when its steps send, expect or answer the message; against the built-in CSMS it covers the charge point side, against SteVe the central system side.
+suites:
+  built-in CSMS: cs
+  SteVe: csms
+profiles:
+  - Core
+  - Firmware Management
+  - Local Auth List Management
+  - Reservation
+  - Smart Charging
+  - Remote Trigger
+  - Security
+cases:
+  # Core
+  Authorize:
+    profile: Core
+    summary: The charge point asks whether an idTag may charge
+    cs: {}
+    csms: { status: not-covered, why: 'No SteVe scenario yet: T155' }
+  BootNotification:
+    profile: Core
+    summary: The charge point registers after it starts
+    cs: {}
+    csms: {}
+  ChangeAvailability:
+    profile: Core
+    summary: The central system makes a connector or the charge point (in)operative
+    cs: {}
+    csms: { status: not-covered, why: 'No SteVe scenario yet: T155' }
+  ChangeConfiguration:
+    profile: Core
+    summary: The central system sets a configuration key
+    cs: {}
+    csms: {}
+  ClearCache:
+    profile: Core
+    summary: The central system empties the authorization cache
+    cs: {}
+    csms: { status: not-covered, why: 'No SteVe scenario yet: T155' }
+  DataTransfer:
+    profile: Core
+    summary: 'Vendor-specific data, either way'
+    cs: { status: not-covered, why: 'No scenario yet: T155' }
+    csms: { status: not-covered, why: 'No SteVe scenario yet: T155' }
+  GetConfiguration:
+    profile: Core
+    summary: The central system reads configuration keys
+    cs: {}
+    csms: {}
+  Heartbeat:
+    profile: Core
+    summary: The charge point says it is alive and gets the time
+    cs: {}
+    csms: {}
+  MeterValues:
+    profile: Core
+    summary: The charge point sends meter readings
+    cs: {}
+    csms: { status: not-covered, why: 'No SteVe scenario yet: T155' }
+  RemoteStartTransaction:
+    profile: Core
+    summary: The central system starts a transaction
+    cs: {}
+    csms: {}
+  RemoteStopTransaction:
+    profile: Core
+    summary: The central system stops a transaction
+    cs: {}
+    csms: { status: not-covered, why: 'No SteVe scenario yet: T155' }
+  Reset:
+    profile: Core
+    summary: 'The central system restarts the charge point, soft or hard'
+    cs: {}
+    csms: { status: not-covered, why: 'No SteVe scenario yet: T155' }
+  StartTransaction:
+    profile: Core
+    summary: The charge point reports a transaction start
+    cs: {}
+    csms: {}
+  StatusNotification:
+    profile: Core
+    summary: The charge point reports a connector status or error
+    cs: {}
+    csms: {}
+  StopTransaction:
+    profile: Core
+    summary: The charge point reports a transaction stop
+    cs: {}
+    csms: {}
+  UnlockConnector:
+    profile: Core
+    summary: The central system unlocks a connector
+    cs: {}
+    csms: { status: not-covered, why: 'No SteVe scenario yet: T155' }
+  # Firmware Management
+  GetDiagnostics:
+    profile: Firmware Management
+    summary: The central system asks for a diagnostics upload
+    cs: {}
+    csms: {}
+  DiagnosticsStatusNotification:
+    profile: Firmware Management
+    summary: The charge point reports the diagnostics upload
+    cs: {}
+    csms: {}
+  FirmwareStatusNotification:
+    profile: Firmware Management
+    summary: The charge point reports the firmware update
+    cs: {}
+    csms: {}
+  UpdateFirmware:
+    profile: Firmware Management
+    summary: The central system asks for a firmware update
+    cs: {}
+    csms: {}
+  # Local Auth List Management
+  GetLocalListVersion:
+    profile: Local Auth List Management
+    summary: The central system reads the local list version
+    cs: {}
+    csms: {}
+  SendLocalList:
+    profile: Local Auth List Management
+    summary: The central system sends or updates the local list
+    cs: {}
+    csms: {}
+  # Reservation
+  ReserveNow:
+    profile: Reservation
+    summary: The central system reserves a connector
+    cs: {}
+    csms: {}
+  CancelReservation:
+    profile: Reservation
+    summary: The central system cancels a reservation
+    cs: {}
+    csms: { status: not-covered, why: 'No SteVe scenario yet: T155' }
+  # Smart Charging
+  SetChargingProfile:
+    profile: Smart Charging
+    summary: The central system sets a charging profile
+    cs: {}
+    csms: {}
+  ClearChargingProfile:
+    profile: Smart Charging
+    summary: The central system clears charging profiles
+    cs: {}
+    csms: { status: not-covered, why: 'No SteVe scenario yet: T155' }
+  GetCompositeSchedule:
+    profile: Smart Charging
+    summary: The central system asks for the resulting schedule
+    cs: {}
+    csms: {}
+  # Remote Trigger
+  TriggerMessage:
+    profile: Remote Trigger
+    summary: The central system asks for a message now
+    cs: {}
+    csms: { status: not-covered, why: 'No SteVe scenario yet: T155' }
+  # Security
+  SecurityEventNotification:
+    profile: Security
+    summary: The charge point reports a security event
+    cs: {}
+    csms: {}
+  SignCertificate:
+    profile: Security
+    summary: The charge point asks for a new certificate
+    cs: {}
+    csms: {}
+  CertificateSigned:
+    profile: Security
+    summary: The central system sends the signed certificate
+    cs: {}
+    csms: { status: not-covered, why: 'No SteVe scenario yet: T155' }
+  InstallCertificate:
+    profile: Security
+    summary: The central system installs a root certificate
+    cs: {}
+    csms: { status: not-covered, why: 'No SteVe scenario yet: T155' }
+  GetInstalledCertificateIds:
+    profile: Security
+    summary: The central system lists installed root certificates
+    cs: {}
+    csms: {}
+  DeleteCertificate:
+    profile: Security
+    summary: The central system deletes a root certificate
+    cs: {}
+    csms: { status: not-covered, why: 'No SteVe scenario yet: T155' }
+  ExtendedTriggerMessage:
+    profile: Security
+    summary: 'The central system triggers a message, security ones included'
+    cs: {}
+    csms: { status: not-covered, why: 'No SteVe scenario yet: T155' }
+  GetLog:
+    profile: Security
+    summary: The central system asks for a diagnostics or security log
+    cs: {}
+    csms: {}
+  LogStatusNotification:
+    profile: Security
+    summary: The charge point reports the log upload
+    cs: {}
+    csms: {}
+  SignedUpdateFirmware:
+    profile: Security
+    summary: The central system asks for a signed firmware update
+    cs: {}
+    csms: { status: not-covered, why: 'No SteVe scenario yet: T155' }
+  SignedFirmwareStatusNotification:
+    profile: Security
+    summary: The charge point reports the signed firmware update
+    cs: {}
+    csms: {}
