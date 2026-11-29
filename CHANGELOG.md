@@ -21,7 +21,7 @@ Every user-visible change to ocpp-mimic is listed here, newest first. The format
 
 ### Fixed
 
-- A 2.x station that accepted a new BasicAuthPassword on security profile 1 or 2 kept its connection and used the password only next time. It now disconnects and connects again with it, as OCPP's A01 describes.
+- A 2.x station that accepted a new BasicAuthPassword on security profile 1 or 2 kept its connection and used the password only next time. It now disconnects and connects again with it, as OCPP's A01 describes. The built-in CSMS, like a real one, takes a BasicAuthPassword the station accepted as its new password (it already did so for 1.6 AuthorizationKey).
 
 ## [0.5.0] - 2026-11-29
 
