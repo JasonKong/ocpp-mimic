@@ -16,6 +16,7 @@ import {
   scenarioVersionProblems,
   stepLabel,
   TemplateError,
+  trimBoth,
   variableProblems,
   type ChargePoint201,
   type JsonObject,
@@ -958,7 +959,7 @@ async function replayLines(
 /** `<dir>/<file name of the label>.jsonl` with the scenario's frames, e.g. `usage.yaml-1.jsonl`. */
 async function writeScenarioLog(dir: string, label: string, frames: FrameRecord[]): Promise<void> {
   const file = label.split(/[\\/]/).pop() ?? label;
-  const name = file.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '');
+  const name = trimBoth(file.replace(/[^A-Za-z0-9._-]+/g, '-'), '-');
   await mkdir(dir, { recursive: true });
   await writeFile(join(dir, `${name}.jsonl`), exportLog(frames, label));
 }

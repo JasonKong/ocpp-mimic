@@ -1305,7 +1305,8 @@ export async function handleApi(
     }
   } catch (error) {
     if (error instanceof HttpError) sendJson(res, error.status, { error: error.message });
-    else sendJson(res, 500, { error: error instanceof Error ? error.message : String(error) });
+    // An Error's message only, never its stack or a thrown non-Error's text.
+    else sendJson(res, 500, { error: error instanceof Error ? error.message : 'internal error' });
   }
   return true;
 }

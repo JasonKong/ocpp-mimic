@@ -139,3 +139,22 @@ export {
   readTextLimited,
   readTextLimitedSync,
 } from './read-limited.js';
+export {
+  ADVERSARIAL_CASES,
+  runAdversarial,
+  type AdversarialCase,
+  type AdversarialOptions,
+  type CaseResult,
+  type Severity,
+  type Verdict,
+} from './adversarial/pack.js';
+export {
+  adversarialJson,
+  adversarialJunit,
+  adversarialLine,
+  adversarialMarkdown,
+  adversarialSummary,
+  verdictCounts,
+  type AdversarialRun,
+} from './adversarial/report.js';
+export { LOAD_CAPS } from './adversarial/cases-input.js';

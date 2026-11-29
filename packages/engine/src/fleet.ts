@@ -30,6 +30,7 @@ import {
   type PersistedChargePoint201,
   type PersistedStation,
   type ResolvedPersona,
+  trimEnd,
 } from '@ocpp-mimic/core';
 import {
   createFaultInjector,
@@ -226,7 +227,7 @@ export function isAllowedCsms(url: string, allowed: readonly string[]): boolean 
     if (rule.protocol !== target.protocol || rule.hostname !== target.hostname) return false;
     const port = namedPort(entry);
     if (port !== undefined && String(Number(port)) !== effectivePort(target)) return false;
-    const path = rule.pathname.replace(/\/+$/, '');
+    const path = trimEnd(rule.pathname, '/');
     return path === '' || target.pathname === path || target.pathname.startsWith(`${path}/`);
   });
 }

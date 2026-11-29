@@ -11,7 +11,7 @@ import { createServer as createHttpsServer } from 'node:https';
 import type { AddressInfo } from 'node:net';
 import type { TLSSocket } from 'node:tls';
 import type { Duplex } from 'node:stream';
-import { createTokenCheck, UNAUTHORIZED } from '../api-token.js';
+import { createTokenCheck, secretsEqual, UNAUTHORIZED } from '../api-token.js';
 import { createBrowserGuard } from '../browser-guard.js';
 import { DEFAULT_MAX_FRAME_BYTES } from '../transport.js';
 import {
@@ -30,6 +30,7 @@ import {
   isOcpp2,
   parseFrame,
   type MessageSet,
+  type RpcErrorName,
   type OcppVersion,
   serializeFrame,
   sequentialIds,
@@ -127,6 +128,8 @@ export interface BuiltinCsmsTls {
 }
 
 export interface BuiltinCsmsOptions {
+  /** Problems that do not stop the CSMS, such as a station's invalid frame. Default console.warn. */
+  onWarning?: (message: string) => void;
   /** The largest frame accepted from a station, in bytes. Default 1 MiB (DEFAULT_MAX_FRAME_BYTES). */
   maxFrameBytes?: number;
   port?: number;
@@ -693,7 +696,21 @@ function createConnection(
 
   socket.on('message', async (data) => {
     const parsed = parseFrame(data.toString(), { ocppj21: context.messages.ocppj21 });
-    if (!parsed.ok) return;
+    if (!parsed.ok) {
+      // A broken CALL with an id to answer gets the CALLERROR the parser names (too deep,
+      // the wrong shape); anything else is dropped, as OCPP-J asks.
+      const { error } = parsed;
+      if (error.replyWith !== undefined && error.id !== undefined) {
+        answer({
+          type: MessageTypeId.CallError,
+          id: error.id,
+          errorCode: context.messages.errorCode(error.replyWith),
+          errorDescription: error.message.slice(0, 255),
+          errorDetails: {},
+        });
+      }
+      return;
+    }
     const { frame } = parsed;
     if (frame.type === 5 || frame.type === 6) {
       // A SEND is never answered; a CALLRESULTERROR needs no answer either.
@@ -742,6 +759,24 @@ function createConnection(
         id: frame.id,
         errorCode: known ? 'NotSupported' : 'NotImplemented',
         errorDescription: `the built-in CSMS has no handler for ${frame.action}`,
+        errorDetails: {},
+      });
+      return;
+    }
+    // A CALL that breaks its schema gets a CALLERROR, never a handler (OCPP-J 4.2.3).
+    const checked = context.messages.validateRequest(frame.action, frame.payload);
+    if (!checked.ok) {
+      const [issue] = checked.issues;
+      answer({
+        type: MessageTypeId.CallError,
+        id: frame.id,
+        errorCode: context.messages.errorCode(
+          (issue?.errorCode ?? 'FormationViolation') as RpcErrorName,
+        ),
+        errorDescription: checked.issues
+          .map((i) => `${i.path}: ${i.message}`)
+          .join('; ')
+          .slice(0, 255),
         errorDetails: {},
       });
       return;
@@ -1328,7 +1363,7 @@ export async function startBuiltinCsms(options: BuiltinCsmsOptions = {}): Promis
   const controlAuthorized = createTokenCheck(options.apiToken);
   const controlBrowserGuard = createBrowserGuard(options.apiToken);
   // Nothing a client sends may end the process: a failing handler answers 500.
-  const warn = (message: string) => console.warn(message);
+  const warn = options.onWarning ?? ((message: string) => console.warn(message));
   const control: RequestListener = (req, res) => {
     const json = (status: number, body: unknown) => {
       res.writeHead(status, { 'content-type': 'application/json; charset=utf-8' });
@@ -1505,7 +1540,7 @@ export async function startBuiltinCsms(options: BuiltinCsmsOptions = {}): Promis
     const password = passwords[chargeBoxId] ?? options.password;
     if (password === undefined) return true;
     const expected = `Basic ${Buffer.from(`${chargeBoxId}:${password}`).toString('base64')}`;
-    return authorization === expected;
+    return secretsEqual(authorization ?? '', expected);
   };
   const clientCertificateOf = (req: IncomingMessage): ClientCertificate | undefined => {
     if (tls === undefined || clientCertificates === 'none') return undefined;
@@ -1561,7 +1596,11 @@ export async function startBuiltinCsms(options: BuiltinCsmsOptions = {}): Promis
         handlers: handlersFor[messages.version],
         messages,
       });
+      // One connection per station id: a new one replaces the old, which is closed, so a
+      // command never goes to a connection the station has left (or that someone else opened).
+      const previous = connections.get(chargeBoxId);
       connections.set(chargeBoxId, connection);
+      if (previous !== undefined) previous.close();
       stats.opened += 1;
       stats.connected += 1;
       ws.on('close', () => {

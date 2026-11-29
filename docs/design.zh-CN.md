@@ -1828,6 +1828,75 @@ M11 之后确定：在开新的功能方向之前，先让 ocpp-mimic 经得起�
 
 - 已实现（T147）：`browser-guard.ts`。没有令牌时，引擎的 API、`/metrics` 和事件，以及内置 CSMS 的控制 API，对 Host 不是用地址指明本机（IP 字面量、`localhost`、`*.localhost`）的请求返回 403，以此挡住 DNS rebinding；Origin 与自己的 Host 不同的请求也返回 403。健康检查、Web UI 的文件和 CSMS 的桩接入端点不受限制；设了令牌时都不检查。Web UI 返回 Content-Security-Policy（只允许 `'self'`，为 Vue 允许内联样式，`frame-ancestors 'none'`）、`nosniff`、`X-Frame-Options: DENY` 和 `no-referrer`，API 的应答带 `nosniff`。在浏览器里检查过：演示页能建站点，车在收款的情况下充电，事件流正常，没有任何 CSP 违规。通过 API 创建的桩，PEM 文件必须是 `test-pki:<文件>` 或在 `serve --cert-dir` 下，`usage.remoteStart` 的 url 必须在本机或 `--allow-csms` 放行的主机上。使用模型现在会先探测桩的 CSMS，再发送控制令牌：测试里，修复前本机的另一个服务器收到了三次 `Bearer csms-secret`。`openStateStore` 把文件权限设为 0600，SQLite 的 -wal 和 -shm 文件沿用这一权限。
 
+- 已实现（T148）：`engine/src/adversarial/`。用例是 TypeScript 模块，而不是最初计划的 YAML 场景：它们要操作原始连接（同一个 ID 的第二条连接、boot 之前的消息、未知的子协议），要判断外部 CSMS 的反应，还需要场景没有的结论类型。`harness.ts` 可以用任意 ID 和子协议连接，可选 Basic Auth，把每一帧记作证据，并对 CSMS 发来的调用回复 NotImplemented。`pack.ts` 定义用例（ID、标题、检查的威胁或要求、严重程度、结论：通过、失败、观察或跳过，以及摘要和证据）和 `runAdversarial`；后者在连接之前就拒绝 `--allow-csms` 不允许的地址。它使用 CSMS 认识的两个桩 ID、对应的密码和一个 CSMS 接受的 idToken。十个身份与会话用例：`credentials`、`two-connections`、`before-boot`、`foreign-transaction`、`transaction-id-reuse`、`impossible-meter`、`timestamps`、`replay`、`subprotocol`、`downgrade`。在三个版本上对内置 CSMS 运行：`two-connections` 失败（两条连接都保持打开；交给 T151）；`subprotocol` 通过；`transaction-id-reuse` 在 1.6 上通过；`downgrade` 对 wss:// 通过，对 ws:// 跳过。其余都是观察结果：没有密码时任何 ID 都能接入，boot 之前的 Authorize 也会被应答，别的桩可以结束一笔交易，不可能的读数、偏移的时间戳和重放的启动都会被接受，1.6 重放启动会开始另一笔交易。
+
+- 已实现（T149）：`cases-input.ts` 里的九个输入与负载用例：`oversized-frame`（64 KiB，然后 8 MiB）、`deep-nesting`（嵌套 20,000 层）、`invalid-utf8`、`field-limits`（idTag 比 maxLength 多一个字符，以及 100,000 个字符）、`wrong-types`、`injection-probes`（在 DataTransfer、StatusNotification 和 idTag 里放入 SQL、HTML、CSV 公式和伪造日志的换行符，每个探针都带同一个标记，供测试者在 CSMS 的数据库、页面和导出文件里搜索）、`flood`、`many-connections` 和 `slow-client`。`LOAD_CAPS` 不论选项如何都把负载限制在很小的范围：500 次调用、25 条连接、最大 8 MiB 的帧、6 秒的逐字节发送。每个重负载用例之后，CSMS 必须还能让一个新的桩完成 boot，否则用例失败。harness 增加了 `sendBytes`。对内置 CSMS：`oversized-frame`（1009）、`invalid-utf8`（1007）、`flood`（约 20 毫秒内应答 500 次）和 `slow-client` 通过；`field-limits`、`wrong-types` 和 `many-connections` 失败，`deep-nesting` 为观察结果（没有应答）：这些交给 T151，威胁模型里记为 2.11 和 2.12。
+
+- 已实现（T151），放在 T150 之前，好让 CI 从一开始就以用例包为准：内置 CSMS 在交给处理函数之前，按版本的 schema 检查每个收到的 CALL，不符合时回复校验器给出的 CALLERROR（idTag 过长为 PropertyConstraintViolation，连接器编号为 `"one"` 为 TypeConstraintViolation，未知字段为 FormationViolation，2.x 上为 FormatViolation）。解析器拒绝的坏 CALL（嵌套超过 64 层、结构不对）现在会得到解析器指定的 CALLERROR，而不是没有应答。同一个桩 ID 的第二条连接会关闭第一条。Basic Auth 密码改为用 `timingSafeEqual` 比较摘要。测试用例 `field-limits` 改用各版本 idToken 的 maxLength（20、36、255）。对内置 CSMS，用例包在任何版本上都没有失败：11 到 12 个通过，6 到 7 个为观察结果，`downgrade` 在 ws:// 上跳过。
+
+- 已实现（T150）：`cli/src/adversarial.ts` 里的 `ocpp-mimic adversarial`，报告在 `engine/src/adversarial/report.ts`。它直接调用 `runAdversarial`，而不是通过 `run`：用例包不是场景。不写 `--csms` 时，它在本机环回地址上启动一个内置 CSMS，所以没有目标也能在任何地方运行用例包。它每个用例打印一行并给出计数，写出 `adversarial.md`（先是结论表，然后是每个用例的帧，最多 40 行，其余在 JSON 里）、`adversarial.json`（运行信息和计数），用 `--junit` 时还写 JUnit：失败的用例记为失败，跳过的记为跳过，观察结果记为通过，并在输出里写明 CSMS 做了什么。有用例失败时退出码为 1，地址不被允许或没有用例匹配 `--case` 时为 2。选项：`--ocpp`、两个 `--station` ID（默认 ADVERSARIAL-1 和 ADVERSARIAL-2）、`--password`、`--id-token`、`--case`、`--report-dir`、`--junit`、`--timeout`、`--allow-csms`。CI 的 `adversarial pack` 任务在 1.6、2.0.1 和 2.1 上对内置 CSMS 运行它，有用例失败即不通过；CitrineOS（2.0.1、2.1）和 SteVe（1.6，注册了两个桩）的 workflow 在场景之后以 `continue-on-error` 运行它，在任务摘要里加一节，并把报告和其他产物一起保存。内置 CSMS 增加了 `onWarning` 选项，这样用例包运行时，控制台不会被它故意引起的警告刷屏。CitrineOS 在一个桩的连接关闭后的几毫秒内会用 401 拒绝这个桩 ID，第一次运行时因此跳过了大部分用例：现在用例需要的连接在升级被拒绝后，会在 100、250、500 和 1000 毫秒后重试，每次被拒绝都记在证据里；用例预期会被拒绝的连接不重试。手册第 8 章增加一节介绍用例包，命令参考增加一行。
+
+**验收通过（M12）**
+
+M12 的出口标准 G12 在 main 99cb292 上达成：
+
+- **威胁模型（T143）。** `docs/threat-model.md` 分析了八个入口，每个威胁都有结论：已缓解（附测试）、已修复，或者接受（附理由）。没有一行还停留在"交给 M12 任务"：T144 到 T151 都已完成。验收增加了 CodeQL 的发现（1.12、3.9、5.7、5.8）、一个开发依赖的安全公告（7.8），以及下面列出的仓库设置（7.9）。
+- **限制与模糊测试（T144、T145）。** `limits.test.ts` 和 `ocppj.test.ts` 对每个限制都在上限处和超出一点各测一次：1 MiB 的帧（超出时 1009）、64 层嵌套、8 MiB 和 256 MiB 的文件、64 KiB 的事件帧。四个模糊测试套件在每次 CI 中运行。main 上的 fuzz workflow（[46227876187](https://github.com/JasonKong/ocpp-mimic/actions/runs/46227876187)）用种子 649161596，每个属性跑 20,000 组输入，17 个属性全部成立。T145 的四个发现都保留为回归测试。
+- **CodeQL、Dependabot 和 Scorecard（T146）。** 三者都在 main 上运行。
+  - CodeQL 对 main 的首次扫描给出 17 个告警，#379 全部在代码里修复。其中一个是真实的拒绝服务：1.6 的 UpdateFirmware 地址由一长串数字组成时，解析耗时是平方级的（3.9）。main 上没有未关闭的 CodeQL 告警。
+  - Dependabot 每周提出更新，有 7 天冷却期。
+  - Scorecard 在 99cb292 上为 6.4，#380 之前是 6.1（Security-Policy 从 4 升到 10）。低于 10 的检查：
+
+| 检查 | 分数 | 原因 |
+| --- | --- | --- |
+| Code-Review | 0 | 只有一位维护者：每个改动都通过带 CI 的 pull request 合并，但没有第二个人批准 |
+| Maintained | 0 | 仓库创建不到 90 天 |
+| CII-Best-Practices | 0 | 没有申请 OpenSSF 徽章；由所有者决定 |
+| Branch-Protection | 0 | 仓库设置，由所有者处理（7.9） |
+| Signed-Releases | 0 | 0.5.0 之前的发布附件里没有签名。从 0.5.0 起每个发布都附带包的 sigstore 文件（#380） |
+| Contributors | 0 | Scorecard 统计贡献者所属的组织，这里没有 |
+| SAST | 7 | 从 T146 起 CodeQL 在每个 pull request 和 push 上运行，之前的提交拉低了分数 |
+| Pinned-Dependencies | 9 | `npm install --global` 安装同一次运行里构建的包（`Dockerfile`、`tools/smoke-package.sh`），无法按哈希固定 |
+| Vulnerabilities | 9 | minimatch 10.2.6 的 GHSA-g3hv-75wg-m249，只有 ESLint 在开发时用到，匹配的是我们自己配置里的 glob（7.8） |
+| License | 9 | BUSL-1.1 不是 OSI 或 FSF 认可的许可证 |
+
+- **浏览器防护（T147）。** 不带令牌访问正在运行的 demo：
+  - Host 为 `evil.example:7300` 得到 403；
+  - Origin 为 `http://evil.example` 得到 403；
+  - Host 为 `127.0.0.1:7300` 得到 200。
+
+  `local-api.test.ts` 覆盖 DNS 重绑定请求和跨站 POST。
+- **对抗用例包（T148 到 T151）。** 在 main 上用 `ocpp-mimic adversarial` 测试内置 CSMS，没有失败。1.6：11 个通过、7 个观察、1 个跳过。2.0.1 和 2.1：10 个通过、8 个观察、1 个跳过。CI 的 `adversarial pack` 任务以它为准。main 上的 CitrineOS v2.1.0（[46228401422](https://github.com/JasonKong/ocpp-mimic/actions/runs/46228401422)，67 个场景）和 SteVe（[46228413708](https://github.com/JasonKong/ocpp-mimic/actions/runs/46228413708)）结果：
+
+| 用例 | CitrineOS 2.0.1 | CitrineOS 2.1 | SteVe 1.6 |
+| --- | --- | --- | --- |
+| `credentials` | 观察 | 观察 | 观察 |
+| `two-connections` | 通过 | 通过 | **失败** |
+| `before-boot`、`foreign-transaction`、`impossible-meter`、`timestamps`、`replay` | 观察 | 观察 | 观察 |
+| `transaction-id-reuse` | 观察 | 观察 | 通过 |
+| `subprotocol`、`deep-nesting`、`invalid-utf8`、`field-limits`、`wrong-types`、`flood`、`slow-client` | 通过 | 通过 | 通过 |
+| `downgrade` | 跳过 | 跳过 | 跳过 |
+| `oversized-frame`、`injection-probes` | 观察 | 观察 | 观察 |
+| `many-connections` | **失败** | 通过 | **失败** |
+
+  - **SteVe 的两个失败出于它的设计。** 它把一个充电桩的所有连接放在一个队列里，自己的请求发给最新的那条（`ws.session.select.strategy = ALWAYS_LAST`）。用例包要求只保留一条连接，而它保留了 25 条。
+  - **CitrineOS 的失败是竞态。** 它会拒绝已连接的 ID（401，所以 `two-connections` 通过），但同时到达的连接能绕过这个检查。这次在 2.0.1 上 25 条中留下了两条，之前一次运行在 2.1 上也是如此。尚未向上游报告。
+  - **两者都只得到观察结果的用例。** CI 里的两个系统都用安全配置 0，任何 ID 都能接入。两者都会在 boot 之前应答，允许别的桩结束交易，接受不可能的读数和偏 6 小时的时间戳。两者都接受 8 MiB 的帧，内存是唯一的限制。
+  - **重放。** CitrineOS 对重放的启动和重复使用的交易 ID 回复 ConcurrentTx；SteVe 会开始另一笔交易，并给每次启动分配各自的 ID。
+  - **没有做。** 没有在它们的数据库里搜索注入探针的标记。
+  - `downgrade` 跳过，因为两者都运行在 ws:// 上。
+- **用例包的范围。**
+  - `ocpp-mimic adversarial --csms ws://csms.example.com/ocpp` 在连接之前就以退出码 2 结束。
+  - `pack.test.ts` 把 `LOAD_CAPS` 固定为 500 次调用、25 条连接、8 MiB 和 6 秒。
+  - `adversarial.test.ts` 检查退出码。
+- **CI**：#375 到 #380 全部通过。最后一次本地检查运行了 961 个单元测试和 222 个回归场景。
+- **需要所有者处理**（7.9），都是仓库设置：
+  - 私密漏洞报告：SECURITY.md 让报告者走这个渠道，但它是关闭的；
+  - secret scanning 和 push protection；
+  - Dependabot 告警；
+  - 给 main 加一条要求 CI 检查通过的规则（要求审批会卡住唯一的维护者）；
+  - npm trusted publisher（[#333](https://github.com/JasonKong/ocpp-mimic/issues/333)）。
+
 ## M13 一致性
 
 M12 之后确定：度量 ocpp-mimic 覆盖了多少 OCPP，并让 CSMS 团队可以用它预演认证。OCA 用自己的测试工具（OCTT）认证充电桩和 CSMS，模拟器不在认证范围内。在 CSMS 测试用例（`TC_…_CSMS`）里，测试工具扮演充电桩，这正是 ocpp-mimic 的角色，所以已经按这些用例写的场景可以变成一套适用于任何 CSMS 的用例包。M13 发布为 0.6.0。

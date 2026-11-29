@@ -39,7 +39,7 @@ ocpp-mimic --version
 ocpp-mimic samples scenarios
 ```
 
-`ocpp-mimic samples <目录>` 把示例 persona、示例场景、场景模板、压测计划、导入映射和日志复制到 `<目录>`，已有的文件保留不动。目录用 `scenarios` 时，本手册里的路径（`scenarios/personas`、`scenarios/examples`、`scenarios/load` 等）可以直接使用。Node.js 低于 24 时，命令会说明需要哪个版本。指定版本用 `npm install --global ocpp-mimic@0.4.2` 安装。从 0.4.2 起这个包在 [npm](https://www.npmjs.com/package/ocpp-mimic) 上，每个 [GitHub Release](https://github.com/JasonKong/ocpp-mimic/releases) 也都附带它：0.4.2 之前的版本从对应的发布安装，例如 `npm install --global https://github.com/JasonKong/ocpp-mimic/releases/download/v0.4.0/ocpp-mimic-0.4.0.tgz`。
+`ocpp-mimic samples <目录>` 把示例 persona、示例场景、场景模板、压测计划、导入映射和日志复制到 `<目录>`，已有的文件保留不动。目录用 `scenarios` 时，本手册里的路径（`scenarios/personas`、`scenarios/examples`、`scenarios/load` 等）可以直接使用。Node.js 低于 24 时，命令会说明需要哪个版本。指定版本用 `npm install --global ocpp-mimic@0.4.2` 安装。从 0.4.2 起这个包在 [npm](https://www.npmjs.com/package/ocpp-mimic) 上，每个 [GitHub Release](https://github.com/JasonKong/ocpp-mimic/releases) 也都附带它：0.4.2 之前的版本从对应的发布安装，例如 `npm install --global https://github.com/JasonKong/ocpp-mimic/releases/download/v0.4.0/ocpp-mimic-0.4.0.tgz`。npm 包、发布附带的包（从 0.5.0 起）和 Docker 镜像都可以对照构建它们的 workflow 进行验证：方法见 [SECURITY.md](../SECURITY.md#verifying-a-release)。
 
 **在 Docker 里运行**：见下面的[在 Docker 里运行](#在-docker-里运行)。
 
@@ -417,7 +417,7 @@ API 和场景里也可以直接内联写 EV 配置，不用名字。
 
 ## 5. 内置 CSMS
 
-ocpp-mimic 自带一个小型 CSMS，用来测试模拟器本身，或在没有真实后台时试用。它接受任何连到 `/ocpp/<id>` 的桩，选用桩提供的第一个它支持的子协议（1.6、2.0.1 或 2.1），并应答所有请求：BootNotification 回复 Accepted，Authorize 和交易回复 Accepted（以 `UNKNOWN-` 开头的 idTag 除外），2.x 和 2.1 的各种通知也都应答。它是测试工具，控制 API 没有鉴权。
+ocpp-mimic 自带一个小型 CSMS，用来测试模拟器本身，或在没有真实后台时试用。它接受任何连到 `/ocpp/<id>` 的桩，选用桩提供的第一个它支持的子协议（1.6、2.0.1 或 2.1），并应答所有请求：BootNotification 回复 Accepted，Authorize 和交易回复 Accepted（以 `UNKNOWN-` 开头的 idTag 除外），2.x 和 2.1 的各种通知也都应答。不符合 schema 的请求（字段过长、类型不对或嵌套过深）会得到 CALLERROR；同一个桩 ID 的第二条连接会取代第一条，第一条随即被关闭。它是测试工具，除非设置了令牌，控制 API 没有鉴权。
 
 两种运行方式：
 
@@ -742,6 +742,27 @@ CSMS 步骤（`csmsCall`、`csmsReply`）只能配合内置 CSMS 使用；测你
 
 注入的帧会在报文日志里标出，并且不参与 schema 校验。persona 故障目录里的故障（StatusNotification 的 errorCode、info 和 vendorErrorCode）用 **Raise fault** 或 `fault` 步骤触发。
 
+### 对抗用例包：故意作恶的桩
+
+故障注入测的是 CSMS 怎样应对出故障的网络或桩。`ocpp-mimic adversarial` 测的是它怎样对待故意作恶的桩：19 个用例，每个都给出结论：通过（CSMS 做了安全的事）、失败、观察（规范没有规定：报告写出 CSMS 做了什么，由你判断）或跳过（不适用）。只测试你自己运营或得到授权测试的 CSMS：地址必须是 `--allow-csms` 放行的。
+
+```bash
+ocpp-mimic adversarial --csms ws://my-csms.test:8180/ocpp --allow-csms ws://my-csms.test:8180/ \
+  --ocpp 2.0.1 --station CP-ADV-1 --station CP-ADV-2 --id-token AA0000F0 --report-dir reports
+```
+
+给它两个你的 CSMS 认识的桩 ID、CSMS 需要时对应的 `--password`，以及一个 CSMS 接受的 `--id-token`。不写 `--csms` 时，它测试一个在本机环回地址上启动的内置 CSMS，CI 在每个版本上都这样跑。它每个用例打印一行，有用例失败时退出码为 1，并写出 `adversarial.md`（先是结论，然后是每个用例作为证据的帧）、`adversarial.json`，用 `--junit` 时还写 JUnit 报告。`--case <id>` 只运行指定的用例。
+
+| 用例 | 内容 |
+| --- | --- |
+| `credentials`、`two-connections`、`before-boot`、`downgrade`、`subprotocol` | 没有凭据却用别的桩的 ID、同一个 ID 两条连接、boot 之前发消息、对 `wss://` 的 CSMS 用明文 `ws://`、未知的子协议或不提供子协议 |
+| `foreign-transaction`、`transaction-id-reuse`、`impossible-meter`、`timestamps`、`replay` | 结束别的桩的交易、同一个交易 ID 用两次、读数下降、小于零或突然跳 1 GWh、时间戳偏 6 小时、再次发送同一个启动 |
+| `oversized-frame`、`deep-nesting`、`invalid-utf8`、`field-limits`、`wrong-types` | 64 KiB 和 8 MiB 的帧、嵌套 20,000 层、不是 UTF-8 的文本帧、超过 maxLength 的字段、类型不对的字段 |
+| `injection-probes` | 在自由文本字段里放 SQL、HTML、CSV 公式和伪造日志的换行符，每个都带同一个标记：到你的 CSMS 的数据库、页面和导出文件里搜索它。保存为纯文本是对的；能渲染的标记、出错的查询、会执行的公式或伪造出的日志行都是问题 |
+| `flood`、`many-connections`、`slow-client` | 同时发 500 个 Heartbeat、同一个 ID 建 25 条连接、6 秒内逐字节发送一个升级请求 |
+
+压力类用例不论选项如何都有固定上限（500 次调用、25 条连接、最大 8 MiB 的帧、6 秒），每个重负载用例之后，CSMS 必须还能让一个新的桩完成 boot，否则用例失败。有些 CSMS 在一个桩的连接关闭后的短时间内仍会拒绝这个桩 ID，所以用例需要的连接被拒绝时会在约 2 秒内重试；每次被拒绝都记在证据里。
+
 ## 9. 批量桩、压测和指标
 
 ### 一次创建多个桩
@@ -1060,6 +1081,7 @@ curl -s $API/stations/SIM-100/sessions
 | `ocpp-mimic import <文件>...` | 转换并脱敏日志 |
 | `ocpp-mimic replay <日志>` | 对 CSMS 回放日志 |
 | `ocpp-mimic calibrate <日志>...` | 从日志推导 persona |
+| `ocpp-mimic adversarial` | 用故意作恶的桩测试 CSMS（[对抗用例包](#对抗用例包故意作恶的桩)）；`--csms`、`--ocpp`、`--station`（两个）、`--password`、`--id-token`、`--case`、`--report-dir`、`--junit`、`--timeout`、`--allow-csms` |
 | `ocpp-mimic samples <目录>` | 把示例和模板复制到一个目录里修改 |
 | `ocpp-mimic demo` | 同时启动内置 CSMS 和引擎，供演示页使用；`--port`（默认 7300）、`--csms-port`（默认 9100）、引擎的 `--host`（默认 127.0.0.1；CSMS 始终只在环回地址上）和 `--api-token`（默认取 `OCPP_MIMIC_API_TOKEN`） |
 

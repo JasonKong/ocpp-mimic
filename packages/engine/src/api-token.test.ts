@@ -6,6 +6,7 @@ import {
   EVENTS_PROTOCOL,
   exposedWithoutTokenWarning,
   isLoopbackHost,
+  secretsEqual,
   tokenProtocol,
 } from './api-token.js';
 import { startBuiltinCsms, type BuiltinCsms } from './csms/builtin-csms.js';
@@ -13,6 +14,18 @@ import { createEngine, type Engine } from './engine.js';
 
 const TOKEN = 'test-token-ä';
 const request = (headers: Record<string, string>) => ({ headers }) as unknown as IncomingMessage;
+
+describe('secretsEqual', () => {
+  it('takes only the same secret, whatever the lengths', () => {
+    expect(secretsEqual('s3cret', 's3cret')).toBe(true);
+    expect(secretsEqual('s3cre', 's3cret')).toBe(false);
+    expect(secretsEqual('s3crets', 's3cret')).toBe(false);
+    expect(secretsEqual('s3cret\0', 's3cret')).toBe(false);
+    expect(secretsEqual('', 's3cret')).toBe(false);
+    expect(secretsEqual('', '')).toBe(true);
+    expect(secretsEqual('pässword', 'pässword')).toBe(true);
+  });
+});
 
 describe('API token check', () => {
   it('lets everything through without a token', () => {

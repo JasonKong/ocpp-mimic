@@ -32,3 +32,5 @@ AA000068
 AA000101
 AA000102
 AA000103
+# The adversarial pack's token (ocpp-mimic adversarial --id-token AA0000F0).
+AA0000F0
