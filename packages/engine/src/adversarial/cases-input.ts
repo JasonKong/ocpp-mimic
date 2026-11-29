@@ -30,6 +30,8 @@ export const LOAD_CAPS = {
 } as const;
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+/** An idTag's or idToken's maxLength: 20 in 1.6, 36 in 2.0.1, 255 in 2.1. */
+const TOKEN_MAX: Record<OcppVersion, number> = { '1.6': 20, '2.0.1': 36, '2.1': 255 };
 const describe = (outcome: CallOutcome) =>
   outcome.kind === 'result'
     ? `answered ${JSON.stringify(outcome.payload).slice(0, 120)}`
@@ -205,7 +207,7 @@ export const inputCases: readonly AdversarialCase[] = [
     run: withStation(async (client, context) => {
       const just = await client.call(
         'Authorize',
-        messages.authorize(context.version, 'T'.repeat(context.version === '1.6' ? 21 : 37)),
+        messages.authorize(context.version, 'T'.repeat(TOKEN_MAX[context.version] + 1)),
       );
       const huge = await client.call(
         'Authorize',
