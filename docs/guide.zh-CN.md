@@ -417,7 +417,7 @@ API 和场景里也可以直接内联写 EV 配置，不用名字。
 
 ## 5. 内置 CSMS
 
-ocpp-mimic 自带一个小型 CSMS，用来测试模拟器本身，或在没有真实后台时试用。它接受任何连到 `/ocpp/<id>` 的桩，选用桩提供的第一个它支持的子协议（1.6、2.0.1 或 2.1），并应答所有请求：BootNotification 回复 Accepted，Authorize 和交易回复 Accepted（以 `UNKNOWN-` 开头的 idTag 除外），2.x 和 2.1 的各种通知也都应答。它是测试工具，控制 API 没有鉴权。
+ocpp-mimic 自带一个小型 CSMS，用来测试模拟器本身，或在没有真实后台时试用。它接受任何连到 `/ocpp/<id>` 的桩，选用桩提供的第一个它支持的子协议（1.6、2.0.1 或 2.1），并应答所有请求：BootNotification 回复 Accepted，Authorize 和交易回复 Accepted（以 `UNKNOWN-` 开头的 idTag 除外），2.x 和 2.1 的各种通知也都应答。不符合 schema 的请求（字段过长、类型不对或嵌套过深）会得到 CALLERROR；同一个桩 ID 的第二条连接会取代第一条，第一条随即被关闭。它是测试工具，除非设置了令牌，控制 API 没有鉴权。
 
 两种运行方式：
 

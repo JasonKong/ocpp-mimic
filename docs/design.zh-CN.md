@@ -1832,6 +1832,8 @@ M11 之后确定：在开新的功能方向之前，先让 ocpp-mimic 经得起�
 
 - 已实现（T149）：`cases-input.ts` 里的九个输入与负载用例：`oversized-frame`（64 KiB，然后 8 MiB）、`deep-nesting`（嵌套 20,000 层）、`invalid-utf8`、`field-limits`（idTag 比 maxLength 多一个字符，以及 100,000 个字符）、`wrong-types`、`injection-probes`（在 DataTransfer、StatusNotification 和 idTag 里放入 SQL、HTML、CSV 公式和伪造日志的换行符，每个探针都带同一个标记，供测试者在 CSMS 的数据库、页面和导出文件里搜索）、`flood`、`many-connections` 和 `slow-client`。`LOAD_CAPS` 不论选项如何都把负载限制在很小的范围：500 次调用、25 条连接、最大 8 MiB 的帧、6 秒的逐字节发送。每个重负载用例之后，CSMS 必须还能让一个新的桩完成 boot，否则用例失败。harness 增加了 `sendBytes`。对内置 CSMS：`oversized-frame`（1009）、`invalid-utf8`（1007）、`flood`（约 20 毫秒内应答 500 次）和 `slow-client` 通过；`field-limits`、`wrong-types` 和 `many-connections` 失败，`deep-nesting` 为观察结果（没有应答）：这些交给 T151，威胁模型里记为 2.11 和 2.12。
 
+- 已实现（T151），放在 T150 之前，好让 CI 从一开始就以用例包为准：内置 CSMS 在交给处理函数之前，按版本的 schema 检查每个收到的 CALL，不符合时回复校验器给出的 CALLERROR（idTag 过长为 PropertyConstraintViolation，连接器编号为 `"one"` 为 TypeConstraintViolation，未知字段为 FormationViolation，2.x 上为 FormatViolation）。解析器拒绝的坏 CALL（嵌套超过 64 层、结构不对）现在会得到解析器指定的 CALLERROR，而不是没有应答。同一个桩 ID 的第二条连接会关闭第一条。Basic Auth 密码改为用 `timingSafeEqual` 比较摘要。测试用例 `field-limits` 改用各版本 idToken 的 maxLength（20、36、255）。对内置 CSMS，用例包在任何版本上都没有失败：11 到 12 个通过，6 到 7 个为观察结果，`downgrade` 在 ws:// 上跳过。
+
 ## M13 一致性
 
 M12 之后确定：度量 ocpp-mimic 覆盖了多少 OCPP，并让 CSMS 团队可以用它预演认证。OCA 用自己的测试工具（OCTT）认证充电桩和 CSMS，模拟器不在认证范围内。在 CSMS 测试用例（`TC_…_CSMS`）里，测试工具扮演充电桩，这正是 ocpp-mimic 的角色，所以已经按这些用例写的场景可以变成一套适用于任何 CSMS 的用例包。M13 发布为 0.6.0。

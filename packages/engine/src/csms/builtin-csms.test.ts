@@ -30,6 +30,24 @@ function open(url: string, protocols: string[] = ['ocpp1.6']): Promise<WebSocket
   });
 }
 
+/** Opens a socket with extra options (headers). */
+function openWith(url: string, options: WebSocket.ClientOptions): Promise<WebSocket> {
+  return new Promise((resolve, reject) => {
+    const socket = new WebSocket(url, ['ocpp1.6'], options);
+    sockets.push(socket);
+    socket.once('open', () => resolve(socket));
+    socket.once('error', reject);
+  });
+}
+
+async function waitFor(check: () => boolean, timeoutMs = 2000): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  while (!check()) {
+    if (Date.now() > deadline) throw new Error('condition not met in time');
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+}
+
 /** A bare-bones charge point: a socket plus core's RPC layer. */
 async function connectChargePoint(id: string, handlers: CsmsHandlers = {}): Promise<Rpc> {
   if (csms === undefined) throw new Error('start the CSMS first');
@@ -161,6 +179,59 @@ describe('built-in CSMS', () => {
     await expect(open(`${csms.url}/CP-1`, ['ocpp2.0'])).rejects.toThrow();
     await expect(open(csms.url.replace('/ocpp', '/other/CP-1'))).rejects.toThrow();
     expect(csms.stats()).toMatchObject({ refused: 2, opened: 0 });
+  });
+
+  it('refuses a CALL that breaks its schema, or nests too deep, with a CALLERROR', async () => {
+    csms = await startBuiltinCsms();
+    const socket = await open(`${csms.url}/CP-STRICT`);
+    const answers: unknown[] = [];
+    socket.on('message', (data) => answers.push(JSON.parse(data.toString())));
+    socket.send(JSON.stringify([2, 'a', 'Authorize', { idTag: 'T'.repeat(21) }]));
+    socket.send(
+      JSON.stringify([
+        2,
+        'b',
+        'StatusNotification',
+        { connectorId: 'one', errorCode: 'NoError', status: 'Available' },
+      ]),
+    );
+    socket.send(
+      `[2,"c","DataTransfer",{"vendorId":"x","data":"y","nested":${'['.repeat(100)}${']'.repeat(100)}}]`,
+    );
+    socket.send(JSON.stringify([2, 'd', 'Heartbeat', {}]));
+    await waitFor(() => answers.length === 4);
+    expect(answers).toEqual([
+      [4, 'a', 'PropertyConstraintViolation', expect.stringMatching(/idTag/), {}],
+      [4, 'b', 'TypeConstraintViolation', expect.stringMatching(/connectorId/), {}],
+      [4, 'c', 'FormationViolation', expect.stringMatching(/deeper than 64/), {}],
+      [3, 'd', { currentTime: expect.any(String) }],
+    ]);
+  });
+
+  it('keeps one connection per station id, closing the older one', async () => {
+    csms = await startBuiltinCsms();
+    const first = await open(`${csms.url}/CP-TWICE`);
+    const firstConnection = await csms.waitForConnection('CP-TWICE');
+    const firstClosed = new Promise<number>((resolve) =>
+      first.once('close', (code) => resolve(code)),
+    );
+    await open(`${csms.url}/CP-TWICE`);
+    const second = await csms.waitForConnection('CP-TWICE', 2000, firstConnection);
+    expect(second).not.toBe(firstConnection);
+    expect(await firstClosed).toBeGreaterThanOrEqual(1000);
+    // Commands go to the newer connection only; the server sees the older one close.
+    await waitFor(() => csms?.stats().connected === 1);
+    expect(csms.stats()).toMatchObject({ connected: 1, opened: 2, closed: 1 });
+  });
+
+  it('still takes the right password, compared in constant time, and refuses others', async () => {
+    csms = await startBuiltinCsms({ password: 'secret' });
+    const auth = (password: string) => ({
+      headers: { Authorization: `Basic ${Buffer.from(`CP-PW:${password}`).toString('base64')}` },
+    });
+    await expect(openWith(`${csms.url}/CP-PW`, auth('wrong'))).rejects.toThrow();
+    await expect(openWith(`${csms.url}/CP-PW`, auth('secrets'))).rejects.toThrow();
+    await openWith(`${csms.url}/CP-PW`, auth('secret'));
   });
 
   it('answers with the configured heartbeat interval and refuses unknown idTags', async () => {

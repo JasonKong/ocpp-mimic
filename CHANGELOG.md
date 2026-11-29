@@ -18,6 +18,7 @@ Every user-visible change to ocpp-mimic is listed here, newest first. The format
 
 ### Fixed
 
+- The built-in CSMS refuses a request that breaks its schema (a field too long or of the wrong type) and a frame nested too deep with a CALLERROR, as OCPP-J asks, instead of answering it or saying nothing; keeps one connection per station id, closing the older one; and compares Basic Auth passwords in constant time. The adversarial pack found the first two.
 - The usage model sent the built-in CSMS's control token to any server on this machine that was the station's CSMS; it now checks that the server is the built-in CSMS first, as the API's remote start does.
 - An invalid WebSocket frame no longer stops the built-in CSMS (from a station, with no password needed) or the engine (from an events client): it closes that connection.
 - A 2.1 tariff's maxCost holds for every part of the price: a session fee (or reservation fee) above it no longer takes the total past it, and parts that add up to a cent more once each is rounded are reported at maxCost. minCost is decided on the total the report shows. This applies to the station's own cost, the reference price and the built-in CSMS's payments.

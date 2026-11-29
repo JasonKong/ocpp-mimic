@@ -415,7 +415,7 @@ The API and scenarios also take an EV profile inline instead of a name.
 
 ## 5. The built-in CSMS
 
-ocpp-mimic contains a small CSMS for testing the simulator itself and for trying things without a real back end. It accepts every station on `/ocpp/<id>`, takes the first subprotocol the station offers (1.6, 2.0.1 or 2.1), and answers every request: BootNotification Accepted, Authorize and transactions Accepted except for idTags starting with `UNKNOWN-`, and the 2.x and 2.1 notifications. It is a test tool, without authentication on its control API.
+ocpp-mimic contains a small CSMS for testing the simulator itself and for trying things without a real back end. It accepts every station on `/ocpp/<id>`, takes the first subprotocol the station offers (1.6, 2.0.1 or 2.1), and answers every request: BootNotification Accepted, Authorize and transactions Accepted except for idTags starting with `UNKNOWN-`, and the 2.x and 2.1 notifications. A request that breaks its schema (a field too long, of the wrong type, or nested too deep) gets a CALLERROR instead, and a second connection under a station id replaces the first, which is closed. It is a test tool, without authentication on its control API unless it has a token.
 
 It runs in two ways:
 

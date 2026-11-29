@@ -66,8 +66,8 @@ Whoever runs ocpp-mimic, and whoever holds its API token, controls every station
 | | | Threat | Outcome |
 | --- | --- | --- | --- |
 | 2.1 | S | Any charger connects under any id (A4) | **Accepted** for profile 0, which is what a test CSMS needs; Basic Auth, TLS and client certificates are available (`security.test.ts`, `ocpp201-security.yaml`) |
-| 2.2 | S | The Basic Auth password is compared with `===`, not in constant time | **Task T151** |
-| 2.3 | S, T | A second connection with the same id replaces the first in the CSMS's map without closing it, so commands go to the newcomer | **Task T151**, found by the adversarial pack (T148) |
+| 2.2 | S | The Basic Auth password was compared with `===`, not in constant time | **Fixed** in T151: digests compared with `timingSafeEqual` (`builtin-csms.test.ts`) |
+| 2.3 | S, T | A second connection with the same id replaced the first in the CSMS's map without closing it, so commands went to the newcomer while the old one stayed | **Fixed** in T151, found by the pack's `two-connections` and `many-connections`: the older connection is closed (`builtin-csms.test.ts`, `pack.test.ts`) |
 | 2.4 | S | With `clientCertificates: optional`, an untrusted certificate is requested but not refused | **Accepted**: `optional` exists to test stations that may send one; it then falls back to the password, and `required` refuses |
 | 2.5 | E | Given a CA, the CSMS signs any CSR a station sends (SignCertificate) | **Accepted**: runs use the public test CA, and `csms` without one answers Rejected |
 | 2.6 | I | The control API has no token in `demo`, `run` and `load` | **Accepted**: loopback only, and only while the command runs |
@@ -75,8 +75,8 @@ Whoever runs ocpp-mimic, and whoever holds its API token, controls every station
 | 2.8 | D | Huge frames from a station (100 MiB by default), deep nesting | **Mitigated** in T144: 1 MiB by default (`csms --max-frame`), more closes the connection with 1009; frames nested deeper than 64 levels are refused before anything walks them, a CALL with FormationViolation (`limits.test.ts`, `ocppj.test.ts`) |
 | 2.10 | D | An invalid WebSocket frame from a station (a reserved opcode) ended the CSMS, with no password needed (no `error` listener on the socket) | **Fixed** in T144 (#340): it closes that station's connection (`limits.test.ts`) |
 | 2.9 | D | Message floods and slow clients from a station | **Mitigated**: the pack's `flood` (500 calls at once, all answered) and `slow-client` (an upgrade request dripping in over 6 s while another station boots) pass against the built-in CSMS (T149); **accepted** beyond that for a test CSMS |
-| 2.11 | T | The built-in CSMS answers requests that break their schema (a 100,000-character idTag, a connector id `"one"`) instead of refusing them with a CALLERROR | **Task T151**, found by the pack's `field-limits` and `wrong-types` (T149) |
-| 2.12 | D | A frame nested too deep gets no answer from the built-in CSMS: the parser refuses it (T144), but no CALLERROR goes back | **Task T151**, found by the pack's `deep-nesting` (T149) |
+| 2.11 | T | The built-in CSMS answered requests that break their schema (a 100,000-character idTag, a connector id `"one"`) instead of refusing them with a CALLERROR | **Fixed** in T151: every CALL is checked against its schema before a handler sees it (`builtin-csms.test.ts`, `pack.test.ts`) |
+| 2.12 | D | A frame nested too deep got no answer from the built-in CSMS: the parser refused it (T144), but no CALLERROR went back | **Fixed** in T151: a broken CALL gets the CALLERROR the parser names (`builtin-csms.test.ts`) |
 
 ### E3 The stations' connections to a CSMS
 
@@ -150,4 +150,4 @@ Whoever runs ocpp-mimic, and whoever holds its API token, controls every station
 | An invalid WebSocket frame ended the CSMS or the engine (1.11, 2.10), found during T144 | Fixed in T144 (#340) |
 | The parser, validators and readers under random input (3.5, 5.6) | T145, done. Its findings: a session fee above maxCost took the price past it, rounded parts could add up past maxCost, minCost was decided on another total than the one reported, and the OCA check refused multiples of 0.1 such as 0.3 |
 | Actions by tag, missing workflow permissions, `acceptance.yml` input, base image by tag (7.3 to 7.5) | T146, done |
-| The CSMS's password comparison and second connections under one id (2.2, 2.3) | T151 |
+| The CSMS's password comparison and second connections under one id (2.2, 2.3), schema-breaking requests and deep frames (2.11, 2.12) | T151, done: the built-in CSMS passes every case of the pack that has a verdict |
