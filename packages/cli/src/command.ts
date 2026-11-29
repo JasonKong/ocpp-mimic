@@ -30,6 +30,8 @@ export interface ServeCommand {
   csmsApiToken?: string;
   /** The largest frame a station accepts from its CSMS, in bytes. */
   maxFrameBytes?: number;
+  /** Directories the API may name PEM files in, besides the test PKI. */
+  certDirs?: string[];
 }
 
 export interface RunCommand {
@@ -282,6 +284,8 @@ Options for demo (the CSMS listens on 127.0.0.1 only):
                          OCPP_MIMIC_API_TOKEN)
   --max-frame <bytes>    The largest OCPP frame a station accepts from its CSMS
                          (default ${DEFAULT_MAX_FRAME_BYTES}); a larger one closes the connection
+  --cert-dir <dir>       A directory the API may name PEM files in (station
+                         security); repeat for more. test-pki:<file> always works
 
 Options for csms (stations connect to ws://<host>:<port>/ocpp/<id>):
   --port <number>        Port to listen on (default ${DEFAULT_CSMS_PORT})
@@ -349,6 +353,7 @@ const OPTIONS = {
   write: { type: 'string' },
   'record-limit': { type: 'string' },
   'max-frame': { type: 'string' },
+  'cert-dir': { type: 'string', multiple: true },
   'sessions-per-station': { type: 'string' },
   'otlp-endpoint': { type: 'string' },
   'otlp-header': { type: 'string', multiple: true },
@@ -384,6 +389,7 @@ export const COMMANDS = {
     'api-token',
     'csms-api-token',
     'max-frame',
+    'cert-dir',
   ],
   run: ['csms', 'var', 'timeout', 'bail', 'junit', 'log-dir', 'personas', 'allow-csms'],
   csms: [
@@ -530,6 +536,7 @@ export function parseCommand(argv: readonly string[]): Command {
       allowCsms: values['allow-csms'] ?? [],
       ...tokenOptions(values),
       ...(maxFrame !== undefined && { maxFrameBytes: maxFrame }),
+      ...(values['cert-dir'] !== undefined && { certDirs: values['cert-dir'] }),
     };
   } catch (caught) {
     return error(caught instanceof Error ? caught.message : String(caught));

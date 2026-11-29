@@ -566,6 +566,10 @@ export function createFleet(options: FleetOptions): Fleet {
                   });
                   return res.ok;
                 }
+                // The CSMS control token goes only to ocpp-mimic's built-in CSMS, as the API's
+                // remote start makes sure: another server on this machine must not get it.
+                const kind = csmsKind ?? (await probeCsms(definition.csmsUrl));
+                if (kind !== 'builtin') return false;
                 const answer = await controlVia(
                   definition.csmsUrl,
                   definition.id,

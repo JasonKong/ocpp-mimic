@@ -7,6 +7,21 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { badRequest, decodeSegment, requestUrl } from './http-guard.js';
 
+/**
+ * The Web UI loads nothing from elsewhere, so it can say so: only its own
+ * scripts, styles (Vue sets style attributes), images and connections, and no
+ * page may frame it.
+ */
+export const WEB_UI_HEADERS = {
+  'content-security-policy':
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
+    "img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; " +
+    "form-action 'self'; frame-ancestors 'none'",
+  'x-content-type-options': 'nosniff',
+  'x-frame-options': 'DENY',
+  'referrer-policy': 'no-referrer',
+} as const;
+
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -46,6 +61,7 @@ export async function serveStatic(
       res.writeHead(200, {
         'content-type': TYPES[extname(file)] ?? 'application/octet-stream',
         'cache-control': file.endsWith('index.html') ? 'no-cache' : 'public, max-age=3600',
+        ...WEB_UI_HEADERS,
       });
       res.end(req.method === 'HEAD' ? undefined : body);
       return true;

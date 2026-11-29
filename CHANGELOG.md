@@ -6,15 +6,19 @@ Every user-visible change to ocpp-mimic is listed here, newest first. The format
 
 ### Added
 
+- **`serve --cert-dir <dir>`**: a directory the API may name a station's PEM files in, besides `test-pki:<file>`.
 - **`--max-frame <bytes>`** for `serve` and `csms`: the largest OCPP frame a station accepts from its CSMS, or the built-in CSMS from a station.
 - **The Demo page's tariff**: with **Take payments**, **Edit the tariff** opens the session view's tariff form (currency, session fee, per kWh with an off-peak price, per charging minute, idle fee, one tax, minimum and maximum), and **Free under** sets the energy below which a session is not charged. The CSMS prices the site's payments with them from the next build, and the site manager shows the tariff it prices with. The setup remembers the tariff.
 
 ### Changed
 
+- **Web pages are kept out of servers without a token**: the engine's API, `/metrics`, events and the built-in CSMS's control API refuse (403) a Host that is not an address of this machine (DNS rebinding) and requests from other origins. Tools that send no Origin are not affected; set a token to reach a server by name. The Web UI is served with a Content-Security-Policy and other headers that keep it from being framed.
+- **What the API may point the engine at**: a station's PEM files are `test-pki:<file>` or files under `--cert-dir`, and a usage model's `remoteStart` url set through the API is on this machine or a host `--allow-csms` admits. The `--store` file is created readable by its owner only.
 - **Limits on what ocpp-mimic accepts**: OCPP frames up to 1 MiB (it was the ws library's 100 MiB; a larger one closes the connection with 1009), frames nested up to 64 levels (a deeper CALL gets FormationViolation), files you write up to 8 MiB and logs up to 256 MiB, with a clear error. The engine's events take 64 KiB from a client.
 
 ### Fixed
 
+- The usage model sent the built-in CSMS's control token to any server on this machine that was the station's CSMS; it now checks that the server is the built-in CSMS first, as the API's remote start does.
 - An invalid WebSocket frame no longer stops the built-in CSMS (from a station, with no password needed) or the engine (from an events client): it closes that connection.
 - A 2.1 tariff's maxCost holds for every part of the price: a session fee (or reservation fee) above it no longer takes the total past it, and parts that add up to a cent more once each is rounded are reported at maxCost. minCost is decided on the total the report shows. This applies to the station's own cost, the reference price and the built-in CSMS's payments.
 - The check of every frame against OCA's schemas no longer reports values such as a limit of 0.3 as not a multiple of 0.1.

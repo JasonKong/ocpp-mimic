@@ -120,7 +120,7 @@ describe('malformed requests', () => {
     expect(await raw(port, upgradeTo('http://['))).toBe('HTTP/1.1 404 Not Found');
     expect(await raw(port, upgradeTo('/ocpp/%ZZ'))).toBe('HTTP/1.1 400 Bad Request');
     for (const path of ['/api/stations/%ZZ/remote-start', '/api/sites/%ZZ', '/api/accounts/%']) {
-      const request = `POST ${path} HTTP/1.1\r\nHost: x\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}`;
+      const request = `POST ${path} HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}`;
       expect(await raw(port, request)).toBe('HTTP/1.1 400 Bad Request');
     }
 

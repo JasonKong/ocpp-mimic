@@ -141,6 +141,8 @@ With a token, every request to `/api/*` and `/metrics` needs `Authorization: Bea
 
 The built-in CSMS reads the same variable. If it has a token, give the engine that token with `--csms-api-token` or `OCPP_MIMIC_CSMS_API_TOKEN`, so remote starts from the Web UI can go through it.
 
+Without a token, the engine's API, `/metrics`, its events and the built-in CSMS's control API still keep web pages out: a request must name this machine by address in its Host (`127.0.0.1`, `localhost`, `[::1]`, any IP address), and a request a browser sends from another page is refused with 403. That stops a site you visit from driving your stations, directly or through DNS rebinding. Scripts and other tools are not affected. To reach a server by a host name, or from a page of your own elsewhere, set a token. The CSMS's station endpoint `/ocpp/<id>` is not affected: chargers connect by whatever name they were given.
+
 ### Limits on what ocpp-mimic accepts
 
 So that a broken or hostile peer cannot exhaust memory or stop the process:
@@ -785,7 +787,7 @@ usage:
 | `steps` | Waits between card and plug, and before unplugging |
 | `remoteShare` | Share of drivers who start in an app: they plug in and wait for a remote start instead of presenting a card, and leave by unplugging (default 0) |
 | `remoteWait` | How long such a driver waits for the transaction before leaving, counted as turned away (default 2m) |
-| `remoteStart` | Who sends the remote start. Absent, the built-in CSMS does, when it is the station's CSMS. Otherwise `{ url, method, headers, body }` calls your system under test, with `{station}`, `{connector}` and `{idTag}` filled in the url and the body's strings (default body `{ stationId, connectorId, idTag }`) |
+| `remoteStart` | Who sends the remote start. Absent, the built-in CSMS does, when it is the station's CSMS. Otherwise `{ url, method, headers, body }` calls your system under test, with `{station}`, `{connector}` and `{idTag}` filled in the url and the body's strings (default body `{ stationId, connectorId, idTag }`). Set through the API, the url must be on this machine or on a host `--allow-csms` admits |
 
 Each station's random choices come from the run's `seed` and its id, so a run repeats when the CSMS answers the same way.
 
@@ -960,7 +962,7 @@ Stations take `security: { profile, ca, cert, key }` in the API, templates and s
 
 A CSMS that changes the password (1.6 AuthorizationKey, 2.x BasicAuthPassword) or raises the security profile makes the station reconnect with the new settings, and fall back if that fails. Certificate management (SignCertificate, CertificateSigned, installing CA certificates) works on both versions.
 
-`packages/engine/test-pki/` holds a fixed test CA with server and client certificates, for tests only (see its README; `generate.sh` makes a new set). In scenarios, `test-pki:<file>` names one of its files. To run the built-in CSMS with TLS:
+`packages/engine/test-pki/` holds a fixed test CA with server and client certificates, for tests only (see its README; `generate.sh` makes a new set). In scenarios, `test-pki:<file>` names one of its files. Through the API, a station's `security` files must be `test-pki:<file>` or files under a directory `serve --cert-dir <dir>` names, so an API client cannot make the engine read other files. To run the built-in CSMS with TLS:
 
 ```bash
 ocpp-mimic csms --tls-cert packages/engine/test-pki/server.crt --tls-key packages/engine/test-pki/server.key \
@@ -1073,6 +1075,7 @@ Options of `serve`:
 | `--api-token <token>` | Require it on the API, `/metrics` and the events the Web UI listens to; the Web UI's own files stay public and the UI asks for the token (default: `OCPP_MIMIC_API_TOKEN`) |
 | `--csms-api-token <token>` | The built-in CSMS's control API token, for remote starts (default: `OCPP_MIMIC_CSMS_API_TOKEN`) |
 | `--max-frame <bytes>` | The largest OCPP frame a station accepts from its CSMS (default 1048576); a larger one closes the connection |
+| `--cert-dir <dir>` | A directory the API may name a station's PEM files in, besides `test-pki:<file>`; repeatable |
 
 `ocpp-mimic --help` prints every option of every command.
 
@@ -1088,6 +1091,7 @@ Options of `serve`:
 | Cards are Invalid | The CSMS does not know the idTag. The built-in CSMS rejects only ids starting with `UNKNOWN-` |
 | A station disconnects with code 1009 | Its CSMS sent a frame over 1 MiB. Raise the limit with `serve --max-frame <bytes>` ([limits](#limits-on-what-ocpp-mimic-accepts)) |
 | `too large: ... for this kind of file` | The file is over its [limit](#limits-on-what-ocpp-mimic-accepts): 8 MiB for scenarios, personas and other files you write, 256 MiB for logs. Split it |
+| Requests answer 403: `Host ... is not an address of this machine` or `a request from ... is refused` | The server has no API token, so it takes requests that name it by address, and none from other web pages. Use `127.0.0.1` or `localhost`, or set a [token](#listening-beyond-this-machine-the-api-token) |
 | Requests answer 401 | The engine or the CSMS has an API token. Send `Authorization: Bearer <token>`; in the Web UI, enter the token when it asks |
 | Remote start answers 502 with "answered 401" | The built-in CSMS has an API token and the engine does not know it. Start the engine with `--csms-api-token` or `OCPP_MIMIC_CSMS_API_TOKEN` |
 | Remote start answers 409 | The station's CSMS is not the built-in one. Start the session from your CSMS |

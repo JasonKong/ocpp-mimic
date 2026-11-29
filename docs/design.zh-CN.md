@@ -1826,6 +1826,8 @@ M11 之后确定：在开新的功能方向之前，先让 ocpp-mimic 经得起�
 
 - 已实现（T146）：workflow 里的每个 action 都固定到 commit SHA，取其主版本里发布至少 7 天的最新版本，并在注释里写明版本号；`codeql-action` 用 v4.39.4，因为 v4.39.5 才发布 5 天。每个 workflow 一开头就是 `permissions: contents: read`。`acceptance.yml` 通过 `env` 传递版本号。Dockerfile 的 `node:24-slim` 固定到它多平台索引的 digest。`.github/dependabot.yml` 每周分组更新 npm 包、action 和基础镜像，冷却期 7 天，与 pnpm 的 `minimumReleaseAge` 一致。`codeql.yml` 在 pull request、main 上以及每周运行 CodeQL（`security-extended`，JavaScript 和 TypeScript，无需构建）；`scorecard.yml` 每周和 main 更新时发布 OpenSSF Scorecard，徽章放在 README 里。`tools/workflows.test.mjs` 在出现未固定的 action、没有顶层 permissions 的 workflow，或者把输入、事件文本直接写进 `run:` 脚本时失败。CONTRIBUTING.md 列出了 Scorecard 检查的仓库设置，这些由所有者设置：分支保护、私密漏洞报告、代码扫描的高级配置。
 
+- 已实现（T147）：`browser-guard.ts`。没有令牌时，引擎的 API、`/metrics` 和事件，以及内置 CSMS 的控制 API，对 Host 不是用地址指明本机（IP 字面量、`localhost`、`*.localhost`）的请求返回 403，以此挡住 DNS rebinding；Origin 与自己的 Host 不同的请求也返回 403。健康检查、Web UI 的文件和 CSMS 的桩接入端点不受限制；设了令牌时都不检查。Web UI 返回 Content-Security-Policy（只允许 `'self'`，为 Vue 允许内联样式，`frame-ancestors 'none'`）、`nosniff`、`X-Frame-Options: DENY` 和 `no-referrer`，API 的应答带 `nosniff`。在浏览器里检查过：演示页能建站点，车在收款的情况下充电，事件流正常，没有任何 CSP 违规。通过 API 创建的桩，PEM 文件必须是 `test-pki:<文件>` 或在 `serve --cert-dir` 下，`usage.remoteStart` 的 url 必须在本机或 `--allow-csms` 放行的主机上。使用模型现在会先探测桩的 CSMS，再发送控制令牌：测试里，修复前本机的另一个服务器收到了三次 `Bearer csms-secret`。`openStateStore` 把文件权限设为 0600，SQLite 的 -wal 和 -shm 文件沿用这一权限。
+
 ## M13 一致性
 
 M12 之后确定：度量 ocpp-mimic 覆盖了多少 OCPP，并让 CSMS 团队可以用它预演认证。OCA 用自己的测试工具（OCTT）认证充电桩和 CSMS，模拟器不在认证范围内。在 CSMS 测试用例（`TC_…_CSMS`）里，测试工具扮演充电桩，这正是 ocpp-mimic 的角色，所以已经按这些用例写的场景可以变成一套适用于任何 CSMS 的用例包。M13 发布为 0.6.0。
