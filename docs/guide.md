@@ -636,6 +636,8 @@ Station actions:
 | `offline` | `mode`: `clean` or `half-open` | Simulated outage |
 | `online` | | End the outage |
 | `stopStation`, `startStation` | | Disconnect or reconnect |
+| `csmsDisconnect` | | The built-in CSMS closes the station's WebSocket; the station reconnects with its back-off |
+| `dataTransfer` | `vendorId`, `messageId`, `data` | The station sends a DataTransfer; check it and its answer with `expect: { sent: DataTransfer, answer: ... }` |
 | `setBehaviour` | `refuseRemoteStart`, `cableLock`, `failUnlock`, `failCertificates`, `refuseLogs`, `refusePassword`, `failNetworkProfile`, `failLock` | Test switches (a station's `behaviour` takes them too) |
 | `inject`, `clearInjections` | `type`, parameters, `for` | Fault injection |
 | `wait` | a duration | Pause |

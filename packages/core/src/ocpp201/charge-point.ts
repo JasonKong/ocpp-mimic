@@ -3698,6 +3698,12 @@ export function createChargePoint201(options: ChargePoint201Options): ChargePoin
   security.securityEvent('StartupOfTheDevice');
 
   const chargePoint: ChargePoint201 = {
+    reconnectBackoff: () => ({
+      waitMinimumS: dmInt('OCPPCommCtrlr', 'RetryBackOffWaitMinimum'),
+      randomRangeS: dmInt('OCPPCommCtrlr', 'RetryBackOffRandomRange'),
+      repeatTimes: dmInt('OCPPCommCtrlr', 'RetryBackOffRepeatTimes'),
+    }),
+
     ocpp,
 
     connected() {

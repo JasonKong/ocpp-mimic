@@ -474,6 +474,18 @@ export interface ChargePoint {
    * change, this falls back to the previous profile and reconnects (A05.FR.08).
    */
   connectionFailed(): void;
+  /**
+   * 2.x: the reconnect back-off from OCPPCommCtrlr's RetryBackOff variables
+   * (OCPP-J 5.3); 1.6 has none, and the transport keeps its own.
+   */
+  reconnectBackoff?(): ReconnectBackoff;
+}
+
+/** OCPP-J 5.3 reconnecting: RetryBackOffWaitMinimum, RandomRange and RepeatTimes. */
+export interface ReconnectBackoff {
+  waitMinimumS: number;
+  randomRangeS: number;
+  repeatTimes: number;
 }
 
 /** A 1.6 charge point: its saved state is a 1.6 state. */

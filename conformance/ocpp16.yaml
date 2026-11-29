@@ -50,7 +50,7 @@ cases:
   DataTransfer:
     profile: Core
     summary: 'Vendor-specific data, either way'
-    cs: { status: not-covered, why: 'No scenario yet: T155' }
+    cs: {}
     csms: { status: not-covered, why: 'No SteVe scenario yet: T155' }
   GetConfiguration:
     profile: Core

@@ -319,3 +319,640 @@ steps:
       action: GetBaseReport
       payload: { requestId: 30, reportBase: FullInventory }
       error: SecurityError
+---
+name: TC_B_57_CS After the CSMS drops the connection the station waits RetryBackOffWaitMinimum, then reconnects
+station:
+  id: REG201-RECONNECT
+  persona: regression-2.0.1
+  deviceModel:
+    OCPPCommCtrlr:
+      { RetryBackOffWaitMinimum: 2, RetryBackOffRandomRange: 0, RetryBackOffRepeatTimes: 2 }
+steps:
+  - expect: { sent: BootNotification }
+  - csmsDisconnect: {}
+  # Not before RetryBackOffWaitMinimum (OCPP-J 5.3).
+  - wait: 1500ms
+  - expectStation: { transport: waiting }
+  - expectStation: { registration: Accepted, transport: open, within: 5s }
+---
+name: TC_B_53_CS The full inventory holds every required Device Model variable
+station: { id: REG201-INVENTORY, persona: regression-2.0.1 }
+steps:
+  - csmsCall:
+      action: GetBaseReport
+      payload: { requestId: 53, reportBase: FullInventory }
+      answer: { status: Accepted }
+  - expect: { sent: NotifyReport, payload: { requestId: 53, tbc: { $exists: false } }, within: 15s }
+  # Every variable Part 2 and Part 4 mark Required for these profiles, in one of the parts.
+  - expect:
+      sent: NotifyReport
+      payload:
+        {
+          requestId: 53,
+          reportData:
+            {
+              $contains:
+                {
+                  component: { name: OCPPCommCtrlr },
+                  variable: { name: MessageTimeout, instance: Default },
+                },
+            },
+        }
+      from: start
+  - expect:
+      sent: NotifyReport
+      payload:
+        {
+          requestId: 53,
+          reportData:
+            {
+              $contains:
+                { component: { name: OCPPCommCtrlr }, variable: { name: FileTransferProtocols } },
+            },
+        }
+      from: start
+  - expect:
+      sent: NotifyReport
+      payload:
+        {
+          requestId: 53,
+          reportData:
+            {
+              $contains:
+                {
+                  component: { name: OCPPCommCtrlr },
+                  variable: { name: NetworkConfigurationPriority },
+                },
+            },
+        }
+      from: start
+  - expect:
+      sent: NotifyReport
+      payload:
+        {
+          requestId: 53,
+          reportData:
+            {
+              $contains:
+                {
+                  component: { name: OCPPCommCtrlr },
+                  variable: { name: NetworkProfileConnectionAttempts },
+                },
+            },
+        }
+      from: start
+  - expect:
+      sent: NotifyReport
+      payload:
+        {
+          requestId: 53,
+          reportData:
+            {
+              $contains:
+                { component: { name: OCPPCommCtrlr }, variable: { name: OfflineThreshold } },
+            },
+        }
+      from: start
+  - expect:
+      sent: NotifyReport
+      payload:
+        {
+          requestId: 53,
+          reportData:
+            {
+              $contains:
+                {
+                  component: { name: OCPPCommCtrlr },
+                  variable: { name: MessageAttempts, instance: TransactionEvent },
+                },
+            },
+        }
+      from: start
+  - expect:
+      sent: NotifyReport
+      payload:
+        {
+          requestId: 53,
+          reportData:
+            {
+              $contains:
+                {
+                  component: { name: OCPPCommCtrlr },
+                  variable: { name: MessageAttemptInterval, instance: TransactionEvent },
+                },
+            },
+        }
+      from: start
+  - expect:
+      sent: NotifyReport
+      payload:
+        {
+          requestId: 53,
+          reportData:
+            {
+              $contains:
+                {
+                  component: { name: OCPPCommCtrlr },
+                  variable: { name: UnlockOnEVSideDisconnect },
+                },
+            },
+        }
+      from: start
+  - expect:
+      sent: NotifyReport
+      payload:
+        {
+          requestId: 53,
+          reportData:
+            { $contains: { component: { name: OCPPCommCtrlr }, variable: { name: ResetRetries } } },
+        }
+      from: start
+  - expect:
+      sent: NotifyReport
+      payload:
+        {
+          requestId: 53,
+          reportData:
+            {
+              $contains:
+                { component: { name: OCPPCommCtrlr }, variable: { name: RetryBackOffRepeatTimes } },
+            },
+        }
+      from: start
+  - expect:
+      sent: NotifyReport
+      payload:
+        {
+          requestId: 53,
+          reportData:
+            {
+              $contains:
+                { component: { name: OCPPCommCtrlr }, variable: { name: RetryBackOffRandomRange } },
+            },
+        }
+      from: start
+  - expect:
+      sent: NotifyReport
+      payload:
+        {
+          requestId: 53,
+          reportData:
+            {
+              $contains:
+                { component: { name: OCPPCommCtrlr }, variable: { name: RetryBackOffWaitMinimum } },
+            },
+        }
+      from: start
+  - expect:
+      sent: NotifyReport
+      payload:
+        {
+          requestId: 53,
+          reportData:
+            {
+              $contains:
+                { component: { name: OCPPCommCtrlr }, variable: { name: WebSocketPingInterval } },
+            },
+        }
+      from: start
+  - expect:
+      sent: NotifyReport
+      payload:
+        {
+          requestId: 53,
+          reportData:
+            {
+              $contains:
+                {
+                  component: { name: DeviceDataCtrlr },
+                  variable: { name: ItemsPerMessage, instance: GetReport },
+                },
+            },
+        }
+      from: start
+  - expect:
+      sent: NotifyReport
+      payload:
+        {
+          requestId: 53,
+          reportData:
+            {
+              $contains:
+                {
+                  component: { name: DeviceDataCtrlr },
+                  variable: { name: ItemsPerMessage, instance: GetVariables },
+                },
+            },
+        }
+      from: start
+  - expect:
+      sent: NotifyReport
+      payload:
+        {
+          requestId: 53,
+          reportData:
+            {
+              $contains:
+                {
+                  component: { name: DeviceDataCtrlr },
+                  variable: { name: BytesPerMessage, instance: GetReport },
+                },
+            },
+        }
+      from: start
+  - expect:
+      sent: NotifyReport
+      payload:
+        {
+          requestId: 53,
+          reportData:
+            {
+              $contains:
+                {
+                  component: { name: DeviceDataCtrlr },
+                  variable: { name: BytesPerMessage, instance: GetVariables },
+                },
+            },
+        }
+      from: start
+  - expect:
+      sent: NotifyReport
+      payload:
+        {
+          requestId: 53,
+          reportData:
+            {
+              $contains:
+                {
+                  component: { name: DeviceDataCtrlr },
+                  variable: { name: ItemsPerMessage, instance: SetVariables },
+                },
+            },
+        }
+      from: start
+  - expect:
+      sent: NotifyReport
+      payload:
+        {
+          requestId: 53,
+          reportData:
+            {
+              $contains:
+                {
+                  component: { name: DeviceDataCtrlr },
+                  variable: { name: BytesPerMessage, instance: SetVariables },
+                },
+            },
+        }
+      from: start
+  - expect:
+      sent: NotifyReport
+      payload:
+        {
+          requestId: 53,
+          reportData:
+            { $contains: { component: { name: ClockCtrlr }, variable: { name: DateTime } } },
+        }
+      from: start
+  - expect:
+      sent: NotifyReport
+      payload:
+        {
+          requestId: 53,
+          reportData:
+            { $contains: { component: { name: ClockCtrlr }, variable: { name: TimeSource } } },
+        }
+      from: start
+  - expect:
+      sent: NotifyReport
+      payload:
+        {
+          requestId: 53,
+          reportData:
+            {
+              $contains:
+                { component: { name: SecurityCtrlr }, variable: { name: OrganizationName } },
+            },
+        }
+      from: start
+  - expect:
+      sent: NotifyReport
+      payload:
+        {
+          requestId: 53,
+          reportData:
+            {
+              $contains:
+                { component: { name: SecurityCtrlr }, variable: { name: CertificateEntries } },
+            },
+        }
+      from: start
+  - expect:
+      sent: NotifyReport
+      payload:
+        {
+          requestId: 53,
+          reportData:
+            {
+              $contains:
+                { component: { name: SecurityCtrlr }, variable: { name: SecurityProfile } },
+            },
+        }
+      from: start
+  - expect:
+      sent: NotifyReport
+      payload:
+        {
+          requestId: 53,
+          reportData:
+            {
+              $contains:
+                { component: { name: AuthCtrlr }, variable: { name: AuthorizeRemoteStart } },
+            },
+        }
+      from: start
+  - expect:
+      sent: NotifyReport
+      payload:
+        {
+          requestId: 53,
+          reportData:
+            {
+              $contains:
+                { component: { name: AuthCtrlr }, variable: { name: LocalAuthorizeOffline } },
+            },
+        }
+      from: start
+  - expect:
+      sent: NotifyReport
+      payload:
+        {
+          requestId: 53,
+          reportData:
+            {
+              $contains: { component: { name: AuthCtrlr }, variable: { name: LocalPreAuthorize } },
+            },
+        }
+      from: start
+  - expect:
+      sent: NotifyReport
+      payload:
+        {
+          requestId: 53,
+          reportData:
+            {
+              $contains: { component: { name: TxCtrlr }, variable: { name: EVConnectionTimeOut } },
+            },
+        }
+      from: start
+  - expect:
+      sent: NotifyReport
+      payload:
+        {
+          requestId: 53,
+          reportData:
+            {
+              $contains:
+                { component: { name: TxCtrlr }, variable: { name: StopTxOnEVSideDisconnect } },
+            },
+        }
+      from: start
+  - expect:
+      sent: NotifyReport
+      payload:
+        {
+          requestId: 53,
+          reportData:
+            { $contains: { component: { name: TxCtrlr }, variable: { name: TxStartPoint } } },
+        }
+      from: start
+  - expect:
+      sent: NotifyReport
+      payload:
+        {
+          requestId: 53,
+          reportData:
+            { $contains: { component: { name: TxCtrlr }, variable: { name: TxStopPoint } } },
+        }
+      from: start
+  - expect:
+      sent: NotifyReport
+      payload:
+        {
+          requestId: 53,
+          reportData:
+            { $contains: { component: { name: TxCtrlr }, variable: { name: StopTxOnInvalidId } } },
+        }
+      from: start
+  - expect:
+      sent: NotifyReport
+      payload:
+        {
+          requestId: 53,
+          reportData:
+            {
+              $contains:
+                { component: { name: SampledDataCtrlr }, variable: { name: TxEndedMeasurands } },
+            },
+        }
+      from: start
+  - expect:
+      sent: NotifyReport
+      payload:
+        {
+          requestId: 53,
+          reportData:
+            {
+              $contains:
+                { component: { name: SampledDataCtrlr }, variable: { name: TxEndedInterval } },
+            },
+        }
+      from: start
+  - expect:
+      sent: NotifyReport
+      payload:
+        {
+          requestId: 53,
+          reportData:
+            {
+              $contains:
+                { component: { name: SampledDataCtrlr }, variable: { name: TxStartedMeasurands } },
+            },
+        }
+      from: start
+  - expect:
+      sent: NotifyReport
+      payload:
+        {
+          requestId: 53,
+          reportData:
+            {
+              $contains:
+                { component: { name: SampledDataCtrlr }, variable: { name: TxUpdatedMeasurands } },
+            },
+        }
+      from: start
+  - expect:
+      sent: NotifyReport
+      payload:
+        {
+          requestId: 53,
+          reportData:
+            {
+              $contains:
+                { component: { name: SampledDataCtrlr }, variable: { name: TxUpdatedInterval } },
+            },
+        }
+      from: start
+  - expect:
+      sent: NotifyReport
+      payload:
+        {
+          requestId: 53,
+          reportData:
+            {
+              $contains: { component: { name: AlignedDataCtrlr }, variable: { name: Measurands } },
+            },
+        }
+      from: start
+  - expect:
+      sent: NotifyReport
+      payload:
+        {
+          requestId: 53,
+          reportData:
+            { $contains: { component: { name: AlignedDataCtrlr }, variable: { name: Interval } } },
+        }
+      from: start
+  - expect:
+      sent: NotifyReport
+      payload:
+        {
+          requestId: 53,
+          reportData:
+            {
+              $contains:
+                { component: { name: AlignedDataCtrlr }, variable: { name: TxEndedMeasurands } },
+            },
+        }
+      from: start
+  - expect:
+      sent: NotifyReport
+      payload:
+        {
+          requestId: 53,
+          reportData:
+            {
+              $contains:
+                { component: { name: AlignedDataCtrlr }, variable: { name: TxEndedInterval } },
+            },
+        }
+      from: start
+  - expect:
+      sent: NotifyReport
+      payload:
+        {
+          requestId: 53,
+          reportData:
+            {
+              $contains:
+                { component: { name: SmartChargingCtrlr }, variable: { name: ProfileStackLevel } },
+            },
+        }
+      from: start
+  - expect:
+      sent: NotifyReport
+      payload:
+        {
+          requestId: 53,
+          reportData:
+            {
+              $contains: { component: { name: SmartChargingCtrlr }, variable: { name: RateUnit } },
+            },
+        }
+      from: start
+  - expect:
+      sent: NotifyReport
+      payload:
+        {
+          requestId: 53,
+          reportData:
+            {
+              $contains:
+                { component: { name: SmartChargingCtrlr }, variable: { name: PeriodsPerSchedule } },
+            },
+        }
+      from: start
+  - expect:
+      sent: NotifyReport
+      payload:
+        {
+          requestId: 53,
+          reportData:
+            { $contains: { component: { name: SmartChargingCtrlr }, variable: { name: Entries } } },
+        }
+      from: start
+  - expect:
+      sent: NotifyReport
+      payload:
+        {
+          requestId: 53,
+          reportData:
+            {
+              $contains:
+                {
+                  component: { name: SmartChargingCtrlr },
+                  variable: { name: LimitChangeSignificance },
+                },
+            },
+        }
+      from: start
+  - expect:
+      sent: NotifyReport
+      payload:
+        {
+          requestId: 53,
+          reportData:
+            { $contains: { component: { name: ChargingStation }, variable: { name: Available } } },
+        }
+      from: start
+  - expect:
+      sent: NotifyReport
+      payload:
+        {
+          requestId: 53,
+          reportData:
+            {
+              $contains:
+                { component: { name: ChargingStation }, variable: { name: AvailabilityState } },
+            },
+        }
+      from: start
+  - expect:
+      sent: NotifyReport
+      payload:
+        {
+          requestId: 53,
+          reportData:
+            {
+              $contains: { component: { name: ChargingStation }, variable: { name: SupplyPhases } },
+            },
+        }
+      from: start
+  - expect:
+      sent: NotifyReport
+      payload:
+        {
+          requestId: 53,
+          reportData: { $contains: { component: { name: EVSE }, variable: { name: Power } } },
+        }
+      from: start
+  - expect:
+      sent: NotifyReport
+      payload:
+        {
+          requestId: 53,
+          reportData:
+            { $contains: { component: { name: Connector }, variable: { name: ConnectorType } } },
+        }
+      from: start

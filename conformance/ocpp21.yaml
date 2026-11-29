@@ -56,7 +56,7 @@ cases:
     profile: Security
     summary: The CSMS sets a new Basic Auth password
     testCases: [TC_A_09_CS, TC_A_09_CSMS, TC_A_10_CS, TC_A_10_CSMS]
-    cs: { status: not-covered, why: 'No scenario yet: T155' }
+    cs: {}
     csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
   A02:
     profile: Security
@@ -107,13 +107,13 @@ cases:
     profile: Provisioning
     summary: Cold boot answered Rejected
     testCases: [TC_B_03_CS, TC_B_30_CS, TC_B_30_CSMS]
-    cs: { status: not-covered, why: 'No scenario yet: T155' }
+    cs: {}
     csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
   B04:
     profile: Provisioning
     summary: An idle station reports what changed while offline
     testCases: [TC_B_51_CS, TC_B_52_CS]
-    cs: { status: not-covered, why: 'No scenario yet: T155' }
+    cs: {}
   B05:
     profile: Provisioning
     summary: SetVariables
@@ -130,7 +130,7 @@ cases:
         TC_B_39_CS,
       ]
     cs: {}
-    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+    csms: {}
   B06:
     profile: Provisioning
     summary: GetVariables
@@ -162,7 +162,7 @@ cases:
         TC_B_53_CS,
       ]
     cs: {}
-    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+    csms: {}
   B08:
     profile: Provisioning
     summary: GetCustomReport
@@ -184,7 +184,7 @@ cases:
     summary: SetNetworkProfile
     testCases: [TC_A_22_CS, TC_B_42_CSMS, TC_B_43_CS, TC_B_44_CSMS, TC_B_45_CS, TC_B_47_CS]
     cs: {}
-    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+    csms: {}
   B10:
     profile: Provisioning
     summary: Moving to another CSMS
@@ -205,7 +205,7 @@ cases:
         TC_B_29_CS,
       ]
     cs: {}
-    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+    csms: {}
   B12:
     profile: Provisioning
     summary: Reset during a transaction
@@ -223,7 +223,7 @@ cases:
         TC_B_41_CS,
       ]
     cs: {}
-    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+    csms: {}
   B13:
     profile: Provisioning
     summary: 'Reset during a transaction, which resumes after the reboot'
@@ -251,7 +251,7 @@ cases:
         TC_E_52_CS,
       ]
     cs: {}
-    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+    csms: {}
   C02:
     profile: Authorization
     summary: Starting with a start button
@@ -277,18 +277,18 @@ cases:
         TC_E_10_CS,
       ]
     cs: {}
-    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+    csms: {}
   C05:
     profile: Authorization
     summary: Authorization of a transaction the CSMS starts
-    cs: { status: not-covered, why: 'No scenario yet: T155' }
+    cs: {}
   C06:
     profile: Authorization
     summary: Starting with a local id type
     testCases:
       [TC_C_02_CS, TC_C_02_CSMS, TC_C_05_CS, TC_E_03_CS, TC_E_04_CS, TC_E_05_CS, TC_E_10_CS]
     cs: {}
-    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+    csms: {}
   C07:
     profile: Authorization
     summary: Starting with an ISO 15118 contract certificate
@@ -327,7 +327,7 @@ cases:
         TC_C_45_CS,
       ]
     cs: {}
-    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+    csms: {}
   C10:
     profile: Authorization
     summary: The authorization cache keeps answers
@@ -337,8 +337,8 @@ cases:
     profile: Authorization
     summary: ClearCache
     testCases: [TC_C_37_CS, TC_C_37_CSMS, TC_C_38_CS, TC_C_38_CSMS]
-    cs: { status: not-covered, why: 'No scenario yet: T155' }
-    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+    cs: {}
+    csms: {}
   C12:
     profile: Authorization
     summary: Starting from a cached idToken
@@ -365,22 +365,22 @@ cases:
     profile: Authorization
     summary: Offline authorization from the local list
     testCases: [TC_C_21_CS, TC_C_22_CS, TC_C_23_CS, TC_C_24_CS, TC_C_25_CS, TC_C_26_CS]
-    cs: { status: not-covered, why: 'No scenario yet: T155' }
+    cs: {}
   C14:
     profile: Authorization
     summary: Online authorization from the local list
     testCases: [TC_C_25_CS, TC_C_27_CS, TC_C_28_CS, TC_C_29_CS, TC_C_30_CS, TC_C_31_CS]
-    cs: { status: not-covered, why: 'No scenario yet: T155' }
+    cs: {}
   C15:
     profile: Authorization
     summary: Offline authorization of an unknown idToken
     testCases: [TC_C_26_CS]
-    cs: { status: not-covered, why: 'No scenario yet: T155' }
+    cs: {}
   C16:
     profile: Authorization
     summary: A Master Pass stops transactions
     testCases: [TC_C_47_CS, TC_C_47_CSMS, TC_C_48_CS, TC_C_48_CSMS, TC_C_49_CS, TC_C_49_CSMS]
-    cs: { status: not-covered, why: 'No scenario yet: T155' }
+    cs: {}
     csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
   C17:
     profile: Authorization
@@ -441,13 +441,13 @@ cases:
         TC_D_07_CS,
       ]
     cs: {}
-    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+    csms: {}
   D02:
     profile: Local Authorization List Management
     summary: GetLocalListVersion
     testCases: [TC_D_08_CS, TC_D_08_CSMS, TC_D_09_CSMS, TC_D_10_CS]
-    cs: { status: not-covered, why: 'No scenario yet: T155' }
-    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+    cs: {}
+    csms: {}
   # Transactions
   E01:
     profile: Transactions
@@ -478,8 +478,8 @@ cases:
     profile: Transactions
     summary: 'Start: cable first'
     testCases: [TC_E_03_CS, TC_E_03_CSMS, TC_J_07_CS, TC_J_08_CS, TC_J_09_CS]
-    cs: { status: not-covered, why: 'No scenario yet: T155' }
-    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+    cs: {}
+    csms: {}
   E03:
     profile: Transactions
     summary: 'Start: idToken first'
@@ -499,17 +499,17 @@ cases:
         TC_J_09_CS,
       ]
     cs: {}
-    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+    csms: {}
   E04:
     profile: Transactions
     summary: A transaction started while offline
     testCases: [TC_J_07_CS, TC_J_08_CS, TC_J_09_CS]
-    cs: { status: not-covered, why: 'No scenario yet: T155' }
+    cs: {}
   E05:
     profile: Transactions
     summary: Start with an idToken that is not accepted
     testCases: [TC_J_07_CS, TC_J_08_CS, TC_J_09_CS]
-    cs: { status: not-covered, why: 'No scenario yet: T155' }
+    cs: {}
   E06:
     profile: Transactions
     summary: When a transaction stops (TxStopPoint)
@@ -544,7 +544,7 @@ cases:
         TC_J_10_CS,
       ]
     cs: {}
-    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+    csms: {}
   E07:
     profile: Transactions
     summary: A local stop with the idToken
@@ -559,7 +559,7 @@ cases:
     profile: Transactions
     summary: 'Unplugged at the EV: the transaction stops'
     testCases: [TC_E_24_CS, TC_E_25_CS, TC_J_03_CS, TC_J_07_CS, TC_J_08_CS, TC_J_09_CS, TC_J_10_CS]
-    cs: { status: not-covered, why: 'No scenario yet: T155' }
+    cs: {}
   E10:
     profile: Transactions
     summary: 'Unplugged at the EV: the transaction is suspended'
@@ -574,7 +574,7 @@ cases:
         TC_J_03_CS,
         TC_J_10_CS,
       ]
-    cs: { status: not-covered, why: 'No scenario yet: T155' }
+    cs: {}
     csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
   E11:
     profile: Transactions
@@ -610,7 +610,7 @@ cases:
         TC_E_34_CSMS,
       ]
     cs: {}
-    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+    csms: {}
   E15:
     profile: Transactions
     summary: The end of the charging process
@@ -630,7 +630,7 @@ cases:
     summary: Remote start with the cable plugged in first
     testCases: [TC_F_01_CS, TC_F_01_CSMS, TC_K_37_CS, TC_K_37_CSMS, TC_K_38_CS]
     cs: {}
-    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+    csms: {}
   F02:
     profile: Remote Control
     summary: Remote start before the cable
@@ -653,7 +653,7 @@ cases:
     summary: UnlockConnector
     testCases: [TC_F_05_CS, TC_F_06_CS, TC_F_06_CSMS, TC_F_07_CS, TC_F_10_CS]
     cs: {}
-    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+    csms: {}
   F06:
     profile: Remote Control
     summary: TriggerMessage
@@ -692,11 +692,11 @@ cases:
         TC_F_27_CSMS,
       ]
     cs: {}
-    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+    csms: {}
   F07:
     profile: Remote Control
     summary: 'Remote start limited by cost, energy, SoC or time'
-    cs: { status: not-covered, why: 'No scenario yet: T155' }
+    cs: {}
   # Availability
   G01:
     profile: Availability
@@ -706,7 +706,7 @@ cases:
   G02:
     profile: Availability
     summary: Heartbeat
-    cs: { status: not-covered, why: 'No scenario yet: T155' }
+    cs: {}
   G03:
     profile: Availability
     summary: ChangeAvailability of an EVSE or connector
@@ -732,7 +732,7 @@ cases:
         TC_G_19_CS,
       ]
     cs: {}
-    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+    csms: {}
   G04:
     profile: Availability
     summary: ChangeAvailability of the station
@@ -749,13 +749,13 @@ cases:
         TC_G_21_CS,
       ]
     cs: {}
-    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+    csms: {}
   G05:
     profile: Availability
     summary: A connector cannot lock its cable
     testCases: [TC_G_20_CS, TC_G_20_CSMS]
     cs: { status: not-covered, why: 'No scenario yet: T155' }
-    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+    csms: {}
   # Reservation
   H01:
     profile: Reservation
@@ -790,13 +790,13 @@ cases:
         TC_H_23_CS,
       ]
     cs: {}
-    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+    csms: {}
   H02:
     profile: Reservation
     summary: CancelReservation
     testCases: [TC_H_17_CS, TC_H_17_CSMS, TC_H_18_CS]
     cs: {}
-    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+    csms: {}
   H03:
     profile: Reservation
     summary: Using a reserved EVSE
@@ -814,13 +814,13 @@ cases:
         TC_H_24_CS,
       ]
     cs: {}
-    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+    csms: {}
   H04:
     profile: Reservation
     summary: A reservation that ends unused
     testCases: [TC_H_07_CS, TC_H_07_CSMS]
     cs: {}
-    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+    csms: {}
   # Tariff and Cost
   I01:
     profile: Tariff and Cost
@@ -891,7 +891,7 @@ cases:
         TC_J_06_CS,
       ]
     cs: {}
-    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+    csms: {}
   J02:
     profile: Meter Values
     summary: Meter values in transactions
@@ -909,7 +909,7 @@ cases:
         TC_J_11_CSMS,
       ]
     cs: {}
-    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+    csms: {}
   J03:
     profile: Meter Values
     summary: Metering exchanged in the charging loop
@@ -950,7 +950,7 @@ cases:
   K02:
     profile: Smart Charging
     summary: Smart charging from the CSMS
-    cs: { status: not-covered, why: 'No scenario yet: T155' }
+    cs: {}
   K03:
     profile: Smart Charging
     summary: Smart charging by a local controller
@@ -964,22 +964,22 @@ cases:
     summary: Remote start with a charging profile
     testCases: [TC_K_37_CS, TC_K_37_CSMS]
     cs: {}
-    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+    csms: {}
   K06:
     profile: Smart Charging
     summary: Smart charging while offline during a transaction
-    cs: { status: not-covered, why: 'No scenario yet: T155' }
+    cs: {}
   K07:
     profile: Smart Charging
     summary: Smart charging while offline at the start of a transaction
-    cs: { status: not-covered, why: 'No scenario yet: T155' }
+    cs: {}
   K08:
     profile: Smart Charging
     summary: GetCompositeSchedule
     testCases:
       [TC_K_39_CS, TC_K_40_CS, TC_K_41_CS, TC_K_42_CS, TC_K_43_CSMS, TC_K_44_CSMS, TC_K_47_CS]
     cs: {}
-    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+    csms: {}
   K09:
     profile: Smart Charging
     summary: GetChargingProfiles
@@ -1003,7 +1003,7 @@ cases:
         TC_K_36_CSMS,
       ]
     cs: {}
-    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+    csms: {}
   K10:
     profile: Smart Charging
     summary: ClearChargingProfile
@@ -1020,7 +1020,7 @@ cases:
         TC_K_24_CS,
       ]
     cs: {}
-    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+    csms: {}
   K11:
     profile: Smart Charging
     summary: An external limit set during a transaction
@@ -1186,11 +1186,11 @@ cases:
         TC_L_18_CS,
       ]
     cs: {}
-    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+    csms: {}
   L02:
     profile: Firmware Management
     summary: Firmware update without signature
-    cs: { status: not-covered, why: 'No scenario yet: T155' }
+    cs: {}
   L03:
     profile: Firmware Management
     summary: Publishing firmware on a local controller
@@ -1239,13 +1239,13 @@ cases:
         TC_M_19_CSMS,
       ]
     cs: {}
-    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+    csms: {}
   M04:
     profile: ISO 15118 Certificate Management
     summary: DeleteCertificate
     testCases: [TC_M_20_CS, TC_M_20_CSMS, TC_M_21_CSMS, TC_M_22_CS, TC_M_23_CS]
     cs: {}
-    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+    csms: {}
   M05:
     profile: ISO 15118 Certificate Management
     summary: InstallCertificate of a CA certificate
@@ -1268,7 +1268,7 @@ cases:
         TC_M_31_CS,
       ]
     cs: {}
-    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+    csms: {}
   M06:
     profile: ISO 15118 Certificate Management
     summary: Status of the V2G station certificate
@@ -1296,7 +1296,7 @@ cases:
         TC_N_36_CSMS,
       ]
     cs: {}
-    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+    csms: {}
   N02:
     profile: Diagnostics
     summary: Monitoring report
@@ -1391,7 +1391,7 @@ cases:
     summary: CustomerInformation report
     testCases: [TC_N_27_CS, TC_N_27_CSMS, TC_N_28_CS, TC_N_28_CSMS, TC_N_29_CS, TC_N_29_CSMS]
     cs: {}
-    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+    csms: {}
   N10:
     profile: Diagnostics
     summary: CustomerInformation clear
@@ -1411,7 +1411,7 @@ cases:
         TC_N_63_CSMS,
       ]
     cs: {}
-    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+    csms: {}
   N11:
     profile: Diagnostics
     summary: Frequent periodic variable monitoring
@@ -1576,8 +1576,8 @@ cases:
     profile: Data Transfer
     summary: DataTransfer to the CSMS
     testCases: [TC_P_02_CSMS]
-    cs: { status: not-covered, why: 'No scenario yet: T155' }
-    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+    cs: {}
+    csms: {}
   # Bidirectional Power Transfer
   Q01:
     profile: Bidirectional Power Transfer

@@ -1262,3 +1262,96 @@ steps:
           certificateHashDataChain:
             [{ certificateType: CSMSRootCertificate }, { certificateType: CSMSRootCertificate }],
         }
+---
+name: TC_A_14_CS The station refuses a signed certificate that does not fit its key
+csmsOptions: { tls: { clientCertificates: required } }
+station:
+  id: REG201-CSR-BAD
+  persona: regression-2.0.1
+  security:
+    profile: 3
+    ca: 'test-pki:ca.crt'
+    cert: 'test-pki:client.crt'
+    key: 'test-pki:client.key'
+vars:
+  foreign: |
+    -----BEGIN CERTIFICATE-----
+    MIIDVzCCAj+gAwIBAgIIBlkxHn58hj0wDQYJKoZIhvcNAQELBQAwMTETMBEGA1UE
+    CgwKb2NwcC1taW1pYzEaMBgGA1UEAwwRVW50cnVzdGVkIFRlc3QgQ0EwHhcNMjYx
+    MTE0MDgzODExWhcNNDYxMTA5MDgzODExWjAyMRMwEQYDVQQKDApvY3BwLW1pbWlj
+    MRswGQYDVQQDDBJvY3BwLW1pbWljLXRlc3QtY3AwggEiMA0GCSqGSIb3DQEBAQUA
+    A4IBDwAwggEKAoIBAQC/AwSjjm1jOP8nietrF58xoaZfG3fqnEQZSufgdlWeRAvd
+    Mu9iCP/Oi4mrYi3Hnre4AFt2KtiSAVEZP//zrIQR86EkjYN1o606Z0VBRvhsDL13
+    nd434M1S+lcC278QsoyzzgF+qWBkM/JirWGMt3hUBN1SjQJ1A0Sghoi2eHHr8lAJ
+    IiqzYI5LSoiur7ZgYU+hGbysL3pYYQZ2Sg9u4IpguzvQZmOU8xYENaXvgmLkyQQ8
+    eUTxiMnxMM1QUJExJVAMxIQ8B/qUPbzSptufAnAr8lSTKS5SjEuYVnw/YNe15WDY
+    r+pPeLb8heP5UzETCBF2sNtds6uFtA0qJnApH8ohAgMBAAGjcjBwMAkGA1UdEwQC
+    MAAwDgYDVR0PAQH/BAQDAgWgMBMGA1UdJQQMMAoGCCsGAQUFBwMCMB0GA1UdDgQW
+    BBTd7n/A9pnseS5vXBg2MOsPzknn0zAfBgNVHSMEGDAWgBQXxweXKdoXw8+GdOxd
+    0QXw6Y1uwzANBgkqhkiG9w0BAQsFAAOCAQEAUzUec9cXNtdZcdpJ9oRiKsrY58uO
+    7N1WlFtpfAHLsljQcs0212nn+AaQ7OjJiuStC6+veT0aPmcX/4AO0GZASq3FmtRR
+    V+1b7AUBmDrvA/dzKwukU8dscDCO0JAOP/6w8Ql6V+G9racxhb3wb983pW7LLKe4
+    GjVD9uxT49HrLatauS/fm0yjDrB8s59xoqmrBtuMOS52EsT07FX1zpST2SVBlDfv
+    Bcxqx4PY0zjjfFuPKmw3JyrnTnQES+/G8fyO8rd3Rho+vcPbWJxwIANmjXwh1nbD
+    htqJC/Lj5Hlp5i4fa+NQyV6FzRwm77/c08ZsLKcUYCJ20ckSq916OAQMHg==
+    -----END CERTIFICATE-----
+steps:
+  - expect: { sent: BootNotification }
+  - csmsReply: { action: SignCertificate, payload: { status: Accepted }, times: 1 }
+  - csmsCall:
+      action: TriggerMessage
+      payload: { requestedMessage: SignChargingStationCertificate }
+      answer: { status: Accepted }
+  - expect: { sent: SignCertificate, payload: { certificateType: ChargingStationCertificate } }
+  - csmsCall:
+      action: CertificateSigned
+      payload: { certificateChain: '{{foreign}}', certificateType: ChargingStationCertificate }
+      answer: { status: Rejected }
+  - expect:
+      { sent: SecurityEventNotification, payload: { type: InvalidChargingStationCertificate } }
+  # The old certificate stays.
+  - expectStation: { registration: Accepted, certificates: { chargePoint: true } }
+---
+name: TC_A_15_CS The station handles a SignCertificate the CSMS rejects
+csmsOptions: { tls: { clientCertificates: required } }
+station:
+  id: REG201-CSR-REJECTED
+  persona: regression-2.0.1
+  security:
+    profile: 3
+    ca: 'test-pki:ca.crt'
+    cert: 'test-pki:client.crt'
+    key: 'test-pki:client.key'
+steps:
+  - expect: { sent: BootNotification }
+  - csmsReply: { action: SignCertificate, payload: { status: Rejected }, times: 1 }
+  - csmsCall:
+      action: TriggerMessage
+      payload: { requestedMessage: SignChargingStationCertificate }
+      answer: { status: Accepted }
+  - expect: { sent: SignCertificate }
+  - expectNo: { received: CertificateSigned, within: 1s }
+  - expectStation: { registration: Accepted, transport: open, certificates: { chargePoint: true } }
+---
+name: TC_A_23_CS Without a CertificateSigned in time the station sends SignCertificate again
+csmsOptions: { tls: { clientCertificates: required } }
+station:
+  id: REG201-CSR-RETRY
+  persona: regression-2.0.1
+  security:
+    profile: 3
+    ca: 'test-pki:ca.crt'
+    cert: 'test-pki:client.crt'
+    key: 'test-pki:client.key'
+  deviceModel: { SecurityCtrlr: { CertSigningWaitMinimum: 1, CertSigningRepeatTimes: 1 } }
+steps:
+  - expect: { sent: BootNotification }
+  - csmsReply: { action: SignCertificate, payload: { status: Accepted }, times: 1 }
+  - csmsCall:
+      action: TriggerMessage
+      payload: { requestedMessage: SignChargingStationCertificate }
+      answer: { status: Accepted }
+  - expect: { sent: SignCertificate }
+  # CertSigningWaitMinimum later, a new CSR; the CSMS signs this one.
+  - expect: { sent: SignCertificate, within: 5s }
+  - expect: { received: CertificateSigned, answer: { status: Accepted } }

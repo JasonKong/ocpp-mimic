@@ -282,6 +282,8 @@ steps:
 | `offline` | `mode`：`clean` 或 `half-open` | 模拟断网 |
 | `online` | — | 恢复网络 |
 | `stopStation`、`startStation` | — | 断开或重新连接桩 |
+| `csmsDisconnect` | — | 内置 CSMS 关闭桩的 WebSocket |
+| `dataTransfer` | `vendorId`、`messageId`、`data` | 桩发送 DataTransfer |
 | `setBehaviour` | `refuseRemoteStart`、`cableLock` | 测试开关 |
 | `wait` | 一个时长 | 等待 |
 | `inject` | `type` 及其参数、`for` | 开始一个故障注入（见 M3 的「故障注入」）；`reconnectStorm` 作用于所有桩 |

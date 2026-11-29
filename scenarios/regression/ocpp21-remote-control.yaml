@@ -2,7 +2,7 @@
 # 2.1 keeps 2.0.1's behaviour here. The station reports availability with the
 # StatusNotification these scenarios expect (statusnotification-2.1), and every
 # frame is checked against OCA's 2.1 schemas.
-name: 2.1 TC_F_02_CS and TC_F_08_CS Remote start first with AuthorizeRemoteStart, remote stop
+name: 2.1 C05, TC_F_02_CS and TC_F_08_CS Remote start first, authorized with AuthorizeRemoteStart, then a remote stop
 station: { id: REG21X-REMOTE, persona: statusnotification-2.1 }
 steps:
   - csmsCall:

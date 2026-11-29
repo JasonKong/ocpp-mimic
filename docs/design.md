@@ -284,6 +284,8 @@ Charge point actions, the same operations the API offers:
 | `offline` | `mode`: `clean` or `half-open` | Simulated outage |
 | `online` | — | End the outage |
 | `stopStation`, `startStation` | — | Disconnect or reconnect the station |
+| `csmsDisconnect` | — | The built-in CSMS closes the station's WebSocket |
+| `dataTransfer` | `vendorId`, `messageId`, `data` | The station sends a DataTransfer |
 | `setBehaviour` | `refuseRemoteStart`, `cableLock` | Test switches |
 | `wait` | a duration | Pause |
 | `inject` | `type` and its parameters, `for` | Starts a fault injection (see "Fault injection" under M3); a `reconnectStorm` hits every station |

@@ -48,6 +48,7 @@ import { createSystemClock, randomIds } from './system-clock.js';
 import { hmacSha256 } from './hmac.js';
 import {
   createTransport,
+  retryBackoffDelay,
   type BackoffPolicy,
   type ConnectionSettings,
   type Transport,
@@ -419,6 +420,14 @@ export function createFleet(options: FleetOptions): Fleet {
           ? Number(deviceModel?.OCPPCommCtrlr?.WebSocketPingInterval ?? 30) * 1000
           : configInt(config, 'WebSocketPingInterval') * 1000,
       ...(options.backoff !== undefined && { backoff: options.backoff }),
+      // A 2.x station reconnects with its RetryBackOff variables (OCPP-J 5.3), unless
+      // the engine sets a back-off of its own (tests do).
+      ...(options.backoff === undefined && {
+        reconnectDelayMs: (attempt: number, random: () => number) => {
+          const backoff = holder.chargePoint?.reconnectBackoff?.();
+          return backoff === undefined ? undefined : retryBackoffDelay(attempt, backoff, random);
+        },
+      }),
       onText: (text) => injector.incoming(text),
       onOpen: () => (wire === undefined ? holder.chargePoint?.connected() : wire.opened()),
       onClose: () => (wire === undefined ? holder.chargePoint?.disconnected() : wire.closed()),

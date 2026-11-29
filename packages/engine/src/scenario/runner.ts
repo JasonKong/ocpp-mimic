@@ -491,10 +491,25 @@ export async function runScenario(
           return refusal(() => station!.transport.goOnline());
         case 'stopStation':
           return refusal(() => fleet.stop(station!.id));
+        case 'csmsDisconnect':
+          if (csms === undefined) throw new StepFailure('needs the built-in CSMS');
+          if (!csms.disconnect(station!.id)) {
+            throw new StepFailure(`${station!.id} is not connected to the CSMS`);
+          }
+          return;
         case 'startStation':
           return refusal(() => fleet.start(station!.id));
         case 'setBehaviour':
           return refusal(() => station!.chargePoint.setBehaviour(step.behaviour));
+        case 'dataTransfer':
+          // The answer is the CSMS's to give; an expect step checks it.
+          return refusal(() => {
+            void station!.chargePoint.dataTransfer({
+              vendorId: step.vendorId,
+              ...(step.messageId !== undefined && { messageId: step.messageId }),
+              ...(step.data !== undefined && { data: step.data as never }),
+            } as never);
+          });
         case 'wait':
           await sleepUnlessAborted(step.durationMs);
           return;

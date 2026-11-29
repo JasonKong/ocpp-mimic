@@ -638,6 +638,8 @@ ocpp-mimic run my-tests/ --csms ws://127.0.0.1:8081 --var APP=http://127.0.0.1:3
 | `offline` | `mode`：`clean` 或 `half-open` | 模拟断线 |
 | `online` | | 结束断线 |
 | `stopStation`、`startStation` | | 断开或重新连接 |
+| `csmsDisconnect` | | 内置 CSMS 关闭桩的 WebSocket；桩按自己的退避时间重连 |
+| `dataTransfer` | `vendorId`、`messageId`、`data` | 桩发送 DataTransfer；用 `expect: { sent: DataTransfer, answer: ... }` 检查它和应答 |
 | `setBehaviour` | `refuseRemoteStart`、`cableLock`、`failUnlock`、`failCertificates`、`refuseLogs`、`refusePassword`、`failNetworkProfile`、`failLock` | 测试开关（桩的 `behaviour` 也可以设置） |
 | `inject`、`clearInjections` | `type`、参数、`for` | 故障注入 |
 | `wait` | 时长 | 暂停 |

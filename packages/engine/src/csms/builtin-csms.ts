@@ -373,6 +373,8 @@ export interface BuiltinCsms {
    * for the same station and action.
    */
   setReply(chargeBoxId: string, action: string, reply: CsmsReply, times?: number): void;
+  /** Closes the station's WebSocket from the CSMS side; false when it is not connected. */
+  disconnect(chargeBoxId: string): boolean;
   clearReplies(): void;
   /**
    * Starts a session remotely, with this token, whenever an EV is plugged in
@@ -1695,6 +1697,12 @@ export async function startBuiltinCsms(options: BuiltinCsmsOptions = {}): Promis
         timeoutMs,
         `a connection from ${chargeBoxId}`,
       );
+    },
+    disconnect(chargeBoxId) {
+      const connection = connections.get(chargeBoxId);
+      if (connection === undefined) return false;
+      connection.close();
+      return true;
     },
     setReply(chargeBoxId, action, reply, times) {
       overrides.set(`${chargeBoxId} ${action}`, {

@@ -180,7 +180,7 @@ cases:
   TC_B_53:
     profile: Core
     summary: The full inventory holds every mandatory Device Model variable
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_B_20:
     profile: Core
     summary: 'Reset OnIdle with no transaction: the station reboots'
@@ -262,7 +262,7 @@ cases:
   TC_B_57:
     profile: Core
     summary: Reconnecting with backoff after the connection is lost
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_C_02:
     profile: Core
     summary: A local start with an unknown or invalid idToken does not start
@@ -1120,7 +1120,7 @@ cases:
   TC_A_14:
     profile: Advanced Security
     summary: The station refuses a signed certificate that is not valid
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
     csms:
       {
         requirement: M,
@@ -1130,11 +1130,11 @@ cases:
   TC_A_15:
     profile: Advanced Security
     summary: The station handles a rejected SignCertificateRequest
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_A_23:
     profile: Advanced Security
     summary: The station retries when no CertificateSigned arrives in time
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_A_21:
     profile: Advanced Security
     summary: No move to security profile 3 without a station certificate installed
