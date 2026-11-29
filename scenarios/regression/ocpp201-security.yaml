@@ -147,7 +147,7 @@ steps:
           }
       answer: { status: Rejected }
 ---
-name: TC_B_46_CS A network profile that does not connect falls back to the previous one
+name: TC_B_46_CS and TC_B_49_CS A network profile that does not connect falls back to the previous one
 csmsOptions: { passwords: { REG201-SEC-BACK: station-key-0004 } }
 station:
   id: REG201-SEC-BACK

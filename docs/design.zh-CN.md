@@ -926,7 +926,7 @@ faults:
 
 - 交易由桩发起并命名：`transactionId` 是桩生成的字符串，同一个桩内唯一，最长 36 个字符。每个 TransactionEvent 带 `eventType`（Started、Updated、Ended）、`seqNo`（交易的第一个事件为 0，之后逐个加 1）、`triggerReason`（发生了什么：Authorized、CablePluggedIn、ChargingStateChanged、MeterValuePeriodic、MeterValueClock、RemoteStart、RemoteStop、StopAuthorized、Deauthorized、EVCommunicationLost、EVConnectTimeout、Trigger、ResetCommand、UnlockCommand、AbnormalCondition、EnergyLimitReached）、`transactionInfo`（id、chargingState、stoppedReason、remoteStartId），以及适用时的 `evse`、`idToken` 和 `meterValue`。
 - TxCtrlr.TxStartPoint 和 TxStopPoint 从 EVConnected、Authorized、PowerPathClosed（已连接且已授权）和 EnergyTransfer 中列出条件；ParkingBayOccupancy 和 DataSigned 不在范围内（没有车位传感器，没有签名电表值）。列出的任一开始条件成立时交易开始，列出的任一结束条件不再成立时交易结束。`generic-2.0.1` 两者都用 PowerPathClosed，行为和 1.6 一样：卡被接受且插上线后开始，刷卡停止、远程停止或拔线时结束。
-- 电表值：Started 事件带 SampledDataCtrlr.TxStartedMeasurands（context Transaction.Begin）；Updated 事件每隔 TxUpdatedInterval 带 TxUpdatedMeasurands（Sample.Periodic），在对齐间隔上带 AlignedDataCtrlr.Measurands（Sample.Clock）；Ended 事件带按 SampledDataCtrlr.TxEndedInterval 和 AlignedDataCtrlr.TxEndedInterval 采集的 TxEnded 样本，以及最终读数（Transaction.End）。交易之外，AlignedDataCtrlr.SendDuringIdle 为 true 时对齐数据放在 MeterValues 里发送。EV 模型和能量倍率与 1.6 相同。
+- 电表值：Started 事件带 SampledDataCtrlr.TxStartedMeasurands（context Transaction.Begin）；Updated 事件每隔 TxUpdatedInterval 带 TxUpdatedMeasurands（Sample.Periodic），在对齐间隔上带 AlignedDataCtrlr.Measurands（Sample.Clock）；Ended 事件带按 SampledDataCtrlr.TxEndedInterval 和 AlignedDataCtrlr.TxEndedInterval 采集的 TxEnded 样本，以及最终读数（Transaction.End）。交易之外，每个空闲 EVSE 的对齐数据都放在 MeterValues 里发送；AlignedDataCtrlr.SendDuringIdle 为 true 时，只要有交易在进行，就不发送任何对齐数据（J01.FR.14、.20）。EV 模型和能量倍率与 1.6 相同。
 - CSMS 在 Authorize 或 TransactionEvent 回答里给的 idTokenInfo：不是 Accepted 时，TxCtrlr.StopTxOnInvalidId 为 true 则结束交易（stoppedReason DeAuthorized），否则充到 TxCtrlr.MaxEnergyOnInvalidId 为止。
 - EV 侧拔线：StopTxOnEVSideDisconnect 为 true 时结束交易（EVDisconnected）；否则交易保留，充电停止，等线插回来。UnlockOnEVSideDisconnect 释放线缆锁。授权后迟迟不插线，EVConnectionTimeOut 到期后授权失效（如果授权已开始交易，triggerReason 为 EVConnectTimeout）。
 - 离线：TransactionEvent 按顺序进入发件箱，离线时产生的带 `offline: true`。每条最多发送 `MessageAttempts` 次，两次之间等待 `MessageAttemptInterval` 乘以第几次尝试，之后丢弃。OCPPCommCtrlr.QueueAllMessages 为 true 时，StatusNotification 和 NotifyEvent 也进队列。GetTransactionStatus 回答 `messagesInQueue` 和 `ongoingIndicator`。
@@ -1938,6 +1938,8 @@ M12 之后确定：度量 ocpp-mimic 覆盖了多少 OCPP，并让 CSMS 团队�
 
 - 已实现（T160）：桩的快照增加了 `securityProfile`，即桩当前连接使用的安全等级：1.6 取 SecurityProfile 配置项，2.x 取正在使用的网络配置槽位。Web UI 的桩视图增加了 Security 面板（`SecurityPanel.vue`），显示安全等级、已安装的证书（`certificates`）、最近一次连接失败的原因（`connectionError`）和最新的安全事件（`securityEvents`，新的在前），还有一个通过 `POST /api/stations/<id>/security-events` 上报安全事件的表单，提供建议的事件名，也可以填写其他名称。关闭 #96。
 
+- 已实现（T155）：三个矩阵里的每一项都有场景覆盖，或者写明了原因。OCPP 2.0.1：495 个方向中覆盖 453 个；2.1：256 个用例方向中覆盖 164 个；1.6：78 个操作中覆盖 76 个。新场景针对未覆盖的测试用例：对内置 CSMS（智能充电、`ocpp201-metering.yaml` 里的电表值、固件、根证书、授权和本地列表、交易、配置管理、预约），对 CitrineOS（`scenarios/citrineos/coverage.yaml`），并把 2.0.1 场景搬到 2.1 上：2.1 的桩对内置 CSMS（2.1 文件里以 `2.1 ` 开头的副本），以及通过 CitrineOS 的 2.1 REST API（`ocpp21-carried.yaml`，桩 ID 和 idToken 都单独分配，免得 2.0.1 的运行留下的状态挡路；安全等级场景也有 2.1 副本）。SteVe 场景现在在桩这一侧检查每条命令，既确认命令到达，也让 1.6 矩阵能识别；另加一个场景覆盖 Authorize、MeterValues、DataTransfer 和 ClearCache。`tools/conformance.mjs` 会展开名称里的测试用例范围（`TC_B_12_CS to TC_B_14_CS`）。写场景时发现了桩的几处缺口，一并修复：时钟对齐的电表值按 J01.FR.14 和 .20 处理（空闲的 EVSE 总是上报；SendDuringIdle 为 true 时有交易进行就全部不发）；启动被拒绝（Rejected）时对 CSMS 的调用回复 SecurityError（B03.FR.08，RPC 增加了 `refuseCalls` 钩子）；BasicAuthPassword 必须是 16 到 40 个字符的 passwordString（A00.FR.205）；新增 LocalAuthListCtrlr.DisablePostAuthorize（C14.FR.03）；MaxEnergyOnInvalidId 导致的停止上报 ChargingStateChanged（E05.FR.02）；没有应答的 CALL 在 MessageTimeout 后算失败；2.x 的 Device Model 补上了 OCPP-J 要求的 RetryBackOff 变量，并由它们决定传输层的重连等待（`reconnectDelayMs`，除非引擎设置了 `backoff`）。T158 的根证书回退机制做了调整：被替换的根证书留在证书库里（GetInstalledCertificateIds 会列出它，这是 TC_M_31 和 TC_B_47 的要求），桩先只用新根证书连接，因此知道是哪一张验证了 CSMS，新根证书验证成功后才删除旧的（M05.FR.13）；迁移到另一个网络配置时，用新根证书计算连接尝试次数，回退时用旧根证书（M05.FR.15、.16）。新增场景步骤 `dataTransfer` 和 `csmsDisconnect`，用于 TC_P_02 和 TC_B_57；以 TC_P_02_CSMS 命名的 CitrineOS 场景原来方向搞反了。仍未覆盖的部分要么不在范围内（签名电表值、车位传感器、在显示屏上选择交易、固定电缆、ISO 15118-2、本地控制器），要么需要测试环境无法产生的 CSMS 或桩行为，原因都写在矩阵里。Closes #351。
+
 ## 观测与 UI
 
 UI 只是引擎 API 的一个客户端，所有操作都能通过 REST / WebSocket API 和 CLI 完成。
@@ -2105,7 +2107,7 @@ TriggerMessage 属于 Remote Trigger profile，提前到 M1 是因为很多 CSMS
 | StatusNotification | G | 启动被接受后每个连接器报一次，之后每次 connectorStatus 变化再报 | T60 |
 | NotifyReport | B | 分页回答 GetBaseReport 和 GetReport | T62 |
 | TransactionEvent | E | 按交易开始点和结束点发送 Started、Updated、Ended，带电表值；离线时排队 | T64 |
-| MeterValues | J | 交易之外的时钟对齐数据（AlignedDataCtrlr.SendDuringIdle），以及 TriggerMessage 要求时 | T64 |
+| MeterValues | J | 空闲 EVSE 的时钟对齐数据（AlignedDataCtrlr.SendDuringIdle 为 true 时有交易进行就不发），以及 TriggerMessage 要求时 | T64、T155 |
 | Authorize | C | 出示 token 时发送，除非缓存或本地列表已能决定 | T64、T67 |
 | NotifyEvent | N | 故障：组件的 Problem 变量置位和清除 | T66 |
 | NotifyCustomerInformation | N | 分页回答 CustomerInformation | T68 |

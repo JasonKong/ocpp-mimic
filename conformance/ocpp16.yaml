@@ -182,7 +182,11 @@ cases:
     profile: Security
     summary: The central system sends the signed certificate
     cs: {}
-    csms: { status: not-covered, why: 'No SteVe scenario yet: T155' }
+    csms:
+      {
+        status: not-covered,
+        why: 'SteVe 3.14.1 does not sign CSRs, so it never sends CertificateSigned; the built-in CSMS covers the charge point side',
+      }
   InstallCertificate:
     profile: Security
     summary: The central system installs a root certificate
@@ -197,7 +201,11 @@ cases:
     profile: Security
     summary: The central system deletes a root certificate
     cs: {}
-    csms: { status: not-covered, why: 'No SteVe scenario yet: T155' }
+    csms:
+      {
+        status: not-covered,
+        why: 'Not driven through SteVe: its REST DeleteCertificate request format is not documented for the test stack; the built-in CSMS covers the charge point side',
+      }
   ExtendedTriggerMessage:
     profile: Security
     summary: 'The central system triggers a message, security ones included'

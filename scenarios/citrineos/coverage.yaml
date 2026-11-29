@@ -532,3 +532,53 @@ steps:
       json: { requestId: 62, report: true, clear: true, customerIdentifier: customer-62 }
   - expect: { received: CustomerInformation, answer: { status: Accepted } }
   - expect: { sent: NotifyCustomerInformation, payload: { requestId: 62 }, answer: {} }
+
+---
+name: TC_C_40_CSMS and TC_C_43_CSMS Group idTokens from the local list, one with a bad status
+csms: ws://localhost:8081
+station:
+  id: MIMIC-C40
+  persona: regression-2.0.1
+  deviceModel: { AuthCtrlr: { LocalPreAuthorize: true } }
+vars: { CITRINE: http://localhost:8080 }
+steps:
+  - http:
+      method: POST
+      url: '{{CITRINE}}/dev/token'
+      json: { roles: [admin], tenantId: 1 }
+      save: { TOKEN: $.json.accessToken }
+  - http:
+      method: POST
+      url: '{{CITRINE}}/ocpp/2.0.1/evdriver/sendLocalList?identifier=MIMIC-C40&tenantId=1'
+      headers: { authorization: 'Bearer {{TOKEN}}' }
+      json:
+        versionNumber: 1
+        updateType: Full
+        localAuthorizationList:
+          - idToken: { idToken: AA000077, type: ISO14443 }
+            idTokenInfo: { status: Accepted, groupIdToken: { idToken: MIMIC-GROUP, type: Central } }
+          - idToken: { idToken: AA000078, type: ISO14443 }
+            idTokenInfo: { status: Accepted, groupIdToken: { idToken: MIMIC-GROUP, type: Central } }
+          - idToken: { idToken: AA000079, type: ISO14443 }
+            idTokenInfo: { status: Blocked, groupIdToken: { idToken: MIMIC-GROUP, type: Central } }
+  - expect: { received: SendLocalList, answer: { status: Accepted } }
+  - presentCard: { idToken: AA000077, result: authorized }
+  - plugIn: {}
+  - expect: { sent: TransactionEvent, payload: { eventType: Started }, answer: {} }
+  # Listed Blocked: the station asks CitrineOS, which does not accept it; it does not stop.
+  - presentCard: { idToken: AA000079, result: busy }
+  - expect:
+      {
+        sent: Authorize,
+        payload: { idToken: { idToken: AA000079 } },
+        answer: { idTokenInfo: { status: { $ne: Accepted } } },
+      }
+  - expectNo: { sent: TransactionEvent, payload: { eventType: Ended }, within: 500ms }
+  # Listed Accepted in the same group: it stops the transaction without Authorize.
+  - presentCard: { idToken: AA000078, result: stopping }
+  - expect:
+      {
+        sent: TransactionEvent,
+        payload: { eventType: Ended, triggerReason: StopAuthorized },
+        answer: {},
+      }

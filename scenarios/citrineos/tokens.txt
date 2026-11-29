@@ -41,6 +41,9 @@ AA000074
 AA000075
 AA000076
 AA00007A:Accepted:MIMIC-MASTER
+AA000077:Accepted:MIMIC-GROUP
+AA000078:Accepted:MIMIC-GROUP
+AA000079:Blocked:MIMIC-GROUP
 # The 2.1 runs of the 2.0.1 scenarios (ocpp21-carried.yaml), with a group of their own.
 AA002101:Accepted:MIMIC21-GROUP
 AA002102:Accepted:MIMIC21-GROUP

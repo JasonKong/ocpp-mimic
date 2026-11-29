@@ -75,11 +75,19 @@ cases:
         TC_A_23_CS,
       ]
     cs: {}
-    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+    csms:
+      {
+        status: not-covered,
+        why: 'CitrineOS signs station certificates only through ACME, which the test stack does not run',
+      }
   A03:
     profile: Security
     summary: The station renews its certificate on its own
-    cs: { status: not-covered, why: 'No scenario yet: T155' }
+    cs:
+      {
+        status: not-covered,
+        why: 'The station renews its certificate when the CSMS triggers it (A02); it does not watch its expiry',
+      }
   A04:
     profile: Security
     summary: The station reports security events
@@ -102,13 +110,21 @@ cases:
     summary: Cold boot answered Pending
     testCases: [TC_B_02_CS, TC_B_02_CSMS, TC_B_30_CSMS, TC_B_31_CSMS]
     cs: {}
-    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+    csms:
+      {
+        status: not-covered,
+        why: 'The CitrineOS test stack accepts every boot; the scenarios have no way to make it answer Pending',
+      }
   B03:
     profile: Provisioning
     summary: Cold boot answered Rejected
     testCases: [TC_B_03_CS, TC_B_30_CS, TC_B_30_CSMS]
     cs: {}
-    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+    csms:
+      {
+        status: not-covered,
+        why: 'The CitrineOS test stack accepts every boot; the scenarios have no way to make it answer Rejected',
+      }
   B04:
     profile: Provisioning
     summary: An idle station reports what changed while offline
@@ -260,7 +276,11 @@ cases:
   C03:
     profile: Authorization
     summary: Starting with a credit or debit card
-    cs: { status: not-covered, why: 'No scenario yet: T155' }
+    cs:
+      {
+        status: out-of-scope,
+        why: '2.1 moved this use case to C24, ad hoc payment through a stand-alone payment terminal',
+      }
   C04:
     profile: Authorization
     summary: Starting with a PIN code
@@ -309,7 +329,11 @@ cases:
   C08:
     profile: Authorization
     summary: Starting with external identification at an ISO 15118 EVSE
-    cs: { status: not-covered, why: 'No scenario yet: T155' }
+    cs:
+      {
+        status: out-of-scope,
+        why: 'ISO 15118-2 sessions are not simulated (the EV model speaks ISO 15118-20 only)',
+      }
   C09:
     profile: Authorization
     summary: Authorization by group id
@@ -615,7 +639,11 @@ cases:
     profile: Transactions
     summary: The end of the charging process
     testCases: [TC_E_46_CS]
-    cs: { status: not-covered, why: 'No scenario yet: T155' }
+    cs:
+      {
+        status: out-of-scope,
+        why: 'Defined by ISO 15118-1 (H1); ISO 15118-2 sessions are not simulated (the EV model speaks ISO 15118-20 only)',
+      }
   E16:
     profile: Transactions
     summary: 'Transactions limited by cost, energy, SoC or time'
@@ -647,7 +675,11 @@ cases:
   F04:
     profile: Remote Control
     summary: Remote stop of ISO 15118 charging
-    cs: { status: not-covered, why: 'No scenario yet: T155' }
+    cs:
+      {
+        status: out-of-scope,
+        why: 'ISO 15118-2 sessions are not simulated (the EV model speaks ISO 15118-20 only)',
+      }
   F05:
     profile: Remote Control
     summary: UnlockConnector
@@ -831,13 +863,21 @@ cases:
     summary: Showing the running cost
     testCases: [TC_I_01_CS, TC_I_01_CSMS, TC_I_07_CS]
     cs: {}
-    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+    csms:
+      {
+        status: not-covered,
+        why: 'The CSMS side of the running cost display: TC_I_01_CSMS needs a CitrineOS flow the scenarios do not have',
+      }
   I03:
     profile: Tariff and Cost
     summary: Showing the final cost
     testCases: [TC_I_02_CS, TC_I_02_CSMS]
     cs: {}
-    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+    csms:
+      {
+        status: not-covered,
+        why: 'The CSMS side of the final cost display: TC_I_02_CSMS needs a CitrineOS flow the scenarios do not have',
+      }
   I04:
     profile: Tariff and Cost
     summary: Showing the fallback tariff
@@ -913,7 +953,11 @@ cases:
   J03:
     profile: Meter Values
     summary: Metering exchanged in the charging loop
-    cs: { status: not-covered, why: 'No scenario yet: T155' }
+    cs:
+      {
+        status: out-of-scope,
+        why: 'Metering in the ISO 15118 charging loop: ISO 15118-2 sessions are not simulated (the EV model speaks ISO 15118-20 only)',
+      }
   # Smart Charging
   K01:
     profile: Smart Charging
@@ -954,11 +998,15 @@ cases:
   K03:
     profile: Smart Charging
     summary: Smart charging by a local controller
-    cs: { status: not-covered, why: 'No scenario yet: T155' }
+    cs: { status: out-of-scope, why: 'No local controller is simulated' }
   K04:
     profile: Smart Charging
     summary: Load balancing inside the station
-    cs: { status: not-covered, why: 'No scenario yet: T155' }
+    cs:
+      {
+        status: not-covered,
+        why: "The station applies each EVSE's limits and the station maximum; it does not balance load between EVSEs on its own",
+      }
   K05:
     profile: Smart Charging
     summary: Remote start with a charging profile
@@ -1109,20 +1157,44 @@ cases:
     profile: Smart Charging
     summary: ISO 15118-2 charging with load leveling
     testCases: [TC_K_53_CS, TC_K_53_CSMS, TC_K_54_CS, TC_K_55_CSMS, TC_K_56_CS]
-    cs: { status: not-covered, why: 'No scenario yet: T155' }
-    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+    cs:
+      {
+        status: out-of-scope,
+        why: 'ISO 15118-2 sessions are not simulated (the EV model speaks ISO 15118-20 only)',
+      }
+    csms:
+      {
+        status: out-of-scope,
+        why: 'ISO 15118-2 sessions are not simulated (the EV model speaks ISO 15118-20 only)',
+      }
   K16:
     profile: Smart Charging
     summary: Renegotiation started by the CSMS
     testCases: [TC_K_55_CSMS, TC_K_58_CSMS, TC_K_59_CSMS]
-    cs: { status: not-covered, why: 'No scenario yet: T155' }
-    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+    cs:
+      {
+        status: out-of-scope,
+        why: 'ISO 15118-2 sessions are not simulated (the EV model speaks ISO 15118-20 only)',
+      }
+    csms:
+      {
+        status: out-of-scope,
+        why: 'ISO 15118-2 sessions are not simulated (the EV model speaks ISO 15118-20 only)',
+      }
   K17:
     profile: Smart Charging
     summary: Renegotiation started by the EV
     testCases: [TC_K_54_CS, TC_K_55_CSMS, TC_K_56_CS, TC_K_57_CS, TC_K_57_CSMS, TC_K_58_CS]
-    cs: { status: not-covered, why: 'No scenario yet: T155' }
-    csms: { status: not-covered, why: 'No 2.1 CSMS scenario yet: T155' }
+    cs:
+      {
+        status: out-of-scope,
+        why: 'ISO 15118-2 sessions are not simulated (the EV model speaks ISO 15118-20 only)',
+      }
+    csms:
+      {
+        status: out-of-scope,
+        why: 'ISO 15118-2 sessions are not simulated (the EV model speaks ISO 15118-20 only)',
+      }
   K18:
     profile: Smart Charging
     summary: ISO 15118-20 scheduled control
@@ -1150,7 +1222,7 @@ cases:
   K29:
     profile: Smart Charging
     summary: Dynamic charging profiles from an external system
-    cs: { status: not-covered, why: 'No scenario yet: T155' }
+    cs: { status: out-of-scope, why: 'No external system feeds the station charging limits' }
   # Firmware Management
   L01:
     profile: Firmware Management

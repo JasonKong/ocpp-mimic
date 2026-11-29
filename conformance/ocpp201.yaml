@@ -32,7 +32,7 @@ cases:
       {
         requirement: M,
         status: not-covered,
-        why: 'Needs a station that sends another user name than its id: T155',
+        why: 'Needs a station that sends a Basic Auth user other than its id; ocpp-mimic always sends its station id',
       }
   TC_A_03:
     profile: Core
@@ -60,12 +60,17 @@ cases:
   TC_A_06:
     profile: Core
     summary: TLS below version 1.2 is refused
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs:
+      {
+        requirement: M,
+        status: not-covered,
+        why: 'Needs a CSMS that offers only TLS 1.0 or 1.1; the built-in CSMS serves TLS 1.2 and up. Profiles 2 and 3 set minVersion TLSv1.2 (security.test.ts)',
+      }
     csms:
       {
         requirement: M,
         status: not-covered,
-        why: 'Needs a station that offers TLS below 1.2: T155',
+        why: 'Needs a station that offers TLS below 1.2; ocpp-mimic stations use TLS 1.2 or 1.3 only',
       }
   TC_A_19:
     profile: Core
@@ -89,7 +94,12 @@ cases:
     profile: Core
     summary: 'Cold boot answered Pending: the station waits and boots again'
     cs: { requirement: M }
-    csms: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    csms:
+      {
+        requirement: C,
+        status: not-covered,
+        why: 'The CitrineOS test stack accepts every boot; the scenarios have no way to make it answer Pending',
+      }
   TC_B_03:
     profile: Core
     summary: 'Cold boot answered Rejected: the station retries after the interval'
@@ -98,11 +108,21 @@ cases:
     profile: Core
     summary: 'While Pending or Rejected, other messages get SecurityError'
     cs: { requirement: M }
-    csms: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    csms:
+      {
+        requirement: C,
+        status: not-covered,
+        why: 'The CitrineOS test stack accepts every boot; the scenarios have no way to make it answer Pending or Rejected',
+      }
   TC_B_31:
     profile: Core
     summary: 'While Pending or Rejected, the CSMS can still trigger a boot'
-    csms: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    csms:
+      {
+        requirement: C,
+        status: not-covered,
+        why: 'The CitrineOS test stack accepts every boot; the scenarios have no way to make it answer Pending or Rejected',
+      }
   TC_B_51:
     profile: Core
     summary: Statuses changed while offline longer than the threshold are reported
@@ -176,7 +196,12 @@ cases:
   TC_B_15:
     profile: Core
     summary: A base report the station does not support
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs:
+      {
+        requirement: C,
+        status: out-of-scope,
+        why: 'ocpp-mimic supports every base report (ConfigurationInventory, FullInventory, SummaryInventory), so it never answers NotSupported',
+      }
   TC_B_53:
     profile: Core
     summary: The full inventory holds every mandatory Device Model variable
@@ -254,7 +279,12 @@ cases:
   TC_B_49:
     profile: Core
     summary: Fallback when a profile for a new CSMS with a new root fails
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs:
+      {
+        requirement: C,
+        status: partial,
+        why: 'The fallback to the previous network profile is covered (TC_B_46, TC_B_47); the built-in CSMS cannot refuse one connection and accept the next, which the second half needs',
+      }
   TC_B_50:
     profile: Core
     summary: Switching to a new CSMS with a new root certificate
@@ -319,13 +349,33 @@ cases:
   TC_C_47:
     profile: Core
     summary: 'A Master Pass stops all transactions, chosen on a display'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs:
+      {
+        requirement: C,
+        status: out-of-scope,
+        why: 'ocpp-mimic has no driver display to choose transactions on; a Master Pass stops every one (TC_C_49)',
+      }
+    csms:
+      {
+        requirement: M,
+        status: out-of-scope,
+        why: 'ocpp-mimic has no driver display to choose transactions on; a Master Pass stops every one (TC_C_49)',
+      }
   TC_C_48:
     profile: Core
     summary: 'A Master Pass stops chosen transactions, on a display'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs:
+      {
+        requirement: C,
+        status: out-of-scope,
+        why: 'ocpp-mimic has no driver display to choose transactions on; a Master Pass stops every one (TC_C_49)',
+      }
+    csms:
+      {
+        requirement: M,
+        status: out-of-scope,
+        why: 'ocpp-mimic has no driver display to choose transactions on; a Master Pass stops every one (TC_C_49)',
+      }
   TC_C_49:
     profile: Core
     summary: 'A Master Pass stops all transactions, no display'
@@ -453,8 +503,18 @@ cases:
   TC_E_11:
     profile: Core
     summary: 'TxStartPoint DataSigned: it starts with the signed meter value'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs:
+      {
+        requirement: C,
+        status: out-of-scope,
+        why: 'TxStartPoint DataSigned needs signed meter values, which are not simulated',
+      }
+    csms:
+      {
+        requirement: M,
+        status: out-of-scope,
+        why: 'TxStartPoint DataSigned needs signed meter values, which are not simulated',
+      }
   TC_E_01:
     profile: Core
     summary: 'TxStartPoint PowerPathClosed: it starts once plugged in and authorized'
@@ -468,8 +528,8 @@ cases:
   TC_E_12:
     profile: Core
     summary: 'TxStartPoint ParkingBayOccupied: a parked car starts it'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C, status: out-of-scope, why: 'No parking bay sensor is simulated' }
+    csms: { requirement: M, status: out-of-scope, why: 'No parking bay sensor is simulated' }
   TC_E_14:
     profile: Core
     summary: 'TxStopPoint EVConnected: unplugging at the station ends it'
@@ -498,7 +558,12 @@ cases:
     profile: Core
     summary: 'Deauthorized: an idToken found invalid ends it'
     cs: { requirement: C }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    csms:
+      {
+        requirement: M,
+        status: not-covered,
+        why: 'Needs CitrineOS to deauthorize an idToken it accepted at the start; it answers the same status in Authorize and TransactionEvent (TC_C_20_CSMS covers an idToken it never knew)',
+      }
   TC_E_17:
     profile: Core
     summary: 'Deauthorized: unplugging at the EV ends it'
@@ -535,16 +600,26 @@ cases:
   TC_E_19:
     profile: Core
     summary: 'TxStopPoint ParkingBayOccupied: the car leaves the bay'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C, status: out-of-scope, why: 'No parking bay sensor is simulated' }
+    csms: { requirement: M, status: out-of-scope, why: 'No parking bay sensor is simulated' }
   TC_E_24:
     profile: Core
     summary: Unplugged at the EV with UnlockOnEVSideDisconnect true
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs:
+      {
+        requirement: C,
+        status: out-of-scope,
+        why: 'ocpp-mimic simulates one cable event: unplugging removes the cable from both ends, so there is no station-side lock left to open (UnlockOnEVSideDisconnect)',
+      }
   TC_E_25:
     profile: Core
     summary: Unplugged at the EV with UnlockOnEVSideDisconnect false
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs:
+      {
+        requirement: C,
+        status: out-of-scope,
+        why: 'ocpp-mimic simulates one cable event: unplugging removes the cable from both ends, so there is no station-side lock left to open (UnlockOnEVSideDisconnect)',
+      }
   TC_E_26:
     profile: Core
     summary: 'Unplugged at the EV with StopTxOnEVSideDisconnect false: suspended'
@@ -553,7 +628,12 @@ cases:
   TC_E_27:
     profile: Core
     summary: 'Unplugged at the EV with a fixed cable: suspended'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs:
+      {
+        requirement: C,
+        status: out-of-scope,
+        why: 'Fixed cables are not simulated: unplugging removes the cable from both ends',
+      }
   TC_E_41:
     profile: Core
     summary: 'A transaction message never answered: retries stop at the maximum'
@@ -594,7 +674,12 @@ cases:
     profile: Core
     summary: 'GetTransactionStatus: ongoing, messages still queued'
     cs: { requirement: M }
-    csms: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    csms:
+      {
+        requirement: C,
+        status: not-covered,
+        why: 'Needs CitrineOS to ask GetTransactionStatus while the station still holds queued messages; it queues them only while offline, when CitrineOS cannot reach it',
+      }
   TC_E_30:
     profile: Core
     summary: 'GetTransactionStatus: ongoing, nothing queued'
@@ -604,7 +689,12 @@ cases:
     profile: Core
     summary: 'GetTransactionStatus: ended, messages still queued'
     cs: { requirement: C }
-    csms: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    csms:
+      {
+        requirement: C,
+        status: not-covered,
+        why: 'Needs CitrineOS to ask GetTransactionStatus while the station still holds queued messages; it queues them only while offline, when CitrineOS cannot reach it',
+      }
   TC_E_32:
     profile: Core
     summary: 'GetTransactionStatus: ended, nothing queued'
@@ -613,7 +703,12 @@ cases:
     profile: Core
     summary: 'GetTransactionStatus without an id, messages queued'
     cs: { requirement: M }
-    csms: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    csms:
+      {
+        requirement: C,
+        status: not-covered,
+        why: 'Needs CitrineOS to ask GetTransactionStatus while the station still holds queued messages; it queues them only while offline, when CitrineOS cannot reach it',
+      }
   TC_E_34:
     profile: Core
     summary: 'GetTransactionStatus without an id, nothing queued'
@@ -847,8 +942,18 @@ cases:
   TC_J_04:
     profile: Core
     summary: Signed clock-aligned meter values
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs:
+      {
+        requirement: C,
+        status: out-of-scope,
+        why: 'Signed meter values are not simulated: the station sends no signedMeterValue',
+      }
+    csms:
+      {
+        requirement: M,
+        status: out-of-scope,
+        why: 'Signed meter values are not simulated: the station sends no signedMeterValue',
+      }
   TC_J_06:
     profile: Core
     summary: No clock-aligned meter values in transaction events when configured so
@@ -861,8 +966,18 @@ cases:
   TC_J_08:
     profile: Core
     summary: Transaction.Begin values when the EVSE is not known yet
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs:
+      {
+        requirement: C,
+        status: out-of-scope,
+        why: 'A transaction always starts at a known EVSE in ocpp-mimic: the card is presented at one',
+      }
+    csms:
+      {
+        requirement: M,
+        status: out-of-scope,
+        why: 'A transaction always starts at a known EVSE in ocpp-mimic: the card is presented at one',
+      }
   TC_J_09:
     profile: Core
     summary: Sampled meter values in Updated events
@@ -876,8 +991,18 @@ cases:
   TC_J_11:
     profile: Core
     summary: Signed sampled meter values
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs:
+      {
+        requirement: C,
+        status: out-of-scope,
+        why: 'Signed meter values are not simulated: the station sends no signedMeterValue',
+      }
+    csms:
+      {
+        requirement: M,
+        status: out-of-scope,
+        why: 'Signed meter values are not simulated: the station sends no signedMeterValue',
+      }
   TC_K_38:
     profile: Core
     summary: A station without smart charging ignores a profile in a remote start
@@ -900,7 +1025,12 @@ cases:
   TC_L_04:
     profile: Core
     summary: The CSMS handles a signing certificate the station finds revoked
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    csms:
+      {
+        requirement: M,
+        status: not-covered,
+        why: 'The station does not check certificate revocation, so it never reports a revoked signing certificate',
+      }
   TC_L_05:
     profile: Core
     summary: A firmware update with an invalid signing certificate
@@ -933,8 +1063,18 @@ cases:
   TC_L_11:
     profile: Core
     summary: A new UpdateFirmware the station cannot accept while busy
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs:
+      {
+        requirement: C,
+        status: not-covered,
+        why: 'ocpp-mimic always cancels a running update for a new one (TC_L_10); a station that cannot is not simulated',
+      }
+    csms:
+      {
+        requirement: M,
+        status: not-covered,
+        why: 'ocpp-mimic always cancels a running update for a new one (TC_L_10); a station that cannot is not simulated',
+      }
   TC_L_18:
     profile: Core
     summary: UpdateFirmware without a signing certificate and signature
@@ -942,12 +1082,27 @@ cases:
   TC_L_12:
     profile: Core
     summary: 'Firmware waits for the transaction, new sessions allowed'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs:
+      {
+        requirement: C,
+        status: not-covered,
+        why: 'ocpp-mimic downloads firmware while transactions run and waits only to install (TC_L_14, TC_L_15); a station that cannot download then is not simulated',
+      }
   TC_L_13:
     profile: Core
     summary: 'Firmware waits for the transaction, no new sessions'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs:
+      {
+        requirement: C,
+        status: not-covered,
+        why: 'ocpp-mimic downloads firmware while transactions run and waits only to install (TC_L_14, TC_L_15); a station that cannot download then is not simulated',
+      }
+    csms:
+      {
+        requirement: M,
+        status: not-covered,
+        why: 'ocpp-mimic downloads firmware while transactions run and waits only to install (TC_L_14, TC_L_15); a station that cannot download then is not simulated',
+      }
   TC_L_14:
     profile: Core
     summary: 'Installation waits for the transaction, new sessions allowed'
@@ -959,7 +1114,12 @@ cases:
   TC_L_16:
     profile: Core
     summary: Firmware installed while a transaction runs
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs:
+      {
+        requirement: C,
+        status: not-covered,
+        why: 'ocpp-mimic waits for transactions to end before it installs (L01.FR.06, TC_L_14); installing during a transaction is not simulated',
+      }
   TC_M_12:
     profile: Core
     summary: GetInstalledCertificateIds for CSMS root certificates
@@ -1096,7 +1256,12 @@ cases:
     profile: Core
     summary: customData in messages is taken and ignored
     cs: { requirement: M }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    csms:
+      {
+        requirement: M,
+        status: not-covered,
+        why: 'The station sends no customData in its messages',
+      }
   # Advanced Security
   TC_A_07:
     profile: Advanced Security
@@ -1115,7 +1280,7 @@ cases:
       {
         requirement: M,
         status: not-covered,
-        why: "CitrineOS v2.1.0 signs station certificates only through ACME (Let's Encrypt), out of CI's reach: T155",
+        why: 'CitrineOS signs station certificates only through ACME, which the test stack does not run; the built-in CSMS covers the station side (TC_A_11_CS)',
       }
   TC_A_14:
     profile: Advanced Security
@@ -1125,7 +1290,7 @@ cases:
       {
         requirement: M,
         status: not-covered,
-        why: "CitrineOS v2.1.0 signs station certificates only through ACME (Let's Encrypt), out of CI's reach: T155",
+        why: 'CitrineOS signs station certificates only through ACME, which the test stack does not run; the built-in CSMS covers the station side (TC_A_14_CS)',
       }
   TC_A_15:
     profile: Advanced Security
@@ -1192,12 +1357,12 @@ cases:
     profile: Local Authorization List Management
     summary: A group idToken from the local list stops the transaction
     cs: { requirement: M }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    csms: { requirement: M }
   TC_C_43:
     profile: Local Authorization List Management
     summary: A group idToken with a bad status in the local list
     cs: { requirement: M }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    csms: { requirement: M }
   TC_D_01:
     profile: Local Authorization List Management
     summary: SendLocalList with a full list
@@ -1246,7 +1411,12 @@ cases:
   TC_N_46:
     profile: Local Authorization List Management
     summary: ClearCustomerInformation also removes the idToken from the local list
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    csms:
+      {
+        requirement: M,
+        status: not-covered,
+        why: 'Needs the CSMS to follow a customer clear with a SendLocalList that removes the idToken; the station keeps its list until then (N10.FR.03)',
+      }
   # Smart Charging
   TC_K_01:
     profile: Smart Charging
