@@ -5,7 +5,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { WebSocketServer } from 'ws';
-import { createFleet, isAllowedCsms, type Fleet } from './fleet.js';
+import {
+  createFleet,
+  DEFAULT_ALLOWED_CSMS,
+  isAllowedCsms,
+  isCsmsAllowEntry,
+  type Fleet,
+} from './fleet.js';
 import { loadPersonas } from './personas.js';
 import { openStateStore, type StateStore } from './state-store.js';
 import { startBuiltinCsms, type BuiltinCsms } from './csms/builtin-csms.js';
@@ -51,6 +57,42 @@ describe('isAllowedCsms', () => {
     expect(isAllowedCsms('wss://csms.example.com/ocpp/v16', allowed)).toBe(true);
     expect(isAllowedCsms('ws://localhost.evil.com/ocpp', allowed)).toBe(false);
     expect(isAllowedCsms('wss://csms.example.com/ocppx', allowed)).toBe(false);
+  });
+
+  it('compares the host the station connects to, not the text before it', () => {
+    // User info before the real host: the old prefix check let these through.
+    expect(isAllowedCsms('ws://localhost:80@evil.example/ocpp', DEFAULT_ALLOWED_CSMS)).toBe(false);
+    expect(isAllowedCsms('ws://127.0.0.1:9100@evil.example', DEFAULT_ALLOWED_CSMS)).toBe(false);
+    expect(isAllowedCsms('wss://[::1]:1@evil.example/', DEFAULT_ALLOWED_CSMS)).toBe(false);
+    // User info for the allowed host itself is fine.
+    expect(isAllowedCsms('ws://cp:secret@localhost:9100/ocpp', DEFAULT_ALLOWED_CSMS)).toBe(true);
+    expect(isAllowedCsms('ws://[::1]:9100/ocpp', DEFAULT_ALLOWED_CSMS)).toBe(true);
+    expect(isAllowedCsms('ws://LOCALHOST:9100/ocpp', DEFAULT_ALLOWED_CSMS)).toBe(true);
+    expect(isAllowedCsms('wss://127.0.0.1.evil.example/', DEFAULT_ALLOWED_CSMS)).toBe(false);
+    expect(isAllowedCsms('http://localhost:9100/ocpp', DEFAULT_ALLOWED_CSMS)).toBe(false);
+    expect(isAllowedCsms('not a url', DEFAULT_ALLOWED_CSMS)).toBe(false);
+  });
+
+  it('keeps to the port and the path an entry names', () => {
+    const allowed = ['ws://my-csms.test:8180/ocpp/', 'wss://secure.test:443'];
+    expect(isAllowedCsms('ws://my-csms.test:8180/ocpp/CP-1', allowed)).toBe(true);
+    expect(isAllowedCsms('ws://my-csms.test:8180/ocpp', allowed)).toBe(true);
+    expect(isAllowedCsms('ws://my-csms.test:8180/ocpp?x=1', allowed)).toBe(true);
+    expect(isAllowedCsms('ws://my-csms.test:8181/ocpp/CP-1', allowed)).toBe(false);
+    expect(isAllowedCsms('ws://my-csms.test/ocpp/CP-1', allowed)).toBe(false);
+    expect(isAllowedCsms('ws://my-csms.test:8180/admin', allowed)).toBe(false);
+    expect(isAllowedCsms('wss://secure.test/ocpp', allowed)).toBe(true);
+    expect(isAllowedCsms('wss://secure.test:8443/ocpp', allowed)).toBe(false);
+  });
+
+  it('takes ws:// and wss:// entries without user info only', () => {
+    expect(isCsmsAllowEntry('wss://csms.example.com/')).toBe(true);
+    expect(isCsmsAllowEntry('ws://[::1]')).toBe(true);
+    expect(isCsmsAllowEntry('csms.example.com')).toBe(false);
+    expect(isCsmsAllowEntry('https://csms.example.com')).toBe(false);
+    expect(isCsmsAllowEntry('ws://user@csms.example.com')).toBe(false);
+    // An entry that is not valid allows nothing.
+    expect(isAllowedCsms('ws://csms.example.com/', ['ws://user@csms.example.com'])).toBe(false);
   });
 });
 

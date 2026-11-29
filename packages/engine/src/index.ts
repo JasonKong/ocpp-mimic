@@ -14,6 +14,7 @@ export {
   createFleet,
   DEFAULT_ALLOWED_CSMS,
   isAllowedCsms,
+  isCsmsAllowEntry,
   type Fleet,
   type FleetEvent,
   type FleetOptions,

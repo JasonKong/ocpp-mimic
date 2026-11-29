@@ -126,6 +126,8 @@ ocpp-mimic serve --personas scenarios/personas --store ocpp-mimic.db
 ocpp-mimic serve --allow-csms wss://csms.staging.example.com/
 ```
 
+地址按协议和主机名与放行项比较；放行项写了端口就还要端口相同，写了路径就要在这个路径之下：`ws://my-csms.test:8180/ocpp` 放行这台主机 8180 端口上 `/ocpp` 之下的地址。比较的是桩实际连接的主机，所以写在主机前面的用户信息（`ws://localhost:80@other.example`）不算作 `localhost`。
+
 只测试你自己运维或已获授权测试的 CSMS，压测尤其如此。
 
 ### 在本机以外监听：API 令牌
@@ -581,7 +583,7 @@ ocpp-mimic run my-tests/ --csms ws://127.0.0.1:8081 --var APP=http://127.0.0.1:3
 | `--bail` | 第一个没通过的场景之后就停止 |
 | `--junit <文件>` | 另外写一份 JUnit XML 报告：每个文件一个 test suite，每个场景一个 test case |
 | `--log-dir <目录>` | 把每个场景的帧写成 JSONL 日志 |
-| `--personas <目录>`、`--allow-csms <前缀>` | 同 `serve` |
+| `--personas <目录>`、`--allow-csms <地址>` | 同 `serve` |
 
 每个场景输出 PASS、FAIL（某一步失败，后面的步骤跳过）或 ERROR（文件无效、超时、引擎故障），失败时给出该步骤的期望值和实际值。全部通过时退出码为 0，有失败为 1，用法错误或文件校验不通过为 2。每一帧都会用开放充电联盟（OCA）的 JSON schema 校验；有违规就判场景失败，除非场景设了 `checkSchemas: false`。
 
@@ -1058,7 +1060,7 @@ curl -s $API/stations/SIM-100/sessions
 | `--record-limit <n>` | 每个桩保留给 UI 和 API 的帧和日志行条数（0 表示不保留）。默认所有桩共享 200,000 条：200 个桩以内每个 1000 条，超过后每个桩分到的更少，大规模车队的内存因此有上限 |
 | `--sessions-per-station <n>` | 每个桩保留的会话数（连同其帧，默认 20） |
 | `--personas <目录>` | 额外的 persona 目录；可重复 |
-| `--allow-csms <前缀>` | 放行以此开头的 CSMS URL；可重复 |
+| `--allow-csms <地址>` | 另外放行这个 CSMS 地址：它的主机，以及写了的端口和路径（[允许连接哪些 CSMS 地址](#允许连接哪些-csms-地址)）；可重复 |
 | `--otlp-endpoint`、`--otlp-header` | 通过 OTLP 推送指标 |
 | `--api-token <令牌>` | API、`/metrics` 和 Web UI 要求该令牌（默认取 `OCPP_MIMIC_API_TOKEN`） |
 | `--csms-api-token <令牌>` | 内置 CSMS 控制 API 的令牌，用于远程启动（默认取 `OCPP_MIMIC_CSMS_API_TOKEN`） |
@@ -1070,7 +1072,7 @@ curl -s $API/stations/SIM-100/sessions
 | 问题 | 原因和解决办法 |
 | --- | --- |
 | `SyntaxError: ... does not provide an export named 'parseArgs'` 或其他启动错误 | Node 版本太旧。用 Node 24（`fnm use`） |
-| `CSMS address ... is not allowed` | 为这个 CSMS 加上 `--allow-csms <前缀>` |
+| `CSMS address ... is not allowed` | 为这个 CSMS 加上 `--allow-csms <地址>` |
 | `unknown persona ...` | 用 `--personas` 传入 persona 所在目录（示例 persona 需要 `--personas scenarios/personas`） |
 | 桩一直停在 Connecting | CSMS 没在这个 URL 上监听，或者拒绝了子协议或密码。报文日志和引擎输出会说明原因 |
 | BootNotification 返回 Pending 或 Rejected | CSMS 不认识这个桩。在 CSMS 里登记它的 id，或改用内置 CSMS |

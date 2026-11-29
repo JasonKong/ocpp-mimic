@@ -65,6 +65,9 @@ describe('parseCommand', () => {
     expect(parseCommand(['serve', '--allow-csms', 'csms.example.com'])).toMatchObject({
       kind: 'error',
     });
+    expect(parseCommand(['serve', '--allow-csms', 'ws://a@csms.example.com'])).toMatchObject({
+      kind: 'error',
+    });
   });
 
   it('takes API tokens for serve, load and csms, and only there', () => {
