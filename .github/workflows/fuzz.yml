@@ -1,0 +1,41 @@
+name: Fuzz
+
+# Runs the fuzz tests (*.fuzz.test.ts) with many more cases than CI's fixed
+# few hundred, and a random seed unless one is given. The seed is printed in
+# the summary, so a failure replays locally with
+# FUZZ_RUNS=<runs> FUZZ_SEED=<seed> pnpm vitest run fuzz.
+on:
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: Cases per property
+        default: '20000'
+      seed:
+        description: Seed (empty for a random one)
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Run the fuzz tests
+        env:
+          RUNS: ${{ inputs.runs }}
+          SEED_INPUT: ${{ inputs.seed }}
+        run: |
+          if ! [[ "$RUNS" =~ ^[0-9]+$ ]]; then echo "runs must be a whole number"; exit 1; fi
+          if [ -z "$SEED_INPUT" ]; then SEED=$(( (RANDOM << 15) | RANDOM )); else SEED="$SEED_INPUT"; fi
+          if ! [[ "$SEED" =~ ^-?[0-9]+$ ]]; then echo "seed must be a whole number"; exit 1; fi
+          echo "Fuzzing with FUZZ_RUNS=$RUNS FUZZ_SEED=$SEED" | tee -a "$GITHUB_STEP_SUMMARY"
+          FUZZ_RUNS="$RUNS" FUZZ_SEED="$SEED" pnpm vitest run fuzz

@@ -101,9 +101,12 @@ function describe(error: AjvError): string {
 export function loadOcaSchemas(
   dirs: readonly string[] = [OCA_SCHEMAS_DIR, OCA_SECURITY_SCHEMAS_DIR],
 ): OcaSchemas {
-  const draft04 = new AjvDraft04({ allErrors: true, strict: false });
+  // multipleOf 0.1 (OCA's limits) in floating point: 0.3 / 0.1 is not a whole number, so a
+  // strict check refuses 0.3. Nine decimal digits of tolerance accept what JSON meant.
+  const options = { allErrors: true, strict: false, multipleOfPrecision: 9 } as const;
+  const draft04 = new AjvDraft04(options);
   addFormats(draft04);
-  const draft06 = new Ajv({ allErrors: true, strict: false });
+  const draft06 = new Ajv(options);
   draft06.addMetaSchema(
     createRequire(import.meta.url)('ajv/dist/refs/json-schema-draft-06.json') as object,
   );

@@ -544,7 +544,7 @@ Every part may have several prices with 2.1 conditions, and the first whose cond
 - `minEnergy`/`maxEnergy` (Wh), `minCurrent`/`maxCurrent` (A), `minPower`/`maxPower` (W) and `minTime`/`maxTime`, `minChargingTime`/`maxChargingTime`, `minIdleTime`/`maxIdleTime` (s) on energy, charging time and idle time;
 - `paymentBrand` and `paymentRecognition` on the fixed fee.
 
-When no price of a part holds, that part costs nothing for the time, as on a 2.1 station. minCost replaces a lower total once the session has ended, taxed by its own `taxRates`; maxCost stops the price where it is reached.
+When no price of a part holds, that part costs nothing for the time, as on a 2.1 station. minCost replaces a lower total once the session has ended, taxed by its own `taxRates`; maxCost stops the price where it is reached; not even a session fee above it takes the total past it, nor parts that add up to a cent more once each is rounded.
 
 The reference price replays the session's readings, power, current and charging states through the cost meter a 2.1 station prices with, so on a 2.1 tariff it agrees with the station's own cost to the cent. Energy between two readings counts only while the EV charges. One difference: time the station withholds power (SuspendedEVSE) is not billed in the reference price, which a 2.1 station counts as idle time.
 

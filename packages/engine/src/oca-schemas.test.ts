@@ -144,6 +144,24 @@ describe('OCA schema files', () => {
     ).toEqual(['$.scheduleUpdate.dischargeLimit: must be <= 0']);
   });
 
+  it('take multiples of 0.1 as JSON means them, despite floating point (found by fuzzing)', () => {
+    const composite = (limit: number) => ({
+      status: 'Accepted',
+      connectorId: 0,
+      chargingSchedule: {
+        chargingRateUnit: 'A',
+        chargingSchedulePeriod: [{ startPeriod: 0, limit }],
+      },
+    });
+    // 0.3 / 0.1 is 2.9999999999999996 in floating point; a strict multipleOf refused it.
+    for (const limit of [0.3, 0.7, 16, 32.1]) {
+      expect(oca.check('GetCompositeSchedule', 'response', composite(limit))).toEqual([]);
+    }
+    expect(oca.check('GetCompositeSchedule', 'response', composite(6.666666666666667))).toEqual([
+      '$.chargingSchedule.chargingSchedulePeriod[0].limit: must be multiple of 0.1',
+    ]);
+  });
+
   it('report problems as JSON paths, and nothing for unknown actions', () => {
     expect(oca.check('Heartbeat', 'request', {})).toEqual([]);
     expect(

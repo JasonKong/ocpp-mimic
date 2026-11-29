@@ -402,13 +402,38 @@ export function createCostMeter(options: CostMeterOptions): CostMeter {
     }
     return { exclTax, inclTax };
   };
+  /**
+   * Adds accruals, only the part of them that reaches maxCost, then nothing
+   * more (I12.FR.39, .40). The fixed fee and the reservation's go through it
+   * too, so not even a fee above maxCost takes the total past it.
+   */
+  const accrue = (accruals: readonly [Dimension, number, Rates][]) => {
+    if (capped) return;
+    const before = totals();
+    const deltaExcl = accruals.reduce((sum, [, excl]) => sum + excl, 0);
+    const deltaIncl = accruals.reduce(
+      (sum, [, excl, rates]) => sum + excl + stackedTax(excl, rates),
+      0,
+    );
+    let share = 1;
+    const max = tariff.maxCost;
+    if (max?.exclTax !== undefined && before.exclTax + deltaExcl >= max.exclTax && deltaExcl > 0) {
+      share = Math.min(share, (max.exclTax - before.exclTax) / deltaExcl);
+    }
+    if (max?.inclTax !== undefined && before.inclTax + deltaIncl >= max.inclTax && deltaIncl > 0) {
+      share = Math.min(share, (max.inclTax - before.inclTax) / deltaIncl);
+    }
+    share = Math.max(0, share);
+    for (const [dimension, excl, rates] of accruals) add(dimension, excl * share, rates);
+    if (share < 1) capped = true;
+  };
 
   // The fixed fee, chosen once at the start (I12.FR.30); a restored meter has it already.
   const fixed =
     saved === undefined
       ? tariff.fixedFee?.prices.find((p) => fixedConditionsHold(p.conditions, last.at, place))
       : undefined;
-  if (fixed !== undefined) add('fixed', fixed.priceFixed, tariff.fixedFee?.taxRates);
+  if (fixed !== undefined) accrue([['fixed', fixed.priceFixed, tariff.fixedFee?.taxRates]]);
   // Reservation time and fee, when a reservation was used (I12.FR.06 to .08).
   if (saved === undefined && options.reservedAt !== undefined) {
     const reservedS = Math.max(0, (last.at - options.reservedAt) / 1000);
@@ -417,13 +442,15 @@ export function createCostMeter(options: CostMeterOptions): CostMeter {
       conditionsHold(p.conditions, last, place),
     );
     if (time !== undefined) {
-      add('reservationTime', (reservedS / 60) * time.priceMinute, tariff.reservationTime?.taxRates);
+      accrue([
+        ['reservationTime', (reservedS / 60) * time.priceMinute, tariff.reservationTime?.taxRates],
+      ]);
     }
     const fee = tariff.reservationFixed?.prices.find((p) =>
       fixedConditionsHold(p.conditions, last.at, place),
     );
     if (fee !== undefined)
-      add('reservationFixed', fee.priceFixed, tariff.reservationFixed?.taxRates);
+      accrue([['reservationFixed', fee.priceFixed, tariff.reservationFixed?.taxRates]]);
   }
 
   const chosen = (s: TariffSituation) => {
@@ -469,7 +496,6 @@ export function createCostMeter(options: CostMeterOptions): CostMeter {
     period.idleS += idleS;
     last = s;
     if (capped) return;
-    const before = totals();
     const accruals: [Dimension, number, Rates][] = [];
     if (pick.energy !== undefined && tariff.energy !== undefined) {
       const price = tariff.energy.prices[pick.energy]?.priceKwh ?? 0;
@@ -483,23 +509,7 @@ export function createCostMeter(options: CostMeterOptions): CostMeter {
       const price = tariff.idleTime.prices[pick.idle]?.priceMinute ?? 0;
       accruals.push(['idleTime', (idleS / 60) * price, tariff.idleTime.taxRates]);
     }
-    const deltaExcl = accruals.reduce((sum, [, excl]) => sum + excl, 0);
-    const deltaIncl = accruals.reduce(
-      (sum, [, excl, rates]) => sum + excl + stackedTax(excl, rates),
-      0,
-    );
-    // maxCost: the part of this accrual that reaches it, then nothing more (I12.FR.39, .40).
-    let share = 1;
-    const max = tariff.maxCost;
-    if (max?.exclTax !== undefined && before.exclTax + deltaExcl >= max.exclTax && deltaExcl > 0) {
-      share = Math.min(share, (max.exclTax - before.exclTax) / deltaExcl);
-    }
-    if (max?.inclTax !== undefined && before.inclTax + deltaIncl >= max.inclTax && deltaIncl > 0) {
-      share = Math.min(share, (max.inclTax - before.inclTax) / deltaIncl);
-    }
-    share = Math.max(0, share);
-    for (const [dimension, excl, rates] of accruals) add(dimension, excl * share, rates);
-    if (share < 1) capped = true;
+    accrue(accruals);
   }
 
   function price(amount: Amount | undefined): Bare<PriceType> | undefined {
@@ -512,14 +522,27 @@ export function createCostMeter(options: CostMeterOptions): CostMeter {
     };
   }
 
-  /** minCost replaces a lower total once the transaction ends (I12.FR.38). */
+  /** Each part rounded to the cent, and their sum: the total a report shows. */
+  function reportedParts() {
+    const parts = Object.fromEntries(
+      DIMENSIONS.map((d) => [d, price(amounts.get(d))]).filter(([, p]) => p !== undefined),
+    ) as Partial<Record<Dimension, Bare<PriceType>>>;
+    const sum = (key: 'exclTax' | 'inclTax') =>
+      cents(Object.values(parts).reduce((s, p) => s + (p?.[key] ?? 0), 0));
+    return { parts, exclTax: sum('exclTax'), inclTax: sum('inclTax') };
+  }
+
+  /**
+   * minCost replaces a lower total once the transaction ends (I12.FR.38),
+   * compared with the total the report would show, so the two agree.
+   */
   function belowMin(): boolean {
     const min = tariff.minCost;
-    const { exclTax, inclTax } = totals();
+    const { exclTax, inclTax } = reportedParts();
     return (
       min !== undefined &&
-      ((min.exclTax !== undefined && cents(exclTax) < min.exclTax) ||
-        (min.inclTax !== undefined && cents(inclTax) < min.inclTax))
+      ((min.exclTax !== undefined && exclTax < min.exclTax) ||
+        (min.inclTax !== undefined && inclTax < min.inclTax))
     );
   }
 
@@ -567,16 +590,23 @@ export function createCostMeter(options: CostMeterOptions): CostMeter {
           total,
         };
       } else {
-        const parts = Object.fromEntries(
-          DIMENSIONS.map((d) => [d, price(amounts.get(d))]).filter(([, p]) => p !== undefined),
-        ) as Partial<Record<Dimension, Bare<PriceType>>>;
-        const sum = (key: 'exclTax' | 'inclTax') =>
-          cents(Object.values(parts).reduce((s, p) => s + (p?.[key] ?? 0), 0));
+        const reported = reportedParts();
+        const parts = reported.parts;
+        // The parts are rounded to the cent, so their sum can pass maxCost by a cent or two
+        // although the total never reached it: the total still keeps to maxCost.
+        let exclTax = reported.exclTax;
+        let inclTax = reported.inclTax;
+        const max = tariff.maxCost;
+        const overExcl = max?.exclTax === undefined ? 0 : Math.max(0, exclTax - max.exclTax);
+        exclTax = cents(exclTax - overExcl);
+        inclTax = cents(inclTax - overExcl);
+        const overIncl = max?.inclTax === undefined ? 0 : Math.max(0, inclTax - max.inclTax);
+        inclTax = cents(inclTax - overIncl);
         totalCost = {
           currency: tariff.currency,
-          typeOfCost: capped ? 'MaxCost' : 'NormalCost',
+          typeOfCost: capped || overExcl > 0 || overIncl > 0 ? 'MaxCost' : 'NormalCost',
           ...parts,
-          total: { exclTax: sum('exclTax'), inclTax: sum('inclTax') },
+          total: { exclTax, inclTax },
         };
       }
       const chargingPeriods = periods.map((p) => ({
