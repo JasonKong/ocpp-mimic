@@ -175,10 +175,12 @@ jobs:
         with:
           name: release
       # No registry-url: tools/npm-publish.mjs gives npm its own userconfig, so
-      # trusted publishing is never handed a placeholder token.
+      # trusted publishing is never handed a placeholder token. No pnpm here, so
+      # no package manager cache: setup-node would look for pnpm and fail.
       - uses: actions/setup-node@v5
         with:
           node-version: 24
+          package-manager-cache: false
       - name: Publish to npm
         env:
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}

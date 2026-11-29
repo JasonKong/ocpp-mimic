@@ -27,6 +27,8 @@ jobs:
       - run: pnpm format:check
       - run: pnpm typecheck
       - run: pnpm test
+      - name: Test the release tools and check the workflows
+        run: node --test tools/*.test.mjs
       - run: pnpm build
 
   package:

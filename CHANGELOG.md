@@ -4,13 +4,21 @@ Every user-visible change to ocpp-mimic is listed here, newest first. The format
 
 ## [Unreleased]
 
-## [0.4.1] - 2026-11-29
+## [0.4.2] - 2026-11-29
 
 The first version on the npm registry: `npm install --global ocpp-mimic`. The simulator is the same as 0.4.0.
 
+### Fixed
+
+- The release workflow's npm job, which failed before publishing 0.4.1: it set up Node.js with a pnpm cache but no pnpm. CI now checks the workflows for that.
+
+## [0.4.1] - 2026-11-29
+
+Meant to be the first version on the npm registry, but its npm job failed before publishing, so 0.4.1 is on its GitHub Release only (0.4.2 is the first on npm). The simulator is the same as 0.4.0.
+
 ### Changed
 
-- **On npm**: the release workflow publishes the npm package to the [npm registry](https://www.npmjs.com/package/ocpp-mimic) with provenance, which links it to the workflow run that built it. Versions up to 0.4.0 stay on their GitHub Releases.
+- **On npm**: the release workflow publishes the npm package to the [npm registry](https://www.npmjs.com/package/ocpp-mimic) with provenance, which links it to the workflow run that built it. Versions up to 0.4.1 stay on their GitHub Releases.
 
 ## [0.4.0] - 2026-11-28
 
