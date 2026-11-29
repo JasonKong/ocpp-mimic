@@ -225,6 +225,18 @@ export type ScenarioStep =
       save?: SaveMap;
     })
   | (StepBase & {
+      /**
+       * The CSMS under test must send this CALL: a CSMS driver makes it (an
+       * HTTP request on its API), or with an operator, a person does. An
+       * `expect: { received }` after it checks the CALL and its answer.
+       */
+      kind: 'csmsAction';
+      action: string;
+      payload: JsonValue;
+      /** How long an operator gets to make the CSMS send it (default 5 minutes). */
+      withinMs?: number;
+    })
+  | (StepBase & {
       kind: 'csmsReply';
       action: string;
       reply: { payload: JsonValue } | { error: string } | { ignore: true };
@@ -259,7 +271,8 @@ export type ScenarioStep =
       /** HTTP Basic credentials, sent as an Authorization header. */
       basicAuth?: { user: string; password: string };
       json?: JsonValue;
-      expect?: { status?: number; json?: JsonValue };
+      /** `status`: the status, or any of a list of them (default: any 2xx). */
+      expect?: { status?: number | number[]; json?: JsonValue };
       /** Repeat the request until it matches `expect`, for at most this long. */
       withinMs?: number;
       save?: SaveMap;
@@ -417,6 +430,9 @@ export function scenarioVersionProblems(
           step.direction === 'sent' ? known.sent : known.received,
           step.direction === 'sent' ? 'a charging station message' : 'a CSMS message',
         );
+        break;
+      case 'csmsAction':
+        check(step.action, known.received, 'a CSMS message');
         break;
       case 'csmsCall':
         check(step.action, known.received, 'a CSMS message');
@@ -592,6 +608,10 @@ const ARGUMENTS = {
       station: nonEmpty,
     },
   ),
+  csmsAction: object(
+    { action: oneOf(RECEIVED_ACTIONS) },
+    { payload: record(anyJson), within: durationSchema, station: nonEmpty },
+  ),
   csmsReply: object(
     { action: oneOf(SENT_ACTIONS) },
     {
@@ -609,7 +629,16 @@ const ARGUMENTS = {
       headers: record(string()),
       basicAuth: object({ user: nonEmpty, password: string() }),
       json: anyJson,
-      expect: object({}, { status: integer({ minimum: 100 }), json: anyJson }),
+      expect: object(
+        {},
+        {
+          status: union(
+            integer({ minimum: 100 }),
+            array(integer({ minimum: 100 }), { minItems: 1 }),
+          ),
+          json: anyJson,
+        },
+      ),
       within: durationSchema,
       save: saveSchema,
     },
@@ -997,6 +1026,15 @@ function parseStep(
           } as ScenarioStep)
         : ({ kind, ...common } as ScenarioStep);
     }
+    case 'csmsAction':
+      return {
+        kind: argsKind,
+        ...named,
+        ...pick(args, ['station'] as const),
+        ...(args.within !== undefined && { withinMs: durationMs(args.within, 0) }),
+        action: args.action as string,
+        payload: (args.payload as JsonValue | undefined) ?? {},
+      } as ScenarioStep;
     case 'csmsCall':
       if ([args.answer, args.error, args.noAnswer].filter((v) => v !== undefined).length > 1) {
         issues.push({
@@ -1270,6 +1308,19 @@ export function variableProblems(scenario: Scenario, provided: readonly string[]
   return [...new Set(problems)];
 }
 
+/** An `http` step, as a CSMS driver's request (csms-driver.ts). */
+export type HttpRequest = Extract<ScenarioStep, { kind: 'http' }>;
+
+/** Checks an `http` step's arguments on their own, for a CSMS driver's requests. */
+export function parseHttpRequest(
+  raw: unknown,
+  path: string,
+  issues: ValidationIssue[],
+): HttpRequest | undefined {
+  const step = parseStep({ http: raw }, path, issues);
+  return step?.kind === 'http' ? step : undefined;
+}
+
 // ---- Labels -----------------------------------------------------------------
 
 /** `65000` → `1m5s`, `500` → `500ms`. */
@@ -1344,6 +1395,8 @@ export function stepLabel(step: ScenarioStep): string {
       return `${at}expectStation ${fields(step.match)}`;
     case 'csmsCall':
       return `${at}csmsCall ${step.action}`;
+    case 'csmsAction':
+      return `${at}csmsAction ${step.action}`;
     case 'csmsReply':
       return `${at}csmsReply ${step.action}`;
     case 'http':

@@ -62,6 +62,11 @@ export async function readScenarioFile(file: string, name = file): Promise<Scena
     const reason = error instanceof Error ? error.message : String(error);
     return { file, documents: [], errors: [`${name}: cannot read the file: ${reason}`] };
   }
+  return parseScenarioText(text, file, name);
+}
+
+/** Validates every scenario in `text`, read from `file` (for relative paths); `name` labels it. */
+export function parseScenarioText(text: string, file: string, name = file): ScenarioFile {
   const documents: ScenarioDocument[] = [];
   let index = 0;
   for (const document of parseAllDocuments(text)) {

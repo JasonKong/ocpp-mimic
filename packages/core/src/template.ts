@@ -20,7 +20,11 @@ export interface TemplateContext {
   env: Readonly<Record<string, string | undefined>>;
   /** The current time for `{{now}}`; Date.now by default. */
   now?: () => number;
+  /** Also take dotted paths into variables, `{{payload.evseId}}` or `{{list[0]}}` (CSMS drivers). */
+  paths?: boolean;
 }
+
+const PATH = /^([A-Za-z_][A-Za-z0-9_]*)((?:\.[A-Za-z0-9_]+|\[\d+\])+)$/;
 
 export interface Rendered<T> {
   value: T;
@@ -80,6 +84,21 @@ export function templateRefs(value: unknown): { refs: TemplateRef[]; invalid: st
 export function renderTemplates<T>(value: T, context: TemplateContext): Rendered<T> {
   const secrets = new Set<string>();
   const lookup = (text: string): unknown => {
+    const path = context.paths === true ? PATH.exec(text) : null;
+    if (path !== null) {
+      const [, name = '', rest = ''] = path;
+      if (!Object.hasOwn(context.vars, name)) throw new TemplateError(`unknown variable ${name}`);
+      let found: unknown = context.vars[name];
+      for (const [, key, index] of rest.matchAll(/\.([A-Za-z0-9_]+)|\[(\d+)\]/g)) {
+        const at = key ?? Number(index);
+        found =
+          typeof found === 'object' && found !== null
+            ? (found as Record<string | number, unknown>)[at]
+            : undefined;
+        if (found === undefined) throw new TemplateError(`{{${text}}} has no value`);
+      }
+      return found;
+    }
     const ref = parseRef(text);
     if (ref === undefined) throw new TemplateError(`invalid template {{${text}}}`);
     if (ref.offsetMs !== undefined && !Object.hasOwn(context.vars, 'now')) {

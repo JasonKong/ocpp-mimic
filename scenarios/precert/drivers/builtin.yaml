@@ -1,0 +1,10 @@
+# The built-in CSMS: its control API relays any command to the station
+# (POST /api/stations/<id>/call). A command the station answers with a
+# CALLERROR comes back as 502, which the scenario's expect then checks.
+driver: built-in CSMS
+actions:
+  '*':
+    method: POST
+    url: '{{csmsApiUrl}}/api/stations/{{station}}/call'
+    json: { action: '{{action}}', payload: '{{payload}}' }
+    expect: { status: [200, 502] }

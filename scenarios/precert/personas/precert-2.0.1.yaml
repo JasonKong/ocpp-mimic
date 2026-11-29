@@ -1,0 +1,14 @@
+# The pre-certification pack's 2.0.1 station: two EVSEs, short reset and
+# firmware times, so the test cases run quickly.
+persona: precert-2.0.1
+extends: generic-2.0.1
+description: The precert pack's 2.0.1 station, two EVSEs and short downtimes
+connectors: 2
+timing:
+  resetDowntime:
+    soft: 1s
+    hard: 2s
+firmware:
+  downloadTime: 1s
+  installTime: 1s
+  uploadTime: 1s

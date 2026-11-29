@@ -1,0 +1,29 @@
+# precert.yaml for the built-in CSMS: what `ocpp-mimic precert` runs without a
+# configuration, and what CI runs. Copy it as the start of your own.
+#
+# csms: `builtin`, or your CSMS's ws:// or wss:// address
+csms: builtin
+# ocpp: the part of the pack, 2.0.1 (1.6 follows the SteVe scenarios)
+ocpp: 2.0.1
+# driver: how ocpp-mimic makes the CSMS send commands: builtin, citrineos,
+# steve, or a driver file of your own (see drivers/). Leave it out and pass
+# --interactive to do it yourself.
+driver: builtin
+# vars: values the driver's templates use, such as your CSMS's API address
+vars: {}
+# stations: two charging station ids the CSMS knows
+stations: [PRECERT-CS-1, PRECERT-CS-2]
+# security: profile 0 to 3; password for 1 and 2; ca for 2 and 3; cert and key for 3
+security: { profile: 0 }
+# idTokens: what the CSMS must know about them
+idTokens:
+  # Accepted; each scenario takes the next three, so use as many as you can
+  valid: [AA001001, AA001002, AA001003, AA001004, AA001005, AA001006]
+  blocked: AA00100B
+  expired: AA00100E
+  # A token the CSMS does not know
+  unknown: AA0010FF
+  # A group: its idToken (type Central) and two Accepted members
+  group: { id: PRECERT-GROUP, members: [AA001101, AA001102] }
+  # The station's Master Pass group (AuthCtrlr.MasterPassGroupId) and a token in it
+  masterPass: { group: PRECERT-MASTER, token: AA0011AA }

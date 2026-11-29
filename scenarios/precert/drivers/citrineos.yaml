@@ -1,0 +1,124 @@
+# CitrineOS v2.1.0 through its REST API: a development token from /dev/token,
+# then /ocpp/<version>/<module>/<action> with the OCPP request as the body.
+# Set `api` (and `tenantId`) in precert.yaml's vars for your installation.
+driver: CitrineOS
+vars: { api: http://localhost:8080, tenantId: 1 }
+login:
+  - method: POST
+    url: '{{api}}/dev/token'
+    json: { roles: [admin], tenantId: '{{tenantId}}' }
+    save: { citrineToken: $.json.accessToken }
+headers: { authorization: 'Bearer {{citrineToken}}' }
+actions:
+  RequestStartTransaction:
+    method: POST
+    url: '{{api}}/ocpp/{{ocpp}}/evdriver/requestStartTransaction?identifier={{station}}&tenantId={{tenantId}}'
+    json: '{{payload}}'
+  RequestStopTransaction:
+    method: POST
+    url: '{{api}}/ocpp/{{ocpp}}/evdriver/requestStopTransaction?identifier={{station}}&tenantId={{tenantId}}'
+    json: '{{payload}}'
+  ReserveNow:
+    method: POST
+    url: '{{api}}/ocpp/{{ocpp}}/evdriver/reserveNow?identifier={{station}}&tenantId={{tenantId}}'
+    json: '{{payload}}'
+  CancelReservation:
+    method: POST
+    url: '{{api}}/ocpp/{{ocpp}}/evdriver/cancelReservation?identifier={{station}}&tenantId={{tenantId}}'
+    json: '{{payload}}'
+  SendLocalList:
+    method: POST
+    url: '{{api}}/ocpp/{{ocpp}}/evdriver/sendLocalList?identifier={{station}}&tenantId={{tenantId}}'
+    json: '{{payload}}'
+  GetLocalListVersion:
+    method: POST
+    url: '{{api}}/ocpp/{{ocpp}}/evdriver/getLocalListVersion?identifier={{station}}&tenantId={{tenantId}}'
+    json: '{{payload}}'
+  ClearCache:
+    method: POST
+    url: '{{api}}/ocpp/{{ocpp}}/evdriver/clearCache?identifier={{station}}&tenantId={{tenantId}}'
+    json: '{{payload}}'
+  UnlockConnector:
+    method: POST
+    url: '{{api}}/ocpp/{{ocpp}}/evdriver/unlockConnector?identifier={{station}}&tenantId={{tenantId}}'
+    json: '{{payload}}'
+  UpdateFirmware:
+    method: POST
+    url: '{{api}}/ocpp/{{ocpp}}/configuration/updateFirmware?identifier={{station}}&tenantId={{tenantId}}'
+    json: '{{payload}}'
+  TriggerMessage:
+    method: POST
+    url: '{{api}}/ocpp/{{ocpp}}/configuration/triggerMessage?identifier={{station}}&tenantId={{tenantId}}'
+    json: '{{payload}}'
+  ChangeAvailability:
+    method: POST
+    url: '{{api}}/ocpp/{{ocpp}}/configuration/changeAvailability?identifier={{station}}&tenantId={{tenantId}}'
+    json: '{{payload}}'
+  Reset:
+    method: POST
+    url: '{{api}}/ocpp/{{ocpp}}/configuration/reset?identifier={{station}}&tenantId={{tenantId}}'
+    json: '{{payload}}'
+  SetNetworkProfile:
+    method: POST
+    url: '{{api}}/ocpp/{{ocpp}}/configuration/setNetworkProfile?identifier={{station}}&tenantId={{tenantId}}'
+    json: '{{payload}}'
+  DataTransfer:
+    method: POST
+    url: '{{api}}/ocpp/{{ocpp}}/configuration/dataTransfer?identifier={{station}}&tenantId={{tenantId}}'
+    json: '{{payload}}'
+  GetBaseReport:
+    method: POST
+    url: '{{api}}/ocpp/{{ocpp}}/reporting/getBaseReport?identifier={{station}}&tenantId={{tenantId}}'
+    json: '{{payload}}'
+  GetReport:
+    method: POST
+    url: '{{api}}/ocpp/{{ocpp}}/reporting/getReport?identifier={{station}}&tenantId={{tenantId}}'
+    json: '{{payload}}'
+  CustomerInformation:
+    method: POST
+    url: '{{api}}/ocpp/{{ocpp}}/reporting/customerInformation?identifier={{station}}&tenantId={{tenantId}}'
+    json: '{{payload}}'
+  GetLog:
+    method: POST
+    url: '{{api}}/ocpp/{{ocpp}}/reporting/getLog?identifier={{station}}&tenantId={{tenantId}}'
+    json: '{{payload}}'
+  SetChargingProfile:
+    method: POST
+    url: '{{api}}/ocpp/{{ocpp}}/smartcharging/setChargingProfile?identifier={{station}}&tenantId={{tenantId}}'
+    json: '{{payload}}'
+  GetChargingProfiles:
+    method: POST
+    url: '{{api}}/ocpp/{{ocpp}}/smartcharging/getChargingProfiles?identifier={{station}}&tenantId={{tenantId}}'
+    json: '{{payload}}'
+  ClearChargingProfile:
+    method: POST
+    url: '{{api}}/ocpp/{{ocpp}}/smartcharging/clearChargingProfile?identifier={{station}}&tenantId={{tenantId}}'
+    json: '{{payload}}'
+  GetCompositeSchedule:
+    method: POST
+    url: '{{api}}/ocpp/{{ocpp}}/smartcharging/getCompositeSchedule?identifier={{station}}&tenantId={{tenantId}}'
+    json: '{{payload}}'
+  InstallCertificate:
+    method: POST
+    url: '{{api}}/ocpp/{{ocpp}}/certificates/installCertificate?identifier={{station}}&tenantId={{tenantId}}'
+    json: '{{payload}}'
+  GetInstalledCertificateIds:
+    method: POST
+    url: '{{api}}/ocpp/{{ocpp}}/certificates/getInstalledCertificateIds?identifier={{station}}&tenantId={{tenantId}}'
+    json: '{{payload}}'
+  DeleteCertificate:
+    method: POST
+    url: '{{api}}/ocpp/{{ocpp}}/certificates/deleteCertificate?identifier={{station}}&tenantId={{tenantId}}'
+    json: '{{payload}}'
+  SetVariables:
+    method: POST
+    url: '{{api}}/ocpp/{{ocpp}}/monitoring/setVariables?identifier={{station}}&tenantId={{tenantId}}'
+    json: '{{payload}}'
+  GetVariables:
+    method: POST
+    url: '{{api}}/ocpp/{{ocpp}}/monitoring/getVariables?identifier={{station}}&tenantId={{tenantId}}'
+    json: '{{payload}}'
+  GetTransactionStatus:
+    method: POST
+    url: '{{api}}/ocpp/{{ocpp}}/transactions/getTransactionStatus?identifier={{station}}&tenantId={{tenantId}}'
+    json: '{{payload}}'

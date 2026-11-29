@@ -159,3 +159,20 @@ export {
   type AdversarialRun,
 } from './adversarial/report.js';
 export { LOAD_CAPS } from './adversarial/cases-input.js';
+export {
+  builtinTokens,
+  loadPack,
+  loadPrecertConfig,
+  loadPrecertDriver,
+  nameTestCases,
+  PACK_STATIONS,
+  parsePrecertConfig,
+  precertByTestCase,
+  precertMarkdown,
+  PRECERT_PROFILES,
+  precertVars,
+  runPrecert,
+  type PrecertConfig,
+  type PrecertResult,
+  type PrecertRunOptions,
+} from './precert.js';
