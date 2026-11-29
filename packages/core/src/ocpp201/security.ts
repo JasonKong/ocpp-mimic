@@ -120,7 +120,7 @@ export interface Security201Options {
   /** The station's behaviour switches now, for the failures a CSMS test may ask for. */
   behaviour?: () => Pick<
     ChargePointBehaviour,
-    'failCertificates' | 'refuseLogs' | 'failNetworkProfile'
+    'failCertificates' | 'refuseLogs' | 'refusePassword' | 'failNetworkProfile'
   >;
   /** Reads and writes Device Model values. */
   get(component: string, variable: string): string | undefined;
@@ -864,12 +864,22 @@ export function createSecurity201(options: Security201Options): Security201 {
 
     variableChanged(key) {
       if (key === 'SecurityCtrlr/BasicAuthPassword') {
-        // Logged, never with the password (A01.FR.11, .12); the next connection uses it.
+        // Logged, never with the password (A01.FR.11, .12).
         securityEvent('ReconfigurationOfSecurityParameters', 'BasicAuthPassword changed');
+        // The station disconnects and connects again with the new password (A01, steps 3
+        // and 4), once its answer is out; on profile 3 the certificate authenticates it.
+        const profile = slotOf(currentSlot()).securityProfile;
+        if (profile === 1 || profile === 2) later(0, options.reconnect);
       }
     },
 
     checkVariable(key, value) {
+      if (
+        key === 'SecurityCtrlr/BasicAuthPassword' &&
+        options.behaviour?.().refusePassword === true
+      ) {
+        return 'refused: the refuse-password switch is on';
+      }
       if (key !== PRIORITY.join('/')) return undefined;
       // Every slot must hold a usable profile (B10.FR.02, A05.FR.02, .03).
       for (const slot of parsePriority(value)) {

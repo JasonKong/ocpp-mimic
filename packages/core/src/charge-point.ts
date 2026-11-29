@@ -165,6 +165,8 @@ export interface ChargePointBehaviour {
   failCertificates: boolean;
   /** GetLog answers Rejected (N01). */
   refuseLogs: boolean;
+  /** A new password is Rejected: 1.6 AuthorizationKey, 2.x BasicAuthPassword (A01). */
+  refusePassword: boolean;
   /** 2.x: SetNetworkProfile answers Failed (B09). */
   failNetworkProfile: boolean;
   /**
@@ -181,6 +183,7 @@ export const DEFAULT_BEHAVIOUR: ChargePointBehaviour = {
   failUnlock: false,
   failCertificates: false,
   refuseLogs: false,
+  refusePassword: false,
   failNetworkProfile: false,
   failLock: false,
 };
@@ -1900,6 +1903,10 @@ export function createChargePoint(options: ChargePointOptions): ChargePoint16 {
     ChangeConfiguration(request) {
       if (request.key === 'SecurityProfile')
         return { status: changeSecurityProfile(request.value) };
+      if (request.key === 'AuthorizationKey' && behaviour.refusePassword) {
+        log('AuthorizationKey refused: the refuse-password switch is on');
+        return { status: 'Rejected' };
+      }
       const result = changeConfiguration(config, request);
       if (request.key === 'AuthorizationKey' && result.status === 'Accepted') {
         config = result.config;

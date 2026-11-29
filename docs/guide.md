@@ -249,6 +249,7 @@ Below the header:
   - **Unlock**: UnlockConnector answers UnlockFailed.
   - **Certificates**: InstallCertificate and DeleteCertificate answer Failed.
   - **Logs**: GetLog answers Rejected.
+  - **Password**: a new password is Rejected (1.6 AuthorizationKey, 2.x BasicAuthPassword).
   - **Network profile** (2.x): SetNetworkProfile answers Failed.
   - **Cable lock** (2.x): a cable plugged in cannot be locked. The station reports NotifyEvent ConnectorPlugRetentionLock Problem and does not charge until the cable is out (G05).
 - **Energy ×**: the energy multiplier.
@@ -633,7 +634,7 @@ Station actions:
 | `offline` | `mode`: `clean` or `half-open` | Simulated outage |
 | `online` | | End the outage |
 | `stopStation`, `startStation` | | Disconnect or reconnect |
-| `setBehaviour` | `refuseRemoteStart`, `cableLock`, `failUnlock`, `failCertificates`, `refuseLogs`, `failNetworkProfile`, `failLock` | Test switches (a station's `behaviour` takes them too) |
+| `setBehaviour` | `refuseRemoteStart`, `cableLock`, `failUnlock`, `failCertificates`, `refuseLogs`, `refusePassword`, `failNetworkProfile`, `failLock` | Test switches (a station's `behaviour` takes them too) |
 | `inject`, `clearInjections` | `type`, parameters, `for` | Fault injection |
 | `wait` | a duration | Pause |
 | `charge` | `connector`, `duration` | Wait, and fail unless a transaction runs at the start and the end |
@@ -1019,7 +1020,7 @@ Stations:
 | `GET`, `DELETE /api/stations/<id>` | One station's state; delete it |
 | `POST /api/stations/<id>/{start,stop,online}` | Start, stop, end an outage |
 | `POST /api/stations/<id>/offline` | `{ "mode": "clean" \| "half-open" }` |
-| `PATCH /api/stations/<id>/behaviour` | `{ "refuseRemoteStart": true, "cableLock": false, "autocharge": true }`, and the failures `failUnlock`, `failCertificates`, `refuseLogs`, `failNetworkProfile`, `failLock` |
+| `PATCH /api/stations/<id>/behaviour` | `{ "refuseRemoteStart": true, "cableLock": false, "autocharge": true }`, and the failures `failUnlock`, `failCertificates`, `refuseLogs`, `refusePassword`, `failNetworkProfile`, `failLock` |
 | `PATCH /api/stations/<id>/energy-multiplier` | `{ "energyMultiplier": 60 }` |
 | `PATCH /api/stations/<id>/usage` | `{ "enabled": true }` |
 | `GET`, `POST`, `DELETE /api/stations/<id>/injections` | Fault injections |

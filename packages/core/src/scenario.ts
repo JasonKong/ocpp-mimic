@@ -331,6 +331,7 @@ const BEHAVIOUR_SWITCHES = [
   'failUnlock',
   'failCertificates',
   'refuseLogs',
+  'refusePassword',
   'failNetworkProfile',
   'failLock',
 ] as const;

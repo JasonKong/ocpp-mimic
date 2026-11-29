@@ -18,7 +18,10 @@ pnpm build
 node packages/cli/dist/main.js run scenarios/citrineos --personas scenarios/personas
 ```
 
-`register.sh` adds the scenarios' idTokens (`tokens.txt`) to CitrineOS's database: CitrineOS
+`register.sh` adds the scenarios' idTokens (`tokens.txt`) and stations (`stations.txt`, with
+`--station`) to CitrineOS's database. On security profiles 1 to 3 CitrineOS takes only stations it
+knows, and stores a station's password (`/commands/setStationPassword`) only once the station
+exists. CitrineOS
 answers Authorize from its Authorizations and only sends tokens it knows in a
 local list, and it has no REST endpoint to create them. A scenario that starts
 a transaction uses a token of its own: CitrineOS answers ConcurrentTx for a
@@ -28,8 +31,9 @@ from a fresh stack: `docker compose -f tools/citrineos/docker-compose.yml down`
 first.
 
 With other ports, pass `--csms ws://localhost:<ws port>` and
-`--var CITRINE=http://localhost:<http port>`. CI runs them in
-`.github/workflows/citrineos.yml`.
+`--var CITRINE=http://localhost:<http port>`. `security-profiles.yaml` connects
+to 8082, 8443 and 8444 itself, so run it on its own, without `--csms`. CI runs
+them in `.github/workflows/citrineos.yml`.
 
 ## Coverage
 
@@ -38,16 +42,19 @@ ocpp-mimic implements (Part 5: Core, Advanced Security, Local Authorization
 List Management, Smart Charging and Reservation), one scenario per test case
 or per group of related ones, as far as CitrineOS's REST API can start them:
 
-| File                  | Test cases (`TC_…_CSMS`)                                                                                           |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `provisioning.yaml`   | B_01, B_06, B_07, B_09, B_10, B_12, B_13, B_14, G_03 to G_08, G_11, G_14, G_17                                     |
-| `authorization.yaml`  | C_02, C_06, C_07, C_37, C_39, D_01 to D_04, D_08, D_09, E_04                                                       |
-| `transactions.yaml`   | E_01, E_02, E_03, E_07 to E_10, E_14, E_15, E_17, E_22, E_30, E_34, E_39, E_53, J_01 to J_03, J_07, J_09, J_10     |
-| `remote-control.yaml` | B_20 to B_22, B_25 to B_27, F_01, F_02, F_04, F_06, F_11 to F_15, F_18, F_20, F_23, F_24, F_27, N_27 to N_32, P_02 |
-| `security.yaml`       | B_42, L_01, L_05 to L_07, L_10, M_01 to M_04, M_12, M_13, M_16 to M_20, N_25, N_35, N_36                           |
-| `smart-charging.yaml` | K_01, K_03 to K_06, K_08, K_10, K_19, K_29 to K_37, K_43, K_44, K_60, K_70                                         |
-| `reservation.yaml`    | H_01, H_07, H_08, H_14, H_15, H_17, H_19, H_20, H_22                                                               |
-| `failures.yaml`       | B_44, G_20, L_08, M_05, M_21, N_34: station failures from behaviour switches and a persona (T141)                  |
+| File                     | Test cases (`TC_…_CSMS`)                                                                                           |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| `provisioning.yaml`      | B_01, B_06, B_07, B_09, B_10, B_12, B_13, B_14, G_03 to G_08, G_11, G_14, G_17                                     |
+| `authorization.yaml`     | C_02, C_06, C_07, C_37, C_39, D_01 to D_04, D_08, D_09, E_04                                                       |
+| `transactions.yaml`      | E_01, E_02, E_03, E_07 to E_10, E_14, E_15, E_17, E_22, E_30, E_34, E_39, E_53, J_01 to J_03, J_07, J_09, J_10     |
+| `remote-control.yaml`    | B_20 to B_22, B_25 to B_27, F_01, F_02, F_04, F_06, F_11 to F_15, F_18, F_20, F_23, F_24, F_27, N_27 to N_32, P_02 |
+| `security.yaml`          | B_42, L_01, L_05 to L_07, L_10, M_01 to M_04, M_12, M_13, M_16 to M_20, N_25, N_35, N_36                           |
+| `smart-charging.yaml`    | K_01, K_03 to K_06, K_08, K_10, K_19, K_29 to K_37, K_43, K_44, K_60, K_70                                         |
+| `reservation.yaml`       | H_01, H_07, H_08, H_14, H_15, H_17, H_19, H_20, H_22                                                               |
+| `failures.yaml`          | B_44, G_20, L_08, M_05, M_21, N_34: station failures from behaviour switches and a persona (T141)                  |
+| `security-profiles.yaml` | A_01, A_03, A_04, A_07 to A_10, A_19: Basic Auth on 8082, TLS on 8443, client certificates on 8444 (T157)          |
+
+The security profile servers use the committed test PKI (`tools/citrineos/websocket-servers.json`). A_02 and A_06 need a station that sends another user name, or offers TLS below 1.2, which ocpp-mimic's station does not; A_11 to A_14 need CitrineOS to sign station certificates, which v2.1.0 does only through ACME (Let's Encrypt), out of CI's reach.
 
 `transactions.yaml` also has a scenario beyond the five profiles: a station with an ISO 15118 EV sends NotifyEVChargingNeeds (T82); it only checks that CitrineOS takes the message.
 

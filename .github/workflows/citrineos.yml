@@ -1,8 +1,9 @@
 name: CitrineOS
 
 # Runs the OCPP 2.0.1 scenarios against CitrineOS v2.1.0, an independent
-# open-source 2.0.1 CSMS (tools/citrineos, scenarios/citrineos): on pull
-# requests touching 2.0.1 code or these scenarios, on main, and by hand.
+# open-source 2.0.1 CSMS (tools/citrineos, scenarios/citrineos), security
+# profiles 0 to 3 included: on pull requests touching 2.0.1 code or these
+# scenarios, on main, and by hand.
 on:
   pull_request:
     paths:
@@ -45,8 +46,10 @@ jobs:
           done
           docker compose -f tools/citrineos/docker-compose.yml logs --tail 100 citrine
           exit 1
-      - name: Add the scenarios' tokens to CitrineOS
-        run: tools/citrineos/register.sh $(grep -v '^#' scenarios/citrineos/tokens.txt)
+      - name: Add the scenarios' tokens and stations to CitrineOS
+        run: |
+          tools/citrineos/register.sh $(grep -v '^#' scenarios/citrineos/tokens.txt) \
+            $(grep -v '^#' scenarios/citrineos/stations.txt | sed 's/^/--station /')
       - name: Run the scenarios against CitrineOS
         run: |
           set -o pipefail

@@ -576,6 +576,7 @@ describe('engine API', () => {
       failUnlock: false,
       failCertificates: false,
       refuseLogs: false,
+      refusePassword: false,
       failNetworkProfile: false,
       failLock: false,
     });

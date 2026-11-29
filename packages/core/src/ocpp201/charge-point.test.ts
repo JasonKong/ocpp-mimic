@@ -2482,6 +2482,56 @@ describe('a 2.0.1 station: security', () => {
     expect(key()).toBe('old');
   });
 
+  it('reconnects with a new BasicAuthPassword on profile 1 (A01, steps 3 and 4)', async () => {
+    const reconnects: number[] = [];
+    const { cp, csmsCall, boot, advance } = setup({
+      deviceModel: {
+        SecurityCtrlr: { SecurityProfile: 1, BasicAuthPassword: 'station-key-0000001' },
+      },
+      extra: { reconnect: () => reconnects.push(1) },
+    });
+    await boot();
+    expect(
+      await csmsCall('SetVariables', {
+        setVariableData: [
+          {
+            component: { name: 'SecurityCtrlr' },
+            variable: { name: 'BasicAuthPassword' },
+            attributeValue: 'station-key-0000002',
+          },
+        ],
+      }),
+    ).toMatchObject({ setVariableResult: [{ attributeStatus: 'Accepted' }] });
+    await advance(0);
+    expect(reconnects).toHaveLength(1);
+    expect(cp.connectionSecurity().authorizationKey).toBe('station-key-0000002');
+  });
+
+  it('rejects a new BasicAuthPassword with the refuse-password switch (A01)', async () => {
+    const { cp, csmsCall, boot } = setup({
+      deviceModel: { SecurityCtrlr: { BasicAuthPassword: 'station-key-0000001' } },
+    });
+    await boot();
+    cp.setBehaviour({ refusePassword: true });
+    const set = (value: string) =>
+      csmsCall('SetVariables', {
+        setVariableData: [
+          {
+            component: { name: 'SecurityCtrlr' },
+            variable: { name: 'BasicAuthPassword' },
+            attributeValue: value,
+          },
+        ],
+      });
+    expect(await set('station-key-0000002')).toMatchObject({
+      setVariableResult: [{ attributeStatus: 'Rejected' }],
+    });
+    cp.setBehaviour({ refusePassword: false });
+    expect(await set('station-key-0000002')).toMatchObject({
+      setVariableResult: [{ attributeStatus: 'Accepted' }],
+    });
+  });
+
   it('leaves certificate signing to the AdvancedSecurity profile', async () => {
     const { csmsCall, boot } = setup({ extra: { certificateTools: fakeTools() } });
     await boot();
