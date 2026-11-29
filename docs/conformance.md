@@ -113,17 +113,17 @@ From OCPP 2.0.1 Edition 3, Part 5 (2024-05-06) and Part 6.
 
 | Profile | Direction | Test cases | Covered | Partial | Not covered | Out of scope |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| Core | `_CS` | 222 | 111 | 0 | 111 | 0 |
+| Core | `_CS` | 222 | 127 | 0 | 95 | 0 |
 | Core | `_CSMS` | 131 | 97 | 0 | 34 | 0 |
 | Advanced Security | `_CS` | 7 | 2 | 0 | 5 | 0 |
 | Advanced Security | `_CSMS` | 4 | 2 | 0 | 2 | 0 |
-| Local Authorization List Management | `_CS` | 22 | 1 | 0 | 21 | 0 |
+| Local Authorization List Management | `_CS` | 22 | 9 | 0 | 13 | 0 |
 | Local Authorization List Management | `_CSMS` | 9 | 6 | 0 | 3 | 0 |
-| Smart Charging | `_CS` | 36 | 16 | 0 | 20 | 0 |
+| Smart Charging | `_CS` | 36 | 36 | 0 | 0 | 0 |
 | Smart Charging | `_CSMS` | 22 | 21 | 0 | 1 | 0 |
-| Reservation | `_CS` | 22 | 13 | 0 | 9 | 0 |
+| Reservation | `_CS` | 22 | 19 | 0 | 3 | 0 |
 | Reservation | `_CSMS` | 9 | 9 | 0 | 0 | 0 |
-| **All** | `_CS` | 309 | 143 | 0 | 166 | 0 |
+| **All** | `_CS` | 309 | 193 | 0 | 116 | 0 |
 | **All** | `_CSMS` | 175 | 135 | 0 | 40 | 0 |
 
 ### 2.0.1: Core
@@ -319,7 +319,7 @@ From OCPP 2.0.1 Edition 3, Part 5 (2024-05-06) and Part 6.
 | TC_J_09 | Sampled meter values in Updated events | M · not covered: No scenario yet: T155 | M · covered: [citrineos/transactions.yaml#2](../scenarios/citrineos/transactions.yaml) |
 | TC_J_10 | Sampled meter values in the Ended event | M · not covered: No scenario yet: T155 | M · covered: [citrineos/transactions.yaml#2](../scenarios/citrineos/transactions.yaml) |
 | TC_J_11 | Signed sampled meter values | C · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
-| TC_K_38 | A station without smart charging ignores a profile in a remote start | C · not covered: No scenario yet: T155 |  |
+| TC_K_38 | A station without smart charging ignores a profile in a remote start | C · covered: [regression/ocpp201-smart-charging.yaml#14](../scenarios/regression/ocpp201-smart-charging.yaml) |  |
 | TC_L_01 | Secure firmware update downloads, verifies and installs | M · covered: [regression/ocpp201-security.yaml#8](../scenarios/regression/ocpp201-security.yaml) | M · covered: [citrineos/security.yaml#4](../scenarios/citrineos/security.yaml) |
 | TC_L_02 | Secure firmware update with a scheduled installation | M · not covered: No scenario yet: T155 | C · not covered: No scenario yet: T155 |
 | TC_L_03 | Secure firmware update with a scheduled download | M · not covered: No scenario yet: T155 | C · not covered: No scenario yet: T155 |
@@ -338,35 +338,35 @@ From OCPP 2.0.1 Edition 3, Part 5 (2024-05-06) and Part 6.
 | TC_L_15 | Installation waits for the transaction, no new sessions | C · covered: [regression/ocpp201-security.yaml#12](../scenarios/regression/ocpp201-security.yaml) |  |
 | TC_L_16 | Firmware installed while a transaction runs | C · not covered: No scenario yet: T155 |  |
 | TC_M_12 | GetInstalledCertificateIds for CSMS root certificates | M · covered: [regression/ocpp201-security.yaml#7](../scenarios/regression/ocpp201-security.yaml) | - · covered: [citrineos/security.yaml#9](../scenarios/citrineos/security.yaml) |
-| TC_M_13 | GetInstalledCertificateIds for manufacturer root certificates | M · not covered: No scenario yet: T155 | M · covered: [citrineos/security.yaml#1](../scenarios/citrineos/security.yaml) |
-| TC_M_17 | GetInstalledCertificateIds for CSMS and manufacturer roots | M · not covered: No scenario yet: T155 |  |
-| TC_M_18 | GetInstalledCertificateIds for every certificate type | M · not covered: No scenario yet: T155 | M · covered: [citrineos/security.yaml#9](../scenarios/citrineos/security.yaml) |
-| TC_M_19 | GetInstalledCertificateIds when nothing matches | M · not covered: No scenario yet: T155 | M · covered: [citrineos/security.yaml#9](../scenarios/citrineos/security.yaml) |
+| TC_M_13 | GetInstalledCertificateIds for manufacturer root certificates | M · covered: [regression/ocpp201-security.yaml#14](../scenarios/regression/ocpp201-security.yaml) | M · covered: [citrineos/security.yaml#1](../scenarios/citrineos/security.yaml) |
+| TC_M_17 | GetInstalledCertificateIds for CSMS and manufacturer roots | M · covered: [regression/ocpp201-security.yaml#14](../scenarios/regression/ocpp201-security.yaml) |  |
+| TC_M_18 | GetInstalledCertificateIds for every certificate type | M · covered: [regression/ocpp201-security.yaml#14](../scenarios/regression/ocpp201-security.yaml) | M · covered: [citrineos/security.yaml#9](../scenarios/citrineos/security.yaml) |
+| TC_M_19 | GetInstalledCertificateIds when nothing matches | M · covered: [regression/ocpp201-security.yaml#14](../scenarios/regression/ocpp201-security.yaml) | M · covered: [citrineos/security.yaml#9](../scenarios/citrineos/security.yaml) |
 | TC_M_20 | DeleteCertificate accepted | M · covered: [regression/ocpp201-security.yaml#7](../scenarios/regression/ocpp201-security.yaml) | M · covered: [citrineos/security.yaml#1](../scenarios/citrineos/security.yaml) |
 | TC_M_21 | The CSMS handles a failed DeleteCertificate |  | M · covered: [citrineos/failures.yaml#5](../scenarios/citrineos/failures.yaml) |
-| TC_M_22 | DeleteCertificate for a certificate that is not installed | M · not covered: No scenario yet: T155 |  |
+| TC_M_22 | DeleteCertificate for a certificate that is not installed | M · covered: [regression/ocpp201-security.yaml#14](../scenarios/regression/ocpp201-security.yaml) |  |
 | TC_M_01 | InstallCertificate of a CSMS root certificate | M · covered: [regression/ocpp201-security.yaml#7](../scenarios/regression/ocpp201-security.yaml) | M · covered: [citrineos/security.yaml#9](../scenarios/citrineos/security.yaml) |
-| TC_M_02 | InstallCertificate of a manufacturer root certificate | M · not covered: No scenario yet: T155 | M · covered: [citrineos/security.yaml#1](../scenarios/citrineos/security.yaml) |
+| TC_M_02 | InstallCertificate of a manufacturer root certificate | M · covered: [regression/ocpp201-security.yaml#14](../scenarios/regression/ocpp201-security.yaml) | M · covered: [citrineos/security.yaml#1](../scenarios/citrineos/security.yaml) |
 | TC_M_05 | The CSMS handles a failed InstallCertificate |  | M · covered: [citrineos/failures.yaml#4](../scenarios/citrineos/failures.yaml) |
-| TC_M_07 | InstallCertificate of a certificate that is not valid | M · not covered: No scenario yet: T155 |  |
+| TC_M_07 | InstallCertificate of a certificate that is not valid | M · covered: [regression/ocpp201-security.yaml#14](../scenarios/regression/ocpp201-security.yaml) |  |
 | TC_M_09 | AdditionalRootCertificateCheck: a root not signed by the old one is refused | C · not covered: No scenario yet: T155 |  |
 | TC_M_30 | AdditionalRootCertificateCheck: reconnecting with the new root works | C · not covered: No scenario yet: T155 |  |
 | TC_M_31 | AdditionalRootCertificateCheck: falls back to the old root | C · not covered: No scenario yet: T155 |  |
 | TC_N_25 | GetLog DiagnosticsLog uploaded | M · covered: [regression/ocpp201-security.yaml#10](../scenarios/regression/ocpp201-security.yaml) | M · covered: [citrineos/security.yaml#10](../scenarios/citrineos/security.yaml) |
 | TC_N_34 | The CSMS handles a rejected GetLog |  | M · covered: [citrineos/failures.yaml#6](../scenarios/citrineos/failures.yaml) |
-| TC_N_26 | GetLog DiagnosticsLog whose upload fails | M · not covered: No scenario yet: T155 |  |
-| TC_N_35 | GetLog SecurityLog uploaded | M · not covered: No scenario yet: T155 | M · covered: [citrineos/security.yaml#2](../scenarios/citrineos/security.yaml) |
-| TC_N_36 | A second GetLog cancels the first | C · not covered: No scenario yet: T155 | M · covered: [citrineos/security.yaml#10](../scenarios/citrineos/security.yaml) |
+| TC_N_26 | GetLog DiagnosticsLog whose upload fails | M · covered: [regression/ocpp201-remote-control.yaml#18](../scenarios/regression/ocpp201-remote-control.yaml) |  |
+| TC_N_35 | GetLog SecurityLog uploaded | M · covered: [regression/ocpp201-remote-control.yaml#17](../scenarios/regression/ocpp201-remote-control.yaml) | M · covered: [citrineos/security.yaml#2](../scenarios/citrineos/security.yaml) |
+| TC_N_36 | A second GetLog cancels the first | C · covered: [regression/ocpp201-remote-control.yaml#17](../scenarios/regression/ocpp201-remote-control.yaml) | M · covered: [citrineos/security.yaml#10](../scenarios/citrineos/security.yaml) |
 | TC_N_27 | CustomerInformation report with data | C · covered: [regression/ocpp201-remote-control.yaml#7](../scenarios/regression/ocpp201-remote-control.yaml) | M · covered: [citrineos/remote-control.yaml#4](../scenarios/citrineos/remote-control.yaml) |
 | TC_N_28 | CustomerInformation report with no data | C · covered: [regression/ocpp201-remote-control.yaml#7](../scenarios/regression/ocpp201-remote-control.yaml) | M · covered: [citrineos/remote-control.yaml#10](../scenarios/citrineos/remote-control.yaml) |
 | TC_N_29 | The CSMS handles a rejected CustomerInformation |  | M · covered: [citrineos/remote-control.yaml#10](../scenarios/citrineos/remote-control.yaml) |
 | TC_N_30 | CustomerInformation clears and reports, with data | C · covered: [regression/ocpp201-remote-control.yaml#7](../scenarios/regression/ocpp201-remote-control.yaml) | M · covered: [citrineos/remote-control.yaml#10](../scenarios/citrineos/remote-control.yaml) |
-| TC_N_31 | CustomerInformation clears and reports, with no data | C · not covered: No scenario yet: T155 | M · covered: [citrineos/remote-control.yaml#10](../scenarios/citrineos/remote-control.yaml) |
-| TC_N_32 | CustomerInformation clears without a report | M · not covered: No scenario yet: T155 | M · covered: [citrineos/remote-control.yaml#10](../scenarios/citrineos/remote-control.yaml) |
-| TC_N_62 | CustomerInformation by customerIdentifier clears and reports | C · not covered: No scenario yet: T155 | C · not covered: No scenario yet: T155 |
-| TC_P_01 | DataTransfer to the station: unknown vendor or message | M · not covered: No scenario yet: T155 |  |
+| TC_N_31 | CustomerInformation clears and reports, with no data | C · covered: [regression/ocpp201-remote-control.yaml#19](../scenarios/regression/ocpp201-remote-control.yaml) | M · covered: [citrineos/remote-control.yaml#10](../scenarios/citrineos/remote-control.yaml) |
+| TC_N_32 | CustomerInformation clears without a report | M · covered: [regression/ocpp201-remote-control.yaml#19](../scenarios/regression/ocpp201-remote-control.yaml) | M · covered: [citrineos/remote-control.yaml#10](../scenarios/citrineos/remote-control.yaml) |
+| TC_N_62 | CustomerInformation by customerIdentifier clears and reports | C · covered: [regression/ocpp201-remote-control.yaml#19](../scenarios/regression/ocpp201-remote-control.yaml) | C · not covered: No scenario yet: T155 |
+| TC_P_01 | DataTransfer to the station: unknown vendor or message | M · covered: [regression/ocpp201-remote-control.yaml#20](../scenarios/regression/ocpp201-remote-control.yaml) |  |
 | TC_P_02 | DataTransfer to the CSMS: unknown vendor or message |  | M · covered: [citrineos/remote-control.yaml#11](../scenarios/citrineos/remote-control.yaml) |
-| TC_P_03 | customData in messages is taken and ignored | M · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
+| TC_P_03 | customData in messages is taken and ignored | M · covered: [regression/ocpp201-remote-control.yaml#20](../scenarios/regression/ocpp201-remote-control.yaml) | M · not covered: No scenario yet: T155 |
 
 ### 2.0.1: Advanced Security
 
@@ -399,15 +399,15 @@ From OCPP 2.0.1 Edition 3, Part 5 (2024-05-06) and Part 6.
 | TC_C_40 | A group idToken from the local list stops the transaction | M · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
 | TC_C_43 | A group idToken with a bad status in the local list | M · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
 | TC_D_01 | SendLocalList with a full list | M · covered: [regression/ocpp201-authorization.yaml#1](../scenarios/regression/ocpp201-authorization.yaml) | M · covered: [citrineos/authorization.yaml#2](../scenarios/citrineos/authorization.yaml) |
-| TC_D_02 | SendLocalList differential update adds or changes entries | M · not covered: No scenario yet: T155 | M · covered: [citrineos/authorization.yaml#2](../scenarios/citrineos/authorization.yaml) |
-| TC_D_03 | SendLocalList differential update removes entries | M · not covered: No scenario yet: T155 | M · covered: [citrineos/authorization.yaml#2](../scenarios/citrineos/authorization.yaml) |
-| TC_D_04 | SendLocalList full with an empty list clears it | M · not covered: No scenario yet: T155 | M · covered: [citrineos/authorization.yaml#5](../scenarios/citrineos/authorization.yaml) |
-| TC_D_05 | SendLocalList differential with no entries | M · not covered: No scenario yet: T155 |  |
-| TC_D_06 | SendLocalList with a version that does not follow on | M · not covered: No scenario yet: T155 |  |
-| TC_D_07 | The local list survives a reboot | M · not covered: No scenario yet: T155 |  |
-| TC_D_08 | GetLocalListVersion reports the version | M · not covered: No scenario yet: T155 | C · covered: [citrineos/authorization.yaml#2](../scenarios/citrineos/authorization.yaml) |
+| TC_D_02 | SendLocalList differential update adds or changes entries | M · covered: [regression/ocpp201-authorization.yaml#5](../scenarios/regression/ocpp201-authorization.yaml) | M · covered: [citrineos/authorization.yaml#2](../scenarios/citrineos/authorization.yaml) |
+| TC_D_03 | SendLocalList differential update removes entries | M · covered: [regression/ocpp201-authorization.yaml#5](../scenarios/regression/ocpp201-authorization.yaml) | M · covered: [citrineos/authorization.yaml#2](../scenarios/citrineos/authorization.yaml) |
+| TC_D_04 | SendLocalList full with an empty list clears it | M · covered: [regression/ocpp201-authorization.yaml#5](../scenarios/regression/ocpp201-authorization.yaml) | M · covered: [citrineos/authorization.yaml#5](../scenarios/citrineos/authorization.yaml) |
+| TC_D_05 | SendLocalList differential with no entries | M · covered: [regression/ocpp201-authorization.yaml#5](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_D_06 | SendLocalList with a version that does not follow on | M · covered: [regression/ocpp201-authorization.yaml#5](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_D_07 | The local list survives a reboot | M · covered: [regression/ocpp201-authorization.yaml#5](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_D_08 | GetLocalListVersion reports the version | M · covered: [regression/ocpp201-authorization.yaml#5](../scenarios/regression/ocpp201-authorization.yaml) | C · covered: [citrineos/authorization.yaml#2](../scenarios/citrineos/authorization.yaml) |
 | TC_D_09 | The CSMS handles a station with no local list |  | M · covered: [citrineos/authorization.yaml#2](../scenarios/citrineos/authorization.yaml) |
-| TC_D_10 | GetLocalListVersion while the local list is disabled | M · not covered: No scenario yet: T155 |  |
+| TC_D_10 | GetLocalListVersion while the local list is disabled | M · covered: [regression/ocpp201-authorization.yaml#6](../scenarios/regression/ocpp201-authorization.yaml) |  |
 | TC_N_46 | ClearCustomerInformation also removes the idToken from the local list |  | M · not covered: No scenario yet: T155 |
 
 ### 2.0.1: Smart Charging
@@ -418,42 +418,42 @@ From OCPP 2.0.1 Edition 3, Part 5 (2024-05-06) and Part 6.
 | TC_K_10 | SetChargingProfile TxDefaultProfile on all EVSEs | M · covered: [regression/ocpp201-smart-charging.yaml#3](../scenarios/regression/ocpp201-smart-charging.yaml) | C · covered: [citrineos/smart-charging.yaml#4](../scenarios/citrineos/smart-charging.yaml) |
 | TC_K_60 | SetChargingProfile TxProfile for a running transaction | M · covered: [regression/ocpp201-smart-charging.yaml#1](../scenarios/regression/ocpp201-smart-charging.yaml) | M · covered: [citrineos/smart-charging.yaml#2](../scenarios/citrineos/smart-charging.yaml) |
 | TC_K_02 | SetChargingProfile TxProfile with no transaction: rejected | M · covered: [regression/ocpp201-smart-charging.yaml#2](../scenarios/regression/ocpp201-smart-charging.yaml) |  |
-| TC_K_11 | SetChargingProfile TxProfile on all EVSEs at once: rejected | M · not covered: No scenario yet: T155 |  |
+| TC_K_11 | SetChargingProfile TxProfile on all EVSEs at once: rejected | M · covered: [regression/ocpp201-smart-charging.yaml#7](../scenarios/regression/ocpp201-smart-charging.yaml) |  |
 | TC_K_03 | SetChargingProfile ChargingStationMaxProfile | M · covered: [regression/ocpp201-smart-charging.yaml#3](../scenarios/regression/ocpp201-smart-charging.yaml) | M · covered: [citrineos/smart-charging.yaml#4](../scenarios/citrineos/smart-charging.yaml) |
-| TC_K_19 | SetChargingProfile with a Recurring profile | M · not covered: No scenario yet: T155 | M · covered: [citrineos/smart-charging.yaml#4](../scenarios/citrineos/smart-charging.yaml) |
-| TC_K_12 | SetChargingProfile with a rate unit the station does not support | C · not covered: No scenario yet: T155 |  |
-| TC_K_13 | Charging profiles survive a reboot | M · not covered: No scenario yet: T155 |  |
+| TC_K_19 | SetChargingProfile with a Recurring profile | M · covered: [regression/ocpp201-smart-charging.yaml#7](../scenarios/regression/ocpp201-smart-charging.yaml) | M · covered: [citrineos/smart-charging.yaml#4](../scenarios/citrineos/smart-charging.yaml) |
+| TC_K_12 | SetChargingProfile with a rate unit the station does not support | C · covered: [regression/ocpp201-smart-charging.yaml#11](../scenarios/regression/ocpp201-smart-charging.yaml) |  |
+| TC_K_13 | Charging profiles survive a reboot | M · covered: [regression/ocpp201-smart-charging.yaml#7](../scenarios/regression/ocpp201-smart-charging.yaml) |  |
 | TC_K_14 | SetChargingProfile on an EVSE that does not exist | M · covered: [regression/ocpp201-smart-charging.yaml#2](../scenarios/regression/ocpp201-smart-charging.yaml) |  |
-| TC_K_28 | A TxDefaultProfile set while a transaction runs applies to it | M · not covered: No scenario yet: T155 |  |
+| TC_K_28 | A TxDefaultProfile set while a transaction runs applies to it | M · covered: [regression/ocpp201-smart-charging.yaml#12](../scenarios/regression/ocpp201-smart-charging.yaml) |  |
 | TC_K_15 | The CSMS handles a station without smart charging |  | M · not covered: No scenario yet: T155 |
 | TC_K_16 | SetChargingProfile TxProfile for an unknown transaction | M · covered: [regression/ocpp201-smart-charging.yaml#2](../scenarios/regression/ocpp201-smart-charging.yaml) |  |
-| TC_K_21 | A profile takes effect from its validFrom | M · not covered: No scenario yet: T155 |  |
-| TC_K_22 | A profile stops at its validTo | M · not covered: No scenario yet: T155 |  |
-| TC_K_23 | A profile follows its startSchedule | M · not covered: No scenario yet: T155 |  |
+| TC_K_21 | A profile takes effect from its validFrom | M · covered: [regression/ocpp201-smart-charging.yaml#12](../scenarios/regression/ocpp201-smart-charging.yaml) |  |
+| TC_K_22 | A profile stops at its validTo | M · covered: [regression/ocpp201-smart-charging.yaml#12](../scenarios/regression/ocpp201-smart-charging.yaml) |  |
+| TC_K_23 | A profile follows its startSchedule | M · covered: [regression/ocpp201-smart-charging.yaml#13](../scenarios/regression/ocpp201-smart-charging.yaml) |  |
 | TC_K_70 | The CSMS sets several profiles on one station |  | M · covered: [citrineos/smart-charging.yaml#5](../scenarios/citrineos/smart-charging.yaml) |
-| TC_K_04 | SetChargingProfile with the same id replaces the profile | M · not covered: No scenario yet: T155 | M · covered: [citrineos/smart-charging.yaml#5](../scenarios/citrineos/smart-charging.yaml) |
+| TC_K_04 | SetChargingProfile with the same id replaces the profile | M · covered: [regression/ocpp201-smart-charging.yaml#7](../scenarios/regression/ocpp201-smart-charging.yaml) | M · covered: [citrineos/smart-charging.yaml#5](../scenarios/citrineos/smart-charging.yaml) |
 | TC_K_37 | RequestStartTransaction with a charging profile | M · covered: [regression/ocpp201-smart-charging.yaml#5](../scenarios/regression/ocpp201-smart-charging.yaml) | M · covered: [citrineos/smart-charging.yaml#3](../scenarios/citrineos/smart-charging.yaml) |
-| TC_K_39 | GetCompositeSchedule with no profile installed | M · not covered: No scenario yet: T155 |  |
-| TC_K_40 | GetCompositeSchedule stacks profiles by stackLevel | M · not covered: No scenario yet: T155 |  |
+| TC_K_39 | GetCompositeSchedule with no profile installed | M · covered: [regression/ocpp201-smart-charging.yaml#10](../scenarios/regression/ocpp201-smart-charging.yaml) |  |
+| TC_K_40 | GetCompositeSchedule stacks profiles by stackLevel | M · covered: [regression/ocpp201-smart-charging.yaml#10](../scenarios/regression/ocpp201-smart-charging.yaml) |  |
 | TC_K_41 | GetCompositeSchedule combines profile purposes | M · covered: [regression/ocpp201-smart-charging.yaml#3](../scenarios/regression/ocpp201-smart-charging.yaml) |  |
-| TC_K_42 | GetCompositeSchedule with a rate unit the station does not support | C · not covered: No scenario yet: T155 |  |
+| TC_K_42 | GetCompositeSchedule with a rate unit the station does not support | C · covered: [regression/ocpp201-smart-charging.yaml#11](../scenarios/regression/ocpp201-smart-charging.yaml) |  |
 | TC_K_43 | The CSMS asks for the composite schedule of one EVSE |  | M · covered: [citrineos/smart-charging.yaml#1](../scenarios/citrineos/smart-charging.yaml) |
 | TC_K_44 | The CSMS asks for the composite schedule of the station |  | M · covered: [citrineos/smart-charging.yaml#4](../scenarios/citrineos/smart-charging.yaml) |
-| TC_K_47 | GetCompositeSchedule for an unknown EVSE | M · not covered: No scenario yet: T155 |  |
+| TC_K_47 | GetCompositeSchedule for an unknown EVSE | M · covered: [regression/ocpp201-smart-charging.yaml#10](../scenarios/regression/ocpp201-smart-charging.yaml) |  |
 | TC_K_29 | GetChargingProfiles for EVSE 0 | M · covered: [regression/ocpp201-smart-charging.yaml#4](../scenarios/regression/ocpp201-smart-charging.yaml) | M · covered: [citrineos/smart-charging.yaml#1](../scenarios/citrineos/smart-charging.yaml) |
 | TC_K_30 | GetChargingProfiles for one EVSE | M · covered: [regression/ocpp201-smart-charging.yaml#4](../scenarios/regression/ocpp201-smart-charging.yaml) | M · covered: [citrineos/smart-charging.yaml#5](../scenarios/citrineos/smart-charging.yaml) |
 | TC_K_31 | GetChargingProfiles without an EVSE | M · covered: [regression/ocpp201-smart-charging.yaml#4](../scenarios/regression/ocpp201-smart-charging.yaml) | M · covered: [citrineos/smart-charging.yaml#5](../scenarios/citrineos/smart-charging.yaml) |
 | TC_K_32 | GetChargingProfiles by profile id | M · covered: [regression/ocpp201-smart-charging.yaml#4](../scenarios/regression/ocpp201-smart-charging.yaml) | M · covered: [citrineos/smart-charging.yaml#5](../scenarios/citrineos/smart-charging.yaml) |
-| TC_K_33 | GetChargingProfiles by EVSE and stackLevel | M · not covered: No scenario yet: T155 | M · covered: [citrineos/smart-charging.yaml#5](../scenarios/citrineos/smart-charging.yaml) |
-| TC_K_34 | GetChargingProfiles by EVSE and limit source | M · not covered: No scenario yet: T155 | M · covered: [citrineos/smart-charging.yaml#5](../scenarios/citrineos/smart-charging.yaml) |
-| TC_K_35 | GetChargingProfiles by EVSE and purpose | M · not covered: No scenario yet: T155 | M · covered: [citrineos/smart-charging.yaml#5](../scenarios/citrineos/smart-charging.yaml) |
-| TC_K_36 | GetChargingProfiles by EVSE, purpose and stackLevel | M · not covered: No scenario yet: T155 | M · covered: [citrineos/smart-charging.yaml#5](../scenarios/citrineos/smart-charging.yaml) |
+| TC_K_33 | GetChargingProfiles by EVSE and stackLevel | M · covered: [regression/ocpp201-smart-charging.yaml#8](../scenarios/regression/ocpp201-smart-charging.yaml) | M · covered: [citrineos/smart-charging.yaml#5](../scenarios/citrineos/smart-charging.yaml) |
+| TC_K_34 | GetChargingProfiles by EVSE and limit source | M · covered: [regression/ocpp201-smart-charging.yaml#8](../scenarios/regression/ocpp201-smart-charging.yaml) | M · covered: [citrineos/smart-charging.yaml#5](../scenarios/citrineos/smart-charging.yaml) |
+| TC_K_35 | GetChargingProfiles by EVSE and purpose | M · covered: [regression/ocpp201-smart-charging.yaml#8](../scenarios/regression/ocpp201-smart-charging.yaml) | M · covered: [citrineos/smart-charging.yaml#5](../scenarios/citrineos/smart-charging.yaml) |
+| TC_K_36 | GetChargingProfiles by EVSE, purpose and stackLevel | M · covered: [regression/ocpp201-smart-charging.yaml#8](../scenarios/regression/ocpp201-smart-charging.yaml) | M · covered: [citrineos/smart-charging.yaml#5](../scenarios/citrineos/smart-charging.yaml) |
 | TC_K_05 | ClearChargingProfile by profile id | M · covered: [regression/ocpp201-smart-charging.yaml#1](../scenarios/regression/ocpp201-smart-charging.yaml) | M · covered: [citrineos/smart-charging.yaml#1](../scenarios/citrineos/smart-charging.yaml) |
 | TC_K_06 | ClearChargingProfile by stackLevel and purpose, one match | M · covered: [regression/ocpp201-smart-charging.yaml#4](../scenarios/regression/ocpp201-smart-charging.yaml) | M · covered: [citrineos/smart-charging.yaml#5](../scenarios/citrineos/smart-charging.yaml) |
-| TC_K_07 | ClearChargingProfile by a stackLevel and purpose that match nothing | M · not covered: No scenario yet: T155 |  |
+| TC_K_07 | ClearChargingProfile by a stackLevel and purpose that match nothing | M · covered: [regression/ocpp201-smart-charging.yaml#9](../scenarios/regression/ocpp201-smart-charging.yaml) |  |
 | TC_K_08 | ClearChargingProfile when no profile is installed | M · covered: [regression/ocpp201-smart-charging.yaml#4](../scenarios/regression/ocpp201-smart-charging.yaml) | M · covered: [citrineos/smart-charging.yaml#5](../scenarios/citrineos/smart-charging.yaml) |
-| TC_K_09 | ClearChargingProfile of a TxDefaultProfile during a transaction | M · not covered: No scenario yet: T155 |  |
-| TC_K_24 | ClearChargingProfile by stackLevel and purpose, several matches | C · not covered: No scenario yet: T155 |  |
+| TC_K_09 | ClearChargingProfile of a TxDefaultProfile during a transaction | M · covered: [regression/ocpp201-smart-charging.yaml#9](../scenarios/regression/ocpp201-smart-charging.yaml) |  |
+| TC_K_24 | ClearChargingProfile by stackLevel and purpose, several matches | C · covered: [regression/ocpp201-smart-charging.yaml#9](../scenarios/regression/ocpp201-smart-charging.yaml) |  |
 
 ### 2.0.1: Reservation
 
@@ -472,17 +472,17 @@ From OCPP 2.0.1 Edition 3, Part 5 (2024-05-06) and Part 6.
 | TC_H_19 | A reserved EVSE used by an idToken of the same group | M · covered: [regression/ocpp201-reservation.yaml#5](../scenarios/regression/ocpp201-reservation.yaml) | M · covered: [citrineos/reservation.yaml#5](../scenarios/citrineos/reservation.yaml) |
 | TC_H_08 | ReserveNow without an EVSE accepted | C · covered: [regression/ocpp201-reservation.yaml#6](../scenarios/regression/ocpp201-reservation.yaml) | C · covered: [citrineos/reservation.yaml#4](../scenarios/citrineos/reservation.yaml) |
 | TC_H_09 | ReserveNow without an EVSE when all are reserved | C · covered: [regression/ocpp201-reservation.yaml#6](../scenarios/regression/ocpp201-reservation.yaml) |  |
-| TC_H_10 | ReserveNow without an EVSE when all are in use | C · not covered: No scenario yet: T155 |  |
-| TC_H_12 | ReserveNow without an EVSE when all are unavailable | C · not covered: No scenario yet: T155 |  |
+| TC_H_10 | ReserveNow without an EVSE when all are in use | C · covered: [regression/ocpp201-reservation.yaml#7](../scenarios/regression/ocpp201-reservation.yaml) |  |
+| TC_H_12 | ReserveNow without an EVSE when all are unavailable | C · covered: [regression/ocpp201-reservation.yaml#7](../scenarios/regression/ocpp201-reservation.yaml) |  |
 | TC_H_13 | ReserveNow without an EVSE rejected | C · covered: [regression/ocpp201-reservation.yaml#6](../scenarios/regression/ocpp201-reservation.yaml) |  |
 | TC_H_14 | Unspecified reservations fill the EVSEs that are free | C · not covered: No scenario yet: T155 | C · covered: [citrineos/reservation.yaml#4](../scenarios/citrineos/reservation.yaml) |
 | TC_H_24 | An unspecified reservation used by an idToken of the same group | C · not covered: No scenario yet: T155 |  |
-| TC_H_15 | ReserveNow for a connector type accepted | C · not covered: No scenario yet: T155 | C · covered: [citrineos/reservation.yaml#4](../scenarios/citrineos/reservation.yaml) |
-| TC_H_16 | Reservations for a connector type fill the connectors of that type | C · not covered: No scenario yet: T155 |  |
+| TC_H_15 | ReserveNow for a connector type accepted | C · covered: [regression/ocpp201-reservation.yaml#8](../scenarios/regression/ocpp201-reservation.yaml) | C · covered: [citrineos/reservation.yaml#4](../scenarios/citrineos/reservation.yaml) |
+| TC_H_16 | Reservations for a connector type fill the connectors of that type | C · covered: [regression/ocpp201-reservation.yaml#8](../scenarios/regression/ocpp201-reservation.yaml) |  |
 | TC_H_17 | CancelReservation accepted | M · covered: [regression/ocpp201-reservation.yaml#4](../scenarios/regression/ocpp201-reservation.yaml) | M · covered: [citrineos/reservation.yaml#2](../scenarios/citrineos/reservation.yaml) |
-| TC_H_18 | CancelReservation of an unknown reservation rejected | M · not covered: No scenario yet: T155 |  |
+| TC_H_18 | CancelReservation of an unknown reservation rejected | M · covered: [regression/ocpp201-reservation.yaml#8](../scenarios/regression/ocpp201-reservation.yaml) |  |
 | TC_H_20 | The station cancels a reservation when the EVSE faults |  | M · covered: [citrineos/reservation.yaml#6](../scenarios/citrineos/reservation.yaml) |
-| TC_H_21 | The station cancels a reservation when the EVSE becomes unavailable | M · not covered: No scenario yet: T155 |  |
+| TC_H_21 | The station cancels a reservation when the EVSE becomes unavailable | M · covered: [regression/ocpp201-reservation.yaml#9](../scenarios/regression/ocpp201-reservation.yaml) |  |
 
 ### 2.0.1: Outside these profiles
 
