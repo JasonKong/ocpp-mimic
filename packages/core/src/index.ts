@@ -99,6 +99,7 @@ export * from './meter.js';
 export * from './ev.js';
 export * from './charging-profile.js';
 export * from './firmware.js';
+export * from './trim.js';
 export * from './security-events.js';
 export * from './certificates.js';
 export * from './injections.js';

@@ -62,6 +62,25 @@ export function isHttpLocation(location: string): boolean {
 }
 
 /**
+ * The first run of digits with dots between them (`2.5.1` in `fw-2.5.1.bin`), found
+ * without a backtracking regular expression: the location comes from the CSMS.
+ */
+function dottedVersionIn(text: string): string | undefined {
+  for (const token of text.split(/[^\d.]/)) {
+    let run: string[] = [];
+    for (const part of [...token.split('.'), '']) {
+      if (part !== '') {
+        run.push(part);
+        continue;
+      }
+      if (run.length >= 2) return run.join('.');
+      run = [];
+    }
+  }
+  return undefined;
+}
+
+/**
  * The firmware version a location installs: the version in its file name
  * (`fw-2.5.1.bin` → `2.5.1`), else the current version with `-updated`.
  */
@@ -71,9 +90,7 @@ export function firmwareVersionFrom(location: string, current: string | undefine
       .split(/[/?#]/)
       .filter((part) => part !== '')
       .at(-1) ?? '';
-  const match = /(\d+(?:\.\d+)+)/.exec(file);
-  if (match?.[1] !== undefined) return match[1];
-  return `${current ?? '0.0.0'}-updated`;
+  return dottedVersionIn(file) ?? `${current ?? '0.0.0'}-updated`;
 }
 
 /** `diagnostics-20261114T100000Z.log` for the given moment. */

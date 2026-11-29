@@ -2,8 +2,8 @@
  * Files ocpp-mimic reads whole into memory, with a size limit so a huge or
  * wrong file is refused with a clear message instead of exhausting memory.
  */
-import { readFileSync, statSync } from 'node:fs';
-import { readFile, stat } from 'node:fs/promises';
+import { closeSync, fstatSync, openSync, readFileSync } from 'node:fs';
+import { open } from 'node:fs/promises';
 
 /** Scenarios, personas, load plans, tariffs, import mappings, PEM files. */
 export const CONFIG_FILE_LIMIT = 8 * 1024 * 1024;
@@ -19,20 +19,29 @@ function check(size: number, limit: number): void {
   }
 }
 
+/** A file's bytes, if it is at most `limit` bytes; sized and read through one handle. */
+export async function readBytesLimited(path: string, limit: number): Promise<Buffer> {
+  const handle = await open(path, 'r');
+  try {
+    check((await handle.stat()).size, limit);
+    return await handle.readFile();
+  } finally {
+    await handle.close();
+  }
+}
+
 /** A text file, if it is at most `limit` bytes. */
 export async function readTextLimited(path: string, limit: number): Promise<string> {
-  check((await stat(path)).size, limit);
-  return readFile(path, 'utf8');
+  return (await readBytesLimited(path, limit)).toString('utf8');
 }
 
-/** A file's bytes, if it is at most `limit` bytes. */
-export async function readBytesLimited(path: string, limit: number): Promise<Buffer> {
-  check((await stat(path)).size, limit);
-  return readFile(path);
-}
-
-/** A text file, if it is at most `limit` bytes, read synchronously. */
+/** A text file, if it is at most `limit` bytes, read synchronously through one descriptor. */
 export function readTextLimitedSync(path: string, limit: number): string {
-  check(statSync(path).size, limit);
-  return readFileSync(path, 'utf8');
+  const fd = openSync(path, 'r');
+  try {
+    check(fstatSync(fd).size, limit);
+    return readFileSync(fd, 'utf8');
+  } finally {
+    closeSync(fd);
+  }
 }

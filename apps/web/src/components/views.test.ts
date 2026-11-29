@@ -29,12 +29,15 @@ import TransactionEvents from './TransactionEvents.vue';
 const render = (component: Component, props: Record<string, unknown>) =>
   renderToString(createSSRApp({ render: () => h(component, props) }));
 /** The visible text, whitespace collapsed. */
-const text = (html: string) =>
-  html
-    .replace(/<!--.*?-->/g, '')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+const text = (html: string) => {
+  // Comments and tags out until none is left, so a removal cannot leave a new one behind.
+  let visible = html;
+  for (let previous = ''; previous !== visible;) {
+    previous = visible;
+    visible = visible.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]*>/g, ' ');
+  }
+  return visible.replace(/\s+/g, ' ').trim();
+};
 
 const station201: StationSnapshot = {
   id: 'SIM-201',
