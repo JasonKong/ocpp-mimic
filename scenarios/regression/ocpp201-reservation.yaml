@@ -22,7 +22,7 @@ steps:
       payload: { eventType: Started, reservationId: 1, idToken: { idToken: TAG-R } }
   - expectStation: { reservations: [] }
 ---
-name: TC_H_03_CS, TC_H_04_CS, TC_H_05_CS and TC_H_06_CS ReserveNow on an EVSE that is not Available
+name: TC_H_03_CS, TC_H_04_CS and TC_H_06_CS ReserveNow on an EVSE that is not Available
 station: { id: REG201-RES-BUSY, persona: regression-2.0.1 }
 steps:
   - csmsCall:

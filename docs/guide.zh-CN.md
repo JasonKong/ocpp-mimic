@@ -698,6 +698,8 @@ CSMS 步骤（`csmsCall`、`csmsReply`）只能配合内置 CSMS 使用；测你
 
 桩由 EVSE 和连接器组成，有带标准控制器组件的 Device Model，交易通过 TransactionEvent 上报。已覆盖：配置管理（启动、报告、变量、网络配置、重置）、授权（本地列表、缓存）、可用性、可配置开始和结束点的交易、远程控制、电表值、智能充电、预约、固件、日志、安全等级和证书，以及车辆的 ISO 15118 充电需求。显示消息、监控、外部充电限值、ISO 15118 证书和本地控制器不在范围内，一律回复 NotSupported。CSMS 用 SetVariables 设置的变量会像 1.6 的 ChangeConfiguration 一样改变桩的行为；你也可以在 persona 或桩的 `deviceModel`、Web UI 的 Device Model 浏览器，或 `PATCH /api/stations/<id>/device-model` 里设置。
 
+场景覆盖了 OCA 的哪些测试用例（OCPP 2.0.1 Part 6），见 [conformance.md](conformance.md)：ocpp-mimic 实现的认证配置（Core、Advanced Security、Local Authorization List Management、Smart Charging 和 Reservation）里的每个测试用例，分充电桩（`_CS`）和 CSMS（`_CSMS`）两个方向，列出覆盖它的场景，或者没有覆盖的原因。场景名以测试用例 ID 开头（例如 `TC_B_01_CS`）就计入。这个页面由 `node tools/conformance.mjs` 从 `conformance/ocpp201.yaml` 生成；场景引用了矩阵里没有的测试用例，或者已覆盖的测试用例失去了场景，CI 都会失败。
+
 ### OCPP 2.1
 
 2.1 桩保留 2.0.1 的全部功能，另外增加：

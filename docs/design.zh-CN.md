@@ -1924,6 +1924,8 @@ M12 之后确定：度量 ocpp-mimic 覆盖了多少 OCPP，并让 CSMS 团队�
 | T160 | #96 | Web UI 显示安全状态：桩详情显示 Security Profile、已安装的证书、最近的安全事件和最后一次连接错误，并可以触发一个安全事件 |
 | T161 | #353 | M13 验收 |
 
+- 已实现（T153）：`conformance/ocpp201.yaml` 列出 Part 5 里 Core、Advanced Security、Local Authorization List Management、Smart Charging 和 Reservation 五个配置的 333 个测试用例（OCPP 2.0.1 Edition 3），按 OCTT ID 列出，并附 ocpp-mimic 自己写的一句话摘要。每个用例按 Part 5 标注的 M 或 C、以及 Part 6 中实际存在的方向，列出 `cs` 和 `csms` 两个方向，共 484 个。没有标状态的方向视为已覆盖，由名称以其 ID 开头的 2.0.1 场景覆盖（场景的版本取第一个桩的 persona 的版本）；其余标为 `not-covered`，留给 T155。`otherProfiles` 收录了 8 个场景已经覆盖、但属于 Advanced Device Management、ISO 15118 Support 或不在 Part 5 列表里的测试用例；requirement `-` 表示 Part 5 没有列出的方向（TC_G_20_CS、TC_M_12_CSMS）；这两类都不计入各配置的统计。`tools/conformance.mjs` 用 `scenarios/regression`、`scenarios/citrineos` 和 `scenarios/steve` 的场景检查矩阵，并写出 `docs/conformance.md`；在 CI 的 check 任务里用 `--check` 运行，场景引用了矩阵里没有的测试用例、已覆盖的方向没有场景、缺少原因、或者页面过期时都会失败。T153 时的覆盖情况：309 个 `_CS` 方向中 92 个，175 个 `_CSMS` 方向中 114 个。有两个场景名是错的：Part 6 没有 TC_A_03_CS（这个场景对内置 CSMS 执行的是 TC_A_03_CSMS），TC_H_05 在 Part 5 的 Reservation 列表里没有要求，Part 6 也没有对应的测试用例。TC_F_06 在 Part 5 里只有硬件条件，没有 M 或 C，所以两个方向都记为 C。
+
 ## 观测与 UI
 
 UI 只是引擎 API 的一个客户端，所有操作都能通过 REST / WebSocket API 和 CLI 完成。
