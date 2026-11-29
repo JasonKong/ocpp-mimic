@@ -1,0 +1,11 @@
+# regression-1.6 that follows the Security Whitepaper's firmware rules to the
+# letter: the plain UpdateFirmware is refused with NotSupported (L01.FR.20),
+# and connectors not in use show Unavailable while an update waits for the
+# transactions to end (L01.FR.07). Two connectors, so one can be held while
+# the other charges.
+persona: firmware-strict-1.6
+extends: regression-1.6
+description: regression-1.6 with two connectors and the whitepaper's strict firmware rules
+connectors: 2
+firmware:
+  strictWhitepaper: true

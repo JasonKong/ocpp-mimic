@@ -928,7 +928,7 @@ cases:
   TC_L_18:
     profile: Core
     summary: UpdateFirmware without a signing certificate and signature
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_L_12:
     profile: Core
     summary: 'Firmware waits for the transaction, new sessions allowed'
@@ -945,7 +945,7 @@ cases:
   TC_L_15:
     profile: Core
     summary: 'Installation waits for the transaction, no new sessions'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_L_16:
     profile: Core
     summary: Firmware installed while a transaction runs

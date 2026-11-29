@@ -69,6 +69,11 @@ export interface StationState {
   readonly scheduledAvailability?: Availability;
   /** What was last reported for connectorId 0. */
   readonly reported?: ReportedStatus;
+  /**
+   * A firmware update waits for the transactions to end: connectors not in use
+   * show Unavailable until it is installed or abandoned (L01.FR.07).
+   */
+  readonly firmwarePending?: boolean;
 }
 
 /** Input events. `connectorId` 0 addresses the whole charge point where allowed. */
@@ -83,7 +88,8 @@ export type DeviceEvent =
   | { type: 'EvSuspend' | 'EvResume' | 'EvseSuspend' | 'EvseResume'; connectorId: number }
   | ({ type: 'FaultRaised'; connectorId: number } & Fault)
   | { type: 'FaultCleared'; connectorId: number }
-  | { type: 'ChangeAvailability'; connectorId: number; availability: Availability };
+  | { type: 'ChangeAvailability'; connectorId: number; availability: Availability }
+  | { type: 'FirmwarePending'; pending: boolean };
 
 export interface ReduceResult {
   state: StationState;
@@ -149,6 +155,9 @@ export function connectorStatus(connector: ConnectorState, station: StationState
   const fault = connector.fault ?? station.fault;
   if (fault !== undefined) return withFault('Faulted', fault);
   if (connector.availability === 'Inoperative') return withFault('Unavailable', undefined);
+  if (station.firmwarePending === true && connector.transactionId === undefined) {
+    return withFault('Unavailable', undefined);
+  }
   if (connector.transactionId !== undefined) {
     // Unplugged during a transaction: the EV side disconnected and the transaction is stopping.
     if (!connector.plugged) return withFault('Finishing', undefined);
@@ -244,6 +253,10 @@ function applyEvent(
   station: StationState,
   event: Exclude<DeviceEvent, { type: 'ReportAll' }>,
 ): { station: StationState; changeAvailability?: 'Accepted' | 'Scheduled' } {
+  if (event.type === 'FirmwarePending') {
+    const { firmwarePending: _, ...rest } = station;
+    return { station: event.pending ? { ...station, firmwarePending: true } : rest };
+  }
   const target = (connector: ConnectorState) => connector.connectorId === event.connectorId;
   const update = (fn: (connector: ConnectorState) => ConnectorState) => ({
     station: updateConnectors(station, target, fn),
@@ -323,7 +336,7 @@ function applyEvent(
 }
 
 function validationError(station: StationState, event: DeviceEvent): string | undefined {
-  if (event.type === 'ReportAll') return undefined;
+  if (event.type === 'ReportAll' || event.type === 'FirmwarePending') return undefined;
   const allowsWholeStation =
     event.type === 'FaultRaised' ||
     event.type === 'FaultCleared' ||

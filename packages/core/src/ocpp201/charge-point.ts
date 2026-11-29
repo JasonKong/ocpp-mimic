@@ -765,8 +765,20 @@ export function createChargePoint201(options: ChargePoint201Options): ChargePoin
     restore: options.restore?.security,
     reconnect: () => options.reconnect?.(),
     reboot: () => rebootForFirmware(),
+    transactionsRunning: () => transactions.size > 0,
     noTransactions: async () => {
+      // Without AllowNewSessionsPendingFirmwareUpdate, EVSEs not in use wait Unavailable (L01.FR.07).
+      if (
+        transactions.size > 0 &&
+        dmValue('ChargingStation', 'AllowNewSessionsPendingFirmwareUpdate') !== 'true'
+      ) {
+        applyDevice({ type: 'FirmwarePending', pending: true });
+      }
       while (transactions.size > 0) await timers.delay(1000);
+    },
+    firmwareAbandoned: () => {
+      if (station.firmwarePending === true)
+        applyDevice({ type: 'FirmwarePending', pending: false });
     },
     diagnostics: () => diagnosticsText(),
     v21,
@@ -2815,6 +2827,11 @@ export function createChargePoint201(options: ChargePoint201Options): ChargePoin
 
   /** Reboots to activate installed firmware; installing waited for the transactions. */
   function rebootForFirmware(): void {
+    // The hold ends with the reboot, whose boot reports every status anew.
+    if (station.firmwarePending === true) {
+      const { firmwarePending: _, ...rest } = station;
+      station = rest;
+    }
     bootReason = 'FirmwareUpdate';
     security.rebooting();
     options.restart?.(timing.resetDowntimeMs.Hard);

@@ -101,6 +101,8 @@ const commonFields = {
       signature: oneOf(['succeed', 'fail']),
       installVerification: oneOf(['succeed', 'fail']),
       transfer: oneOf(['simulated', 'real']),
+      strictWhitepaper: boolean(),
+      unsigned: oneOf(['accept', 'refuse']),
     },
   ),
   evs: record(
@@ -358,6 +360,8 @@ function firmwareFrom(
     ...(firmware.installVerification !== undefined && {
       installVerification: firmware.installVerification,
     }),
+    ...(firmware.strictWhitepaper !== undefined && { strictWhitepaper: firmware.strictWhitepaper }),
+    ...(firmware.unsigned !== undefined && { unsigned: firmware.unsigned }),
   };
 }
 

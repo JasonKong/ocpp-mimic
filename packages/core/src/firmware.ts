@@ -17,6 +17,14 @@ export interface FirmwareSettings {
   signature: StepOutcome;
   /** Whether the installed firmware passes its verification (else InstallVerificationFailed). */
   installVerification: StepOutcome;
+  /**
+   * 1.6: follow the Security Whitepaper strictly: plain UpdateFirmware gets
+   * CALLERROR NotSupported (L01.FR.20), and connectors not in use show
+   * Unavailable while an update waits for transactions to end (L01.FR.07).
+   */
+  strictWhitepaper: boolean;
+  /** 2.x: `refuse` answers an UpdateFirmware without signingCertificate and signature Rejected. */
+  unsigned: 'accept' | 'refuse';
 }
 
 export const DEFAULT_FIRMWARE_SETTINGS: FirmwareSettings = {
@@ -28,6 +36,8 @@ export const DEFAULT_FIRMWARE_SETTINGS: FirmwareSettings = {
   upload: 'succeed',
   signature: 'succeed',
   installVerification: 'succeed',
+  strictWhitepaper: false,
+  unsigned: 'accept',
 };
 
 /**

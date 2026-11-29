@@ -104,6 +104,8 @@ export function standardVariables(input: StandardVariablesInput): VariableDefini
     variable(station, 'Available', 'boolean', ro('true')),
     variable(station, 'Problem', 'boolean', ro(), dynamic),
     variable(station, 'SupplyPhases', 'integer', ro('3')),
+    // L01.FR.07: false makes EVSEs not in use Unavailable while an installation waits.
+    variable(station, 'AllowNewSessionsPendingFirmwareUpdate', 'boolean', rw('false')),
 
     variable(comm, 'HeartbeatInterval', 'integer', rw('300'), { unit: 's', minLimit: 0 }),
     variable(comm, 'MessageTimeout', 'integer', ro('30'), { instance: 'Default', unit: 's' }),

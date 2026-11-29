@@ -1978,6 +1978,72 @@ describe('signed firmware update', () => {
     );
   });
 
+  /** A station charging on connector 1, then asked for a signed update. */
+  async function updateWhileCharging(firmware: Partial<SetupOptions['firmware']> = {}) {
+    const h = setup(options({ firmware: { downloadMs: 1000, installMs: 1000, ...firmware } }));
+    await h.boot();
+    await h.csmsCall('RemoteStartTransaction', { idTag: 'REMOTE', connectorId: 1 });
+    h.cp.plugIn(1);
+    await h.advance(2000);
+    expect(h.cp.snapshot().connectors.find((c) => c.connectorId === 1)?.status).toBe('Charging');
+    const mark = h.frames.length;
+    expect(await update(h)).toEqual({ status: 'Accepted' });
+    await h.advance(5000);
+    return { h, mark };
+  }
+
+  it('strict whitepaper: holds the free connectors Unavailable while the update waits (L01.FR.07)', async () => {
+    const { h, mark } = await updateWhileCharging({ strictWhitepaper: true });
+    expect(statuses(h, mark).at(-1)).toBe('SignatureVerified');
+    expect(h.statuses(mark)).toEqual(['2:Unavailable']);
+    // No new session meanwhile.
+    expect(await h.csmsCall('RemoteStartTransaction', { idTag: 'OTHER', connectorId: 2 })).toEqual({
+      status: 'Rejected',
+    });
+    // The transaction ends: its connector is held too, and the update goes on.
+    h.cp.unplug(1);
+    await h.advance(5000);
+    await h.advance(5000);
+    expect(h.statuses(mark)).toEqual(['2:Unavailable', '1:Finishing', '1:Unavailable']);
+    expect(statuses(h).at(-1)).toBe('InstallRebooting');
+    expect(h.restarts).toHaveLength(1);
+    // After the reboot every connector is Available again.
+    h.cp.disconnected();
+    const rebooted = h.frames.length;
+    await h.boot();
+    expect(h.statuses(rebooted)).toEqual(['0:Available', '1:Available', '2:Available']);
+  });
+
+  it('strict whitepaper: refuses the plain UpdateFirmware (L01.FR.20); otherwise the connectors stay as they are', async () => {
+    const strict = setup(options({ firmware: { strictWhitepaper: true } }));
+    await strict.boot();
+    expect(
+      await strict.csmsCall('UpdateFirmware', {
+        location: 'ftp://fw.example.com/fw-3.0.0.bin',
+        retrieveDate: new Date(strict.clock.now()).toISOString(),
+      }),
+    ).toMatchObject({ errorCode: 'NotSupported' });
+    const { h, mark } = await updateWhileCharging();
+    expect(statuses(h, mark).at(-1)).toBe('SignatureVerified');
+    expect(h.statuses(mark)).toEqual([]);
+  });
+
+  it('strict whitepaper: frees the held connectors when the installation fails', async () => {
+    const { h, mark } = await updateWhileCharging({ strictWhitepaper: true, install: 'fail' });
+    h.cp.unplug(1);
+    await h.advance(5000);
+    await h.advance(5000);
+    expect(statuses(h).at(-1)).toBe('InstallationFailed');
+    expect(h.statuses(mark)).toEqual([
+      '2:Unavailable',
+      '1:Finishing',
+      '1:Unavailable',
+      '1:Available',
+      '2:Available',
+    ]);
+    expect(h.restarts).toHaveLength(0);
+  });
+
   it('refuses a signing certificate not from a manufacturer root, and stops on a bad signature', async () => {
     const h = setup(options());
     await h.boot();
