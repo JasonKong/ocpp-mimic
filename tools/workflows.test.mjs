@@ -127,6 +127,20 @@ describe('the workflows', () => {
     ]);
   });
 
+  it('attest the release package and attach its sigstore bundle to the GitHub Release', () => {
+    const release = readFileSync(join(dir, 'release.yml'), 'utf8');
+    const job = jobsOf(release).find((j) => j.name === 'github-release');
+    assert.ok(job, 'release.yml has a github-release job');
+    assert.match(job.text, /id-token: write/);
+    assert.match(job.text, /attestations: write/);
+    assert.match(
+      job.text,
+      /attest-build-provenance@[0-9a-f]{40}[\s\S]*subject-path: release\/ocpp-mimic-\*\.tgz/,
+    );
+    assert.match(job.text, /BUNDLE: \$\{\{ steps\.attest\.outputs\.bundle-path \}\}/);
+    assert.match(job.text, /gh release create[\s\S]*\.tgz\.sigstore\.json/);
+  });
+
   it('turn off the pnpm cache in jobs that set up Node.js without pnpm', () => {
     const problems = readdirSync(dir)
       .filter((f) => /\.ya?ml$/.test(f))

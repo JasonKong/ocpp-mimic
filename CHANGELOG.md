@@ -6,6 +6,7 @@ Every user-visible change to ocpp-mimic is listed here, newest first. The format
 
 ### Added
 
+- **An attestation for the release's package**: each GitHub Release attests `ocpp-mimic-<version>.tgz` and attaches its sigstore bundle. SECURITY.md says how to verify the npm package, the release's package and the Docker image, and links to private vulnerability reporting.
 - **`ocpp-mimic adversarial`**: the adversarial pack, 19 cases of stations that misbehave on purpose (another station's id, two connections with one id, someone else's transaction, impossible readings, replays, downgrades, oversized and malformed frames, injection probes with a marker, floods and slow clients), judged pass, fail, observed or skipped, with Markdown, JSON and JUnit reports. Only for addresses `--allow-csms` admits; the load cases keep to fixed caps. Without `--csms` it tests a built-in CSMS, which CI does on every version.
 - **`serve --cert-dir <dir>`**: a directory the API may name a station's PEM files in, besides `test-pki:<file>`.
 - **`--max-frame <bytes>`** for `serve` and `csms`: the largest OCPP frame a station accepts from its CSMS, or the built-in CSMS from a station.
