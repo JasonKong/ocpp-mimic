@@ -139,7 +139,7 @@ export OCPP_MIMIC_API_TOKEN="$(openssl rand -hex 24)"
 ocpp-mimic serve --host 0.0.0.0 --personas scenarios/personas
 ```
 
-设置令牌后，`/api/*` 和 `/metrics` 的每个请求都需要 `Authorization: Bearer <令牌>`，只有 `GET /api/health` 仍然开放。Web UI 只询问一次令牌，在浏览器标签页关闭前一直保留。`serve`、`load --port` 和 `csms` 也接受 `--api-token <令牌>`。在环回地址以外监听却没有令牌时，启动时会打印警告。
+设置令牌后，`/api/*` 和 `/metrics` 的每个请求都需要 `Authorization: Bearer <令牌>`，只有 `GET /api/health` 仍然开放。Web UI 本身的文件不含数据，所以不需要令牌；UI 只询问一次令牌，在浏览器标签页关闭前一直保留。`serve`、`load --port` 和 `csms` 也接受 `--api-token <令牌>`。在环回地址以外监听却没有令牌时，启动时会打印警告。
 
 内置 CSMS 读取同一个环境变量。如果它设了令牌，用 `--csms-api-token` 或 `OCPP_MIMIC_CSMS_API_TOKEN` 把这个令牌告诉引擎，Web UI 的远程启动才能经由它发出。
 
@@ -1062,7 +1062,7 @@ curl -s $API/stations/SIM-100/sessions
 | `--personas <目录>` | 额外的 persona 目录；可重复 |
 | `--allow-csms <地址>` | 另外放行这个 CSMS 地址：它的主机，以及写了的端口和路径（[允许连接哪些 CSMS 地址](#允许连接哪些-csms-地址)）；可重复 |
 | `--otlp-endpoint`、`--otlp-header` | 通过 OTLP 推送指标 |
-| `--api-token <令牌>` | API、`/metrics` 和 Web UI 要求该令牌（默认取 `OCPP_MIMIC_API_TOKEN`） |
+| `--api-token <令牌>` | API、`/metrics` 以及 Web UI 订阅的事件要求该令牌；Web UI 本身的文件不需要令牌，UI 会询问令牌（默认取 `OCPP_MIMIC_API_TOKEN`） |
 | `--csms-api-token <令牌>` | 内置 CSMS 控制 API 的令牌，用于远程启动（默认取 `OCPP_MIMIC_CSMS_API_TOKEN`） |
 
 `ocpp-mimic --help` 打印所有命令的全部选项。

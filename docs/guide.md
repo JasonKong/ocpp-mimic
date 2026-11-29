@@ -137,7 +137,7 @@ export OCPP_MIMIC_API_TOKEN="$(openssl rand -hex 24)"
 ocpp-mimic serve --host 0.0.0.0 --personas scenarios/personas
 ```
 
-With a token, every request to `/api/*` and `/metrics` needs `Authorization: Bearer <token>`; only `GET /api/health` stays open. The Web UI asks for the token once and keeps it until the browser tab closes. `serve`, `load --port` and `csms` take `--api-token <token>` as well. A server that listens beyond loopback without a token prints a warning at start.
+With a token, every request to `/api/*` and `/metrics` needs `Authorization: Bearer <token>`; only `GET /api/health` stays open. The Web UI's own files are public, since they hold no data; the UI asks for the token once and keeps it until the browser tab closes. `serve`, `load --port` and `csms` take `--api-token <token>` as well. A server that listens beyond loopback without a token prints a warning at start.
 
 The built-in CSMS reads the same variable. If it has a token, give the engine that token with `--csms-api-token` or `OCPP_MIMIC_CSMS_API_TOKEN`, so remote starts from the Web UI can go through it.
 
@@ -1060,7 +1060,7 @@ Options of `serve`:
 | `--personas <dir>` | Extra persona directory; repeatable |
 | `--allow-csms <url>` | Also allow this CSMS address: its host, and its port and path if it names them ([which addresses are allowed](#which-csms-addresses-are-allowed)); repeatable |
 | `--otlp-endpoint`, `--otlp-header` | Push metrics over OTLP |
-| `--api-token <token>` | Require it on the API, `/metrics` and the Web UI (default: `OCPP_MIMIC_API_TOKEN`) |
+| `--api-token <token>` | Require it on the API, `/metrics` and the events the Web UI listens to; the Web UI's own files stay public and the UI asks for the token (default: `OCPP_MIMIC_API_TOKEN`) |
 | `--csms-api-token <token>` | The built-in CSMS's control API token, for remote starts (default: `OCPP_MIMIC_CSMS_API_TOKEN`) |
 
 `ocpp-mimic --help` prints every option of every command.

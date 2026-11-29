@@ -1819,6 +1819,8 @@ The adversarial cases are for CSMSs the tester runs or may test. They go only to
 | T151 | #347 | The built-in CSMS passes the pack: fix what the pack finds in it (for example a second connection under one id, another station's transactions, impossible meter values), each fix with the case that found it |
 | T152 | #348 | M12 acceptance |
 
+- Implemented (T143): `docs/threat-model.md` goes through eight entry points with STRIDE: the engine, the built-in CSMS, the stations' connections, outbound HTTP, the files ocpp-mimic reads, the data it writes, releases and CI, and the process environment. It names six adversaries and gives each threat an outcome: mitigated (with its test), fixed, an M12 task, or accepted (with the reason). The review found three bugs, each fixed in its own pull request before the document: one malformed request ended the engine or the built-in CSMS (#354); `--allow-csms` compared text, so user info could hide the real host (#356); `import` left 2.x idTokens and secrets unmasked (#357). It added work to T144, T146, T147 and T151, recorded on their issues, and corrected the help and the guide, which said the token protected the Web UI's files. SECURITY.md links it.
+
 ## M13 Conformance
 
 Decided for M13 after M12: measure how much of OCPP ocpp-mimic covers, and let a CSMS team rehearse certification with it. OCA certifies charging stations and CSMSs with its test tool (OCTT); a simulator is not certified. In the CSMS test cases (`TC_…_CSMS`) the test tool plays the charging station, which is ocpp-mimic's role, so the scenarios that already follow them can become a pack for any CSMS. Releases as 0.6.0.

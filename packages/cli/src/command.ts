@@ -202,7 +202,8 @@ Options for serve:
                          OTLP/HTTP (default: OTEL_EXPORTER_OTLP_ENDPOINT)
   --otlp-header <k=v>    Header for the OTLP export; repeat for more
   --api-token <token>    Require Authorization: Bearer <token> on the API,
-                         /metrics and the Web UI (default: OCPP_MIMIC_API_TOKEN)
+                         /metrics and events; the Web UI asks for it (default:
+                         OCPP_MIMIC_API_TOKEN)
   --csms-api-token <t>   Token of the built-in CSMS's control API, for remote
                          starts (default: OCPP_MIMIC_CSMS_API_TOKEN)
 
