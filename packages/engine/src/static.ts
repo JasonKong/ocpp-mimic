@@ -5,6 +5,7 @@
 import { readFile, stat } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { extname, join, normalize, resolve, sep } from 'node:path';
+import { badRequest, decodeSegment, requestUrl } from './http-guard.js';
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -28,7 +29,12 @@ export async function serveStatic(
 ): Promise<boolean> {
   if (req.method !== 'GET' && req.method !== 'HEAD') return false;
   const base = resolve(root);
-  const pathname = decodeURIComponent(new URL(req.url ?? '/', 'http://localhost').pathname);
+  const url = requestUrl(req);
+  const pathname = url === undefined ? undefined : decodeSegment(url.pathname);
+  if (pathname === undefined) {
+    badRequest(res);
+    return true;
+  }
   const candidate = resolve(join(base, normalize(pathname)));
   if (candidate !== base && !candidate.startsWith(base + sep)) return false;
 

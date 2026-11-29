@@ -26,6 +26,7 @@ import { createRecorder, type Recorder } from './recorder.js';
 import { openStateStore, type StateStore } from './state-store.js';
 import { createSessionService, type SessionService, type SessionSummary } from './sessions.js';
 import { serveStatic } from './static.js';
+import { badRequest, guardRequest, guardUpgrade, refuseUpgrade, requestUrl } from './http-guard.js';
 import type { BackoffPolicy } from './transport.js';
 
 export const DEFAULT_PORT = 7300;
@@ -248,7 +249,12 @@ export function createEngine(options: EngineOptions = {}): Engine {
       sendJson(res, 503, { error: 'the engine is starting' });
       return;
     }
-    const path = new URL(req.url ?? '/', 'http://localhost').pathname;
+    const url = requestUrl(req);
+    if (url === undefined) {
+      badRequest(res);
+      return;
+    }
+    const path = url.pathname;
     const protectedPath =
       path === '/metrics' || (path.startsWith('/api/') && path !== '/api/health');
     if (protectedPath && !authorized(req)) {
@@ -273,12 +279,17 @@ export function createEngine(options: EngineOptions = {}): Engine {
     sendJson(res, 404, { error: 'Not found' });
   }
 
-  const server = createServer((req, res) => {
-    void handleRequest(req, res);
-  });
+  // Nothing a client sends may end the process: a failing handler answers 500.
+  const warn = options.onWarning ?? ((message: string) => console.warn(message));
+  const server = createServer(guardRequest(handleRequest, warn));
 
-  server.on('upgrade', (req: IncomingMessage, socket: Duplex, head: Buffer) => {
-    if (new URL(req.url ?? '/', 'http://localhost').pathname !== '/api/events') {
+  const upgrade = (req: IncomingMessage, socket: Duplex, head: Buffer) => {
+    const url = requestUrl(req);
+    if (url === undefined) {
+      refuseUpgrade(socket, '400 Bad Request');
+      return;
+    }
+    if (url.pathname !== '/api/events') {
       socket.end('HTTP/1.1 404 Not Found\r\n\r\n');
       return;
     }
@@ -311,7 +322,8 @@ export function createEngine(options: EngineOptions = {}): Engine {
         }
       });
     });
-  });
+  };
+  server.on('upgrade', guardUpgrade(upgrade, warn));
 
   return {
     get fleet() {
