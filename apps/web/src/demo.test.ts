@@ -3,6 +3,8 @@ import type { ConnectorSnapshot, FrameRecord, Payment, StationSnapshot } from '.
 import {
   bayView,
   DEFAULT_PAYMENTS,
+  DEMO_TARIFF,
+  demoTariffFrom,
   driverToken,
   idleFeeOf,
   money,
@@ -26,6 +28,7 @@ import {
   stackedAreas,
   START_MODES,
 } from './demo.js';
+import { tariffToForm } from './tariff.js';
 
 const connector = (patch: Partial<ConnectorSnapshot> = {}): ConnectorSnapshot => ({
   connectorId: 1,
@@ -161,8 +164,68 @@ describe('the demo site', () => {
     expect(
       normalizeSetup({ payments: { holdAmount: 20, overHold: 'stop', idleGraceMinutes: -1 } })
         .payments,
-    ).toEqual({ holdAmount: 20, overHold: 'stop', idleGraceMinutes: 0 });
+    ).toEqual({
+      holdAmount: 20,
+      overHold: 'stop',
+      idleGraceMinutes: 0,
+      minEnergyWh: 0,
+      tariff: DEMO_TARIFF,
+    });
     expect(normalizeSetup({ payments: { overHold: 'later' } }).payments?.overHold).toBe('recharge');
+    expect(normalizeSetup({ payments: { minEnergyWh: 500 } }).payments?.minEnergyWh).toBe(500);
+  });
+
+  it('remembers the tariff, when the tariff form can show it', () => {
+    const tariff = {
+      tariffId: 'DEMO-EUR',
+      currency: 'EUR',
+      energy: {
+        prices: [
+          { priceKwh: 0.2, conditions: { startTimeOfDay: '22:00', endTimeOfDay: '07:00' } },
+          { priceKwh: 0.35 },
+        ],
+        taxRates: [{ type: 'VAT', tax: 21 }],
+      },
+      maxCost: { exclTax: 40 },
+    };
+    expect(normalizeSetup({ payments: { tariff } }).payments?.tariff).toEqual(tariff);
+    // Anything else is the default: conditions the form cannot show, bad prices, no tariff at all.
+    const weekdays = {
+      ...tariff,
+      energy: { prices: [{ priceKwh: 0.3, conditions: { dayOfWeek: ['Monday'] } }] },
+    };
+    const negative = { ...tariff, energy: { prices: [{ priceKwh: -1 }] } };
+    for (const bad of [weekdays, negative, { currency: 'NZD', energy: { prices: 'x' } }, 'NZD']) {
+      expect(normalizeSetup({ payments: { tariff: bad } }).payments?.tariff).toEqual(DEMO_TARIFF);
+    }
+  });
+
+  it("names the site's tariff by its currency", () => {
+    const result = demoTariffFrom({
+      currency: 'AUD',
+      fixedFee: '1',
+      priceKwh: '0.45',
+      offPeakKwh: '',
+      offPeakFrom: '',
+      offPeakTo: '',
+      chargingMinute: '',
+      idleMinute: '',
+      taxName: 'GST',
+      taxPercent: '10',
+      minCost: '',
+      maxCost: '',
+    });
+    expect(result).toEqual({
+      tariff: {
+        tariffId: 'DEMO-AUD',
+        currency: 'AUD',
+        fixedFee: { prices: [{ priceFixed: 1 }], taxRates: [{ type: 'GST', tax: 10 }] },
+        energy: { prices: [{ priceKwh: 0.45 }], taxRates: [{ type: 'GST', tax: 10 }] },
+      },
+    });
+    expect(demoTariffFrom({ ...tariffToForm(DEMO_TARIFF), currency: 'nz' })).toEqual({
+      problem: 'The currency is an ISO 4217 code such as NZD',
+    });
   });
 
   it("knows each bay's driver token, whose test card the CSMS holds on", () => {
