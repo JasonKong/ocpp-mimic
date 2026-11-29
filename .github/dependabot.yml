@@ -1,5 +1,9 @@
-# Weekly updates, grouped, and only for versions at least 7 days old, as
-# pnpm's minimumReleaseAge asks of installs.
+# Weekly updates, and only for versions at least 7 days old, as pnpm's
+# minimumReleaseAge asks of installs. Minor and patch updates come grouped;
+# a major one comes on its own, so one breaking change holds up nothing else.
+# Held at their major: Node.js (ocpp-mimic runs on Node 24, an LTS release, so
+# the image and @types/node stay on 24) and TypeScript (pinned to ~6.0 for
+# typescript-eslint and vue-tsc).
 version: 2
 updates:
   - package-ecosystem: npm
@@ -10,7 +14,12 @@ updates:
       default-days: 7
     groups:
       npm:
-        patterns: ['*']
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: typescript
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: '@types/node'
+        update-types: [version-update:semver-major]
     open-pull-requests-limit: 5
   - package-ecosystem: github-actions
     directory: /
@@ -20,10 +29,13 @@ updates:
       default-days: 7
     groups:
       actions:
-        patterns: ['*']
+        update-types: [minor, patch]
   - package-ecosystem: docker
     directory: /
     schedule:
       interval: weekly
     cooldown:
       default-days: 7
+    ignore:
+      - dependency-name: node
+        update-types: [version-update:semver-major]
