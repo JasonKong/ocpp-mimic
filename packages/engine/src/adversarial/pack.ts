@@ -12,6 +12,7 @@
 import type { OcppVersion } from '@ocpp-mimic/core';
 import { isAllowedCsms } from '../fleet.js';
 import { identityCases } from './cases-identity.js';
+import { inputCases } from './cases-input.js';
 
 export type Verdict = 'pass' | 'fail' | 'observed' | 'skipped';
 export type Severity = 'low' | 'medium' | 'high';
@@ -66,7 +67,7 @@ export interface AdversarialOptions extends Omit<CaseContext, 'timeoutMs' | 'idT
 }
 
 /** Every case of the pack, in the order the report lists them. */
-export const ADVERSARIAL_CASES: readonly AdversarialCase[] = [...identityCases];
+export const ADVERSARIAL_CASES: readonly AdversarialCase[] = [...identityCases, ...inputCases];
 
 /** Runs the pack against one CSMS; refuses an address --allow-csms does not admit. */
 export async function runAdversarial(options: AdversarialOptions): Promise<CaseResult[]> {
