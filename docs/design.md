@@ -1789,6 +1789,63 @@ M11's exit criterion G11 is met on main 0893d55:
 - **Station failures (T141).** The CitrineOS workflow on main (run 46112933512) passed 67 scenarios, 6 more than before: TC_B_44, TC_G_20, TC_L_08, TC_M_05, TC_M_21 and TC_N_34. Regression has 222 scenarios with `station-failures.yaml`.
 - **CI**: green on #320 to #327. The last local check ran 880 unit tests and 222 regression scenarios.
 
+## M12 Security and robustness
+
+Decided for M12 after M11: before a new feature area, make ocpp-mimic hard to break with hostile input, make its supply chain measurable, and give CSMS teams adversarial tests for their own systems. The fault injector tests how a CSMS copes with a network or a station that fails; M12 adds stations that misbehave on purpose. Releases as 0.5.0.
+
+The adversarial cases are for CSMSs the tester runs or may test. They go only to hosts that `--allow-csms` admits, their load cases have caps the pack enforces, and CI runs them only against the built-in CSMS and the CitrineOS and SteVe test stacks.
+
+**Exit criterion G12**
+
+- `docs/threat-model.md` names every entry point (the engine's API and events, the built-in CSMS's WebSocket and control API, the Web UI, the stations' connections to a CSMS, the files ocpp-mimic reads, the release artifacts) and gives each threat a mitigation with its test, an M12 task, or the reason it is accepted;
+- no frame, API body, scenario, persona, load plan, tariff or log crashes ocpp-mimic or grows its memory without bound: each limit is tested at the limit and one past it, the fuzz targets run in CI without a failure, and every finding stays as a regression test;
+- CodeQL, Dependabot and OpenSSF Scorecard run on main with no open high or critical CodeQL alert, and the acceptance records the Scorecard score with each failed check fixed or explained;
+- without an API token, the engine and the built-in CSMS refuse a foreign Host or Origin, checked against a DNS-rebinding request and a cross-site POST;
+- `ocpp-mimic adversarial` runs the pack against a CSMS and writes a report with a verdict and evidence for each case; the built-in CSMS passes every case that has a verdict; the CitrineOS and SteVe results are recorded in CI, each failure explained;
+- the pack refuses a CSMS outside `--allow-csms` and keeps its load cases under their caps, checked by tests.
+
+**Tasks**
+
+| Task | Issue | Scope |
+| --- | --- | --- |
+| T143 | #339 | Threat model: `docs/threat-model.md`, STRIDE for each entry point, each threat with the existing mitigation and its test (the API token, loopback by default, `--allow-csms`, the 64 KiB body caps, schema checks, the release's provenance and SBOM), an M12 task, or the reason it is accepted. `SECURITY.md` links it. Written first, since the other tasks check against it; the acceptance updates it |
+| T144 | #340 | Size and depth limits: a frame limit on every WebSocket ocpp-mimic opens or accepts (station connections, the built-in CSMS, the engine's events), set from the largest frame the regression suite and the bench send with a margin, with an option to change it, instead of the ws library's 100 MiB; a nesting limit in the OCPP-J parser, so an over-deep frame gets a CALLERROR, not a crash; size limits on the files ocpp-mimic reads (scenarios, personas, load plans, logs, imports) |
+| T145 | #341 | Fuzzing: property tests with fast-check (a dev dependency) for the OCPP-J parser and the RPC layer (any bytes, any frame shape, clashing ids), the 1.6, 2.0.1 and 2.1 validators (valid payloads mutated field by field), the readers of scenarios, personas, load plans, tariffs and logs, and the cost meter's invariants (never negative, never lower as energy or time grow, minCost and maxCost kept). CI runs each target a fixed number of times with a fixed seed; a workflow run by hand runs longer with a random seed and prints it, so a failure replays. Every finding is fixed with a regression test |
+| T146 | #342 | Supply chain: a CodeQL workflow (JavaScript and TypeScript, on pull requests, main and weekly), Dependabot for the pnpm workspace, GitHub Actions and the image's base (weekly, grouped), the OpenSSF Scorecard workflow with its badge in the README, actions pinned to commit SHAs, and read-only default `permissions` in every workflow. Repository settings Scorecard asks for (branch protection, private vulnerability reporting) are listed for the owner in CONTRIBUTING.md; the workflows do not change settings |
+| T147 | #343 | Local API hardening: without an API token, the engine and the built-in CSMS refuse requests whose Host is neither the address they listen on nor a loopback name (DNS rebinding), and requests and WebSocket upgrades from another Origin (a web page posting to the local API); the Web UI gets a Content-Security-Policy, `nosniff` and `frame-ancestors 'none'`. API clients with a token see no change |
+| T148 | #344 | Adversarial pack, identities and sessions: `scenarios/adversarial/` and the steps it needs (a second connection under the same id; raw frames, before a boot or out of protocol). Cases: another station's id without its credentials; two connections with one id (does the CSMS close the old one, refuse the new one, or answer both?); messages before an accepted boot; stopping or updating a transaction the station does not own; a transaction id used twice; meter values that go down, below zero or jump by megawatt-hours; timestamps hours ahead or behind; frames replayed with old ids and timestamps; only another version's subprotocol, or none; a Security Profile downgrade (no Basic Auth, ws instead of wss, no client certificate). Each case states the safe behaviour and its verdict: pass, fail, or observed (the spec leaves it open, and the report says what the CSMS did) |
+| T149 | #345 | Adversarial pack, input and load: frames at and over the size the CSMS should accept, deep nesting, invalid UTF-8, strings past their maxLength, wrong types; probes in free-text fields (idTag and idToken, vendor and model, serial numbers, firmware versions, DataTransfer and NotifyEvent text) for SQL, HTML and script, CSV formulas and log-forging line breaks, each with a unique marker the tester then searches for in the CSMS's database, UI and exports; a flood of CALLs on one connection, many connections under one id, and a slow client that sends a frame byte by byte or never reads. The load cases have caps (rate, connections, duration) the pack enforces |
+| T150 | #346 | The adversarial report and CI: `ocpp-mimic adversarial --csms <url>`, built on `run`, runs the pack and writes JUnit and a report in Markdown and JSON: for each case the verdict, a severity, the frames as evidence, and the threat or OCPP requirement it checks. It refuses hosts outside `--allow-csms`. CI runs it against the built-in CSMS (gating) and in the CitrineOS and SteVe workflows (recorded, not gating). The guide gets a chapter on testing a CSMS adversarially |
+| T151 | #347 | The built-in CSMS passes the pack: fix what the pack finds in it (for example a second connection under one id, another station's transactions, impossible meter values), each fix with the case that found it |
+| T152 | #348 | M12 acceptance |
+
+## M13 Conformance
+
+Decided for M13 after M12: measure how much of OCPP ocpp-mimic covers, and let a CSMS team rehearse certification with it. OCA certifies charging stations and CSMSs with its test tool (OCTT); a simulator is not certified. In the CSMS test cases (`TC_…_CSMS`) the test tool plays the charging station, which is ocpp-mimic's role, so the scenarios that already follow them can become a pack for any CSMS. Releases as 0.6.0.
+
+The matrices name test cases by their ids, with ocpp-mimic's own one-line summary; OCA's test case text stays in OCA's documents.
+
+**Exit criterion G13**
+
+- a coverage matrix for 2.0.1 lists every Part 6 test case of the certification profiles ocpp-mimic implements (Core, Advanced Security, Local Authorization List Management, Smart Charging, Reservation) in both directions (`_CS` and `_CSMS`), and 1.6 and 2.1 have one as far as OCA publishes test cases; each case is covered by a named scenario that passes in CI or has a recorded reason;
+- CI fails when a scenario names a test case the matrix does not have, or when a covered case loses its scenario, and `docs/conformance.md`, generated from the matrices, is up to date;
+- the pre-certification pack runs against any CSMS, through a driver for its API or with an operator, and in CI against the built-in CSMS and CitrineOS with a report by certification profile, its 1.6 part against SteVe;
+- #92 to #96, #177 and #178 are closed with tests, and #178's security-profile scenarios pass against CitrineOS in CI.
+
+**Tasks**
+
+| Task | Issue | Scope |
+| --- | --- | --- |
+| T153 | #349 | The 2.0.1 matrix: `conformance/ocpp201.yaml` with every Part 6 test case of the five certification profiles, in both directions, each with the scenarios that cover it (found by the test case id in their names) or as partial, not covered or out of scope, with why. `tools/conformance.mjs` checks it against the scenarios in CI and writes `docs/conformance.md`: counts by profile and status, and the table. Scenarios already name 163 test cases: 118 `_CSMS` and 100 `_CS` ids |
+| T154 | #350 | The 1.6 and 2.1 matrices: the same for 1.6 (OCA's 1.6 test cases and the Security Whitepaper's requirements) and for 2.1, by OCA's test cases if published by then, otherwise by the requirements of the 2.1 functional blocks ocpp-mimic implements |
+| T155 | #351 | Close the gaps: scenarios for the uncovered test cases of the implemented profiles, against the built-in CSMS, and against CitrineOS or SteVe where their APIs can start them; what stays uncovered gets its reason in the matrix |
+| T156 | #352 | The pre-certification pack: `scenarios/precert/`, the `_CSMS` scenarios written for any CSMS. What the CSMS must do (a remote start, a reset, a charging profile) comes from a driver, a small file that maps each action to an HTTP request on the CSMS's API (drivers for the built-in CSMS and CitrineOS ship with it), or with `--interactive` from an operator: a new step shows the instruction ("Send RequestStartTransaction to CP-1") while the scenario waits for the CALL. `precert.yaml` names the CSMS, its security profile and credentials, the idTokens it knows and the driver. The report groups results by certification profile and test case. The npm package ships the pack with the samples; CI runs it against the built-in CSMS and CitrineOS; the guide gets a chapter on rehearsing certification |
+| T157 | #178 | Security profiles against CitrineOS: CitrineOS's WebSocket servers on security profiles 1 to 3 with the committed test PKI, and `scenarios/citrineos/security-profiles.yaml` for TC_A_01 to A_04, A_06, A_07, A_09 to A_14 and A_19 (`_CSMS`), with certificate renewal through CitrineOS |
+| T158 | #92, #93, #94 | Certificates: the old CentralSystemRootCertificate kept as a fallback until the station connects with the new one (M05.FR.11 to .13); after a renewal, reconnects alternate between the old and the new client certificate until one connects, and the other is discarded then (A02.FR.10, .28); the built-in CSMS can require the client certificate's O to name the CPO and its CN to be the station's id (A00.FR.403, .404) |
+| T159 | #95, #177 | Firmware: a persona switch for the whitepaper's strict signed firmware (L01.FR.07, .20); on 2.0.1, the free EVSEs Unavailable while an installation waits (AllowNewSessionsPendingFirmwareUpdate, L01.FR.07), and a persona setting that refuses unsigned updates (TC_L_18_CS) |
+| T160 | #96 | Security state in the Web UI: the station detail shows the Security Profile, the installed certificates, the latest security events and the last connection error, and raises a security event |
+| T161 | #353 | M13 acceptance |
+
 ## Observability and UI
 
 The UI is one client of the engine API; everything it does can also be done through the REST / WebSocket API and the CLI.
@@ -2098,7 +2155,11 @@ flowchart TB
   G10{{"Exit: every way to start and card outcome holds, prices and captures as designed, to the cent, on the Demo page"}}
   M11["<b>M11 · Hardening</b><br/>One clock for departures, one price for 2.1 tariffs, station payments offline and resumed, replay boots first<br/>Tag filter and bulk actions, remote starts in load plans, a record budget, station failures for CSMS tests"]
   G11{{"Exit: each fix checked where its problem showed, with a test that fails without it"}}
-  M1 --> G1 --> M2 --> G2 --> M3 --> G3 --> M4 --> G4 --> M5 --> G5 --> M6 --> G6 --> M7 --> G7 --> M8 --> G8 --> M9 --> G9 --> M10 --> G10 --> M11 --> G11
+  M12["<b>M12 · Security and robustness</b><br/>A threat model, size limits, fuzzing, CodeQL, Dependabot and Scorecard, a hardened local API<br/>An adversarial pack for CSMSs with a report; the built-in CSMS passes it"]
+  G12{{"Exit: no input crashes ocpp-mimic; the pack runs against the built-in CSMS, CitrineOS and SteVe in CI"}}
+  M13["<b>M13 · Conformance</b><br/>Coverage matrices of OCA's test cases, and the gaps closed<br/>A CSMS pre-certification pack; the security follow-ups (#92 to #96, #177, #178)"]
+  G13{{"Exit: every test case of the implemented profiles covered or explained; the pack runs against the built-in CSMS and CitrineOS in CI"}}
+  M1 --> G1 --> M2 --> G2 --> M3 --> G3 --> M4 --> G4 --> M5 --> G5 --> M6 --> G6 --> M7 --> G7 --> M8 --> G8 --> M9 --> G9 --> M10 --> G10 --> M11 --> G11 --> M12 --> G12 --> M13 --> G13
 ```
 
 Each phase ends with an exit criterion; the next phase starts once it is met. The M4 thresholds are set in "M4 scale" and can be adjusted to real needs.

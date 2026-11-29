@@ -1788,6 +1788,63 @@ M11 的出口标准 G11 在 main 0893d55 上达成：
 - **桩故障（T141）。** main 上的 CitrineOS 工作流（run 46112933512）通过 67 个场景，比以前多 6 个：TC_B_44、TC_G_20、TC_L_08、TC_M_05、TC_M_21 和 TC_N_34。回归测试加上 `station-failures.yaml` 共 222 个场景。
 - **CI**：#320 到 #327 全绿。最后一次本地检查有 880 个单元测试和 222 个回归场景。
 
+## M12 安全与健壮性
+
+M11 之后确定：在开新的功能方向之前，先让 ocpp-mimic 经得起恶意输入，让供应链安全可以度量，并给 CSMS 团队一套测试自己系统的对抗用例。故障注入测的是 CSMS 怎样应对出故障的网络或桩；M12 加上故意作恶的桩。M12 发布为 0.5.0。
+
+对抗用例只用于测试者自己运营或得到授权测试的 CSMS。它们只连 `--allow-csms` 允许的主机，压力类用例有上限并由用例包强制执行，CI 里只对着内置 CSMS 以及 CitrineOS 和 SteVe 的测试环境运行。
+
+**出口标准 G12**
+
+- `docs/threat-model.md` 列出每个入口（引擎的 API 和事件、内置 CSMS 的 WebSocket 和控制 API、Web UI、桩到 CSMS 的连接、ocpp-mimic 读取的文件、发布产物），并给每个威胁一个带测试的缓解措施、一个 M12 任务，或者接受它的理由；
+- 任何帧、API 请求体、场景、persona、压测计划、资费或日志都不会让 ocpp-mimic 崩溃，也不会让它的内存无限增长：每个上限都在恰好等于上限和超出一个单位时测试，fuzz 目标在 CI 里运行无失败，每个发现都留作回归测试；
+- CodeQL、Dependabot 和 OpenSSF Scorecard 在 main 上运行，没有未处理的高危或严重 CodeQL 告警，验收记录 Scorecard 分数，每个未通过的检查要么修好，要么说明原因；
+- 不设 API token 时，引擎和内置 CSMS 拒绝外来的 Host 或 Origin，用一个 DNS rebinding 请求和一个跨站 POST 检查；
+- `ocpp-mimic adversarial` 对一个 CSMS 运行用例包，写出报告，每个用例都有结论和证据；内置 CSMS 通过每个有结论的用例；CitrineOS 和 SteVe 的结果记录在 CI 里，每个失败都有说明；
+- 用例包拒绝 `--allow-csms` 之外的 CSMS，压力类用例不超过上限，都有测试检查。
+
+**任务**
+
+| 任务 | Issue | 范围 |
+| --- | --- | --- |
+| T143 | #339 | 威胁模型：`docs/threat-model.md`，对每个入口做 STRIDE 分析，每个威胁对应已有的缓解措施及其测试（API token、默认只监听本机、`--allow-csms`、64 KiB 的请求体上限、schema 校验、发布的来源证明和 SBOM）、一个 M12 任务，或者接受它的理由。`SECURITY.md` 链接到它。最先写，因为其他任务要对照它检查；验收时更新 |
+| T144 | #340 | 大小和深度上限：ocpp-mimic 打开或接受的每个 WebSocket（桩的连接、内置 CSMS、引擎的事件）都设帧大小上限，取回归套件和压测里最大的帧再留余量，可以用选项修改，代替 ws 库默认的 100 MiB；OCPP-J 解析器加嵌套深度上限，嵌套过深的帧得到 CALLERROR 而不是崩溃；ocpp-mimic 读取的文件（场景、persona、压测计划、日志、导入）设大小上限 |
+| T145 | #341 | Fuzz 测试：用 fast-check（开发依赖）做 property 测试，对象包括 OCPP-J 解析器和 RPC 层（任意字节、任意帧结构、冲突的消息 ID），1.6、2.0.1 和 2.1 的校验器（把合法消息逐个字段变异），场景、persona、压测计划、资费和日志的读取器，以及计费器的不变量（不为负、电量或时间增加时不下降、遵守 minCost 和 maxCost）。CI 里每个目标用固定种子运行固定次数；手动触发的 workflow 用随机种子跑更久并打印种子，失败可以复现。每个发现都修复并加回归测试 |
+| T146 | #342 | 供应链：CodeQL workflow（JavaScript 和 TypeScript，在 pull request、main 上运行，并且每周一次），Dependabot 覆盖 pnpm 工作区、GitHub Actions 和镜像的基础镜像（每周、分组），OpenSSF Scorecard workflow 并在 README 放徽章，actions 固定到 commit SHA，每个 workflow 默认只读 `permissions`。Scorecard 要求的仓库设置（分支保护、私密漏洞报告）列在 CONTRIBUTING.md 里交给所有者处理；workflow 不改设置 |
+| T147 | #343 | 本地 API 加固：不设 API token 时，引擎和内置 CSMS 拒绝 Host 既不是监听地址也不是本机名称的请求（DNS rebinding），也拒绝来自其他 Origin 的请求和 WebSocket 升级（网页向本地 API 发 POST）；Web UI 加上 Content-Security-Policy、`nosniff` 和 `frame-ancestors 'none'`。带 token 的 API 客户端不受影响 |
+| T148 | #344 | 对抗用例包之身份与会话：`scenarios/adversarial/` 以及它需要的步骤（同一个 ID 的第二条连接；原始帧，可以在 boot 之前或不按协议发送）。用例：没有凭据却用别的桩的 ID；同一个 ID 两条连接（CSMS 是关掉旧的、拒绝新的，还是两条都应答？）；boot 被接受之前发消息；停止或更新不属于这个桩的交易；同一个交易 ID 用两次；电表读数下降、小于零或突然跳几兆瓦时；时间戳提前或落后几小时；用旧的消息 ID 和时间戳重放帧；只提供另一个版本的子协议，或者不提供；降低 Security Profile（不用 Basic Auth、用 ws 代替 wss、不带客户端证书）。每个用例写明安全的行为和结论：通过、失败，或者"观察"（规范没有规定，报告写出 CSMS 做了什么） |
+| T149 | #345 | 对抗用例包之输入与负载：等于和超过 CSMS 应接受大小的帧、深层嵌套、非法 UTF-8、超过 maxLength 的字符串、错误的类型；在自由文本字段（idTag 和 idToken、厂商和型号、序列号、固件版本、DataTransfer 和 NotifyEvent 的文本）里放 SQL、HTML 和脚本、CSV 公式以及伪造日志的换行符探针，每个探针带唯一标记，测试者再到 CSMS 的数据库、界面和导出文件里搜索；在一条连接上洪泛 CALL、同一个 ID 建很多连接，以及逐字节发送一个帧或从不读取的慢客户端。压力类用例有上限（速率、连接数、时长），由用例包强制执行 |
+| T150 | #346 | 对抗报告和 CI：`ocpp-mimic adversarial --csms <url>` 基于 `run`，运行用例包，写出 JUnit 以及 Markdown 和 JSON 格式的报告：每个用例的结论、严重程度、作为证据的帧，以及它检查的威胁或 OCPP 要求。它拒绝 `--allow-csms` 之外的主机。CI 对内置 CSMS 运行（失败即不通过），并在 CitrineOS 和 SteVe 的 workflow 里运行（只记录，不阻断）。手册加一章讲怎样对 CSMS 做对抗测试 |
+| T151 | #347 | 内置 CSMS 通过用例包：修复用例包在内置 CSMS 里发现的问题（例如同一个 ID 的第二条连接、别的桩的交易、不可能的电表读数），每个修复都带上发现它的用例 |
+| T152 | #348 | M12 验收 |
+
+## M13 一致性
+
+M12 之后确定：度量 ocpp-mimic 覆盖了多少 OCPP，并让 CSMS 团队可以用它预演认证。OCA 用自己的测试工具（OCTT）认证充电桩和 CSMS，模拟器不在认证范围内。在 CSMS 测试用例（`TC_…_CSMS`）里，测试工具扮演充电桩，这正是 ocpp-mimic 的角色，所以已经按这些用例写的场景可以变成一套适用于任何 CSMS 的用例包。M13 发布为 0.6.0。
+
+覆盖矩阵只用测试用例的编号，加上 ocpp-mimic 自己写的一句话说明；OCA 的测试用例原文留在 OCA 的文档里。
+
+**出口标准 G13**
+
+- 2.0.1 的覆盖矩阵列出 ocpp-mimic 实现的认证 profile（Core、Advanced Security、Local Authorization List Management、Smart Charging、Reservation）在 Part 6 里的每个测试用例，两个方向（`_CS` 和 `_CSMS`）都有；1.6 和 2.1 在 OCA 公布了测试用例的范围内也有矩阵；每个用例要么由一个在 CI 中通过的具名场景覆盖，要么记录了原因；
+- 场景引用了矩阵里没有的测试用例，或者已覆盖的用例失去了场景时，CI 会失败；由矩阵生成的 `docs/conformance.md` 保持最新；
+- 预认证用例包可以通过 CSMS 的 API 驱动或由操作员配合，对任何 CSMS 运行；CI 里对内置 CSMS 和 CitrineOS 运行，报告按认证 profile 分组，1.6 部分对着 SteVe 运行；
+- #92 到 #96、#177 和 #178 关闭并有测试，#178 的 security profile 场景在 CI 中对 CitrineOS 通过。
+
+**任务**
+
+| 任务 | Issue | 范围 |
+| --- | --- | --- |
+| T153 | #349 | 2.0.1 矩阵：`conformance/ocpp201.yaml` 列出五个认证 profile 在 Part 6 里的每个测试用例，两个方向都有，每个用例写明覆盖它的场景（按场景名里的测试用例编号找到），或者标为部分覆盖、未覆盖或不在范围内，并说明原因。`tools/conformance.mjs` 在 CI 里拿它和场景核对，并生成 `docs/conformance.md`：按 profile 和状态的计数，以及完整表格。场景里已经引用了 163 个测试用例：118 个 `_CSMS` 编号和 100 个 `_CS` 编号 |
+| T154 | #350 | 1.6 和 2.1 矩阵：1.6 同样做一份（OCA 的 1.6 测试用例和安全白皮书的要求）；2.1 如果到时 OCA 已公布测试用例就按测试用例做，否则按 ocpp-mimic 实现的 2.1 功能块的要求做 |
+| T155 | #351 | 补齐缺口：为已实现 profile 里未覆盖的测试用例写场景，对着内置 CSMS，CitrineOS 或 SteVe 的 API 能触发的也对着它们；仍然无法覆盖的在矩阵里写明原因 |
+| T156 | #352 | 预认证用例包：`scenarios/precert/`，把 `_CSMS` 场景改写成适用于任何 CSMS。需要 CSMS 做的动作（远程启动、重置、充电配置）来自一个驱动文件，它把每个动作映射成对 CSMS API 的 HTTP 请求（自带内置 CSMS 和 CitrineOS 的驱动）；或者用 `--interactive` 由操作员完成：一个新步骤显示指示（"向 CP-1 发送 RequestStartTransaction"），场景同时等待这个 CALL。`precert.yaml` 写明 CSMS、它的 security profile 和凭据、它认识的 idToken 以及驱动。报告按认证 profile 和测试用例分组。npm 包把用例包和示例一起发布；CI 对内置 CSMS 和 CitrineOS 运行；手册加一章讲怎样预演认证 |
+| T157 | #178 | 对 CitrineOS 跑 security profile：用仓库里的测试 PKI 让 CitrineOS 的 WebSocket 服务器支持 security profile 1 到 3，并新增 `scenarios/citrineos/security-profiles.yaml`，覆盖 TC_A_01 到 A_04、A_06、A_07、A_09 到 A_14 和 A_19（`_CSMS`），包括通过 CitrineOS 签发来续期证书 |
+| T158 | #92、#93、#94 | 证书：旧的 CentralSystemRootCertificate 作为后备保留，直到桩用新根证书连上（M05.FR.11 到 .13）；续期后重连时在旧的和新的客户端证书之间轮换，直到有一个连上，然后丢弃另一个（A02.FR.10、.28）；内置 CSMS 可以要求客户端证书的 O 包含 CPO 名称、CN 等于桩的 ID（A00.FR.403、.404） |
+| T159 | #95、#177 | 固件：persona 开关，打开白皮书严格的签名固件行为（L01.FR.07、.20）；2.0.1 上安装等待期间把空闲的 EVSE 设为 Unavailable（AllowNewSessionsPendingFirmwareUpdate，L01.FR.07），以及一个拒绝未签名更新的 persona 设置（TC_L_18_CS） |
+| T160 | #96 | Web UI 显示安全状态：桩详情显示 Security Profile、已安装的证书、最近的安全事件和最后一次连接错误，并可以触发一个安全事件 |
+| T161 | #353 | M13 验收 |
+
 ## 观测与 UI
 
 UI 只是引擎 API 的一个客户端，所有操作都能通过 REST / WebSocket API 和 CLI 完成。
@@ -2097,7 +2154,11 @@ flowchart TB
   G10{{"出口：每种启动方式和卡的测试结果都按设计冻结、计价、扣款，精确到分，在演示页上可见"}}
   M11["<b>M11 · 加固</b><br/>离开时间用同一个时钟，2.1 资费只算一种价格，桩的支付支持离线和恢复的交易，回放先 boot<br/>tag 过滤和批量操作，压测计划支持远程启动，记录预算，用于 CSMS 测试的桩故障"]
   G11{{"出口：每个修复都在问题出现的地方检查，并有一个改动前会失败的测试"}}
-  M1 --> G1 --> M2 --> G2 --> M3 --> G3 --> M4 --> G4 --> M5 --> G5 --> M6 --> G6 --> M7 --> G7 --> M8 --> G8 --> M9 --> G9 --> M10 --> G10 --> M11 --> G11
+  M12["<b>M12 · 安全与健壮性</b><br/>威胁模型、大小上限、fuzz 测试、CodeQL、Dependabot 和 Scorecard、加固的本地 API<br/>针对 CSMS 的对抗用例包和报告；内置 CSMS 通过它"]
+  G12{{"出口：任何输入都不会让 ocpp-mimic 崩溃；用例包在 CI 中对内置 CSMS、CitrineOS 和 SteVe 运行"}}
+  M13["<b>M13 · 一致性</b><br/>OCA 测试用例的覆盖矩阵，并补齐缺口<br/>CSMS 预认证用例包；安全相关的遗留问题（#92 到 #96、#177、#178）"]
+  G13{{"出口：已实现 profile 的每个测试用例都已覆盖或有说明；用例包在 CI 中对内置 CSMS 和 CitrineOS 运行"}}
+  M1 --> G1 --> M2 --> G2 --> M3 --> G3 --> M4 --> G4 --> M5 --> G5 --> M6 --> G6 --> M7 --> G7 --> M8 --> G8 --> M9 --> G9 --> M10 --> G10 --> M11 --> G11 --> M12 --> G12 --> M13 --> G13
 ```
 
 每个阶段以一条出口标准收尾，达标后再进入下一阶段。M4 的具体阈值见「M4 规模」，可以按实际需求调整。
