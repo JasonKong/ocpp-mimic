@@ -90,9 +90,11 @@ export function rawConnect(options: RawConnectOptions): Promise<ConnectOutcome> 
         log.push(`→ ${answer}`);
         ws.send(answer);
       } else if ((type === 3 || type === 4) && typeof id === 'string') {
+        // Only an answer to a call of ours: the id comes off the network.
         const done = waiting.get(id);
+        if (typeof done !== 'function') return;
         waiting.delete(id);
-        done?.(
+        done(
           type === 3
             ? { kind: 'result', payload: frame[2] }
             : { kind: 'error', code: String(frame[2]), description: String(frame[3]) },
