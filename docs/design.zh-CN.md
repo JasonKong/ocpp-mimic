@@ -1830,6 +1830,8 @@ M11 之后确定：在开新的功能方向之前，先让 ocpp-mimic 经得起�
 
 - 已实现（T148）：`engine/src/adversarial/`。用例是 TypeScript 模块，而不是最初计划的 YAML 场景：它们要操作原始连接（同一个 ID 的第二条连接、boot 之前的消息、未知的子协议），要判断外部 CSMS 的反应，还需要场景没有的结论类型。`harness.ts` 可以用任意 ID 和子协议连接，可选 Basic Auth，把每一帧记作证据，并对 CSMS 发来的调用回复 NotImplemented。`pack.ts` 定义用例（ID、标题、检查的威胁或要求、严重程度、结论：通过、失败、观察或跳过，以及摘要和证据）和 `runAdversarial`；后者在连接之前就拒绝 `--allow-csms` 不允许的地址。它使用 CSMS 认识的两个桩 ID、对应的密码和一个 CSMS 接受的 idToken。十个身份与会话用例：`credentials`、`two-connections`、`before-boot`、`foreign-transaction`、`transaction-id-reuse`、`impossible-meter`、`timestamps`、`replay`、`subprotocol`、`downgrade`。在三个版本上对内置 CSMS 运行：`two-connections` 失败（两条连接都保持打开；交给 T151）；`subprotocol` 通过；`transaction-id-reuse` 在 1.6 上通过；`downgrade` 对 wss:// 通过，对 ws:// 跳过。其余都是观察结果：没有密码时任何 ID 都能接入，boot 之前的 Authorize 也会被应答，别的桩可以结束一笔交易，不可能的读数、偏移的时间戳和重放的启动都会被接受，1.6 重放启动会开始另一笔交易。
 
+- 已实现（T149）：`cases-input.ts` 里的九个输入与负载用例：`oversized-frame`（64 KiB，然后 8 MiB）、`deep-nesting`（嵌套 20,000 层）、`invalid-utf8`、`field-limits`（idTag 比 maxLength 多一个字符，以及 100,000 个字符）、`wrong-types`、`injection-probes`（在 DataTransfer、StatusNotification 和 idTag 里放入 SQL、HTML、CSV 公式和伪造日志的换行符，每个探针都带同一个标记，供测试者在 CSMS 的数据库、页面和导出文件里搜索）、`flood`、`many-connections` 和 `slow-client`。`LOAD_CAPS` 不论选项如何都把负载限制在很小的范围：500 次调用、25 条连接、最大 8 MiB 的帧、6 秒的逐字节发送。每个重负载用例之后，CSMS 必须还能让一个新的桩完成 boot，否则用例失败。harness 增加了 `sendBytes`。对内置 CSMS：`oversized-frame`（1009）、`invalid-utf8`（1007）、`flood`（约 20 毫秒内应答 500 次）和 `slow-client` 通过；`field-limits`、`wrong-types` 和 `many-connections` 失败，`deep-nesting` 为观察结果（没有应答）：这些交给 T151，威胁模型里记为 2.11 和 2.12。
+
 ## M13 一致性
 
 M12 之后确定：度量 ocpp-mimic 覆盖了多少 OCPP，并让 CSMS 团队可以用它预演认证。OCA 用自己的测试工具（OCTT）认证充电桩和 CSMS，模拟器不在认证范围内。在 CSMS 测试用例（`TC_…_CSMS`）里，测试工具扮演充电桩，这正是 ocpp-mimic 的角色，所以已经按这些用例写的场景可以变成一套适用于任何 CSMS 的用例包。M13 发布为 0.6.0。

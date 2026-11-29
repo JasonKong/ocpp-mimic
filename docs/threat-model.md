@@ -74,7 +74,9 @@ Whoever runs ocpp-mimic, and whoever holds its API token, controls every station
 | 2.7 | D | One malformed request (a target that cannot be parsed, `/ocpp/%ZZ`, `/api/sites/%ZZ`) ended the process; a failing body handler could too | **Fixed** in #354 (`http-guard.test.ts`) |
 | 2.8 | D | Huge frames from a station (100 MiB by default), deep nesting | **Mitigated** in T144: 1 MiB by default (`csms --max-frame`), more closes the connection with 1009; frames nested deeper than 64 levels are refused before anything walks them, a CALL with FormationViolation (`limits.test.ts`, `ocppj.test.ts`) |
 | 2.10 | D | An invalid WebSocket frame from a station (a reserved opcode) ended the CSMS, with no password needed (no `error` listener on the socket) | **Fixed** in T144 (#340): it closes that station's connection (`limits.test.ts`) |
-| 2.9 | D | Message floods and slow clients from a station | **Task T149** checks them; **accepted** beyond that for a test CSMS |
+| 2.9 | D | Message floods and slow clients from a station | **Mitigated**: the pack's `flood` (500 calls at once, all answered) and `slow-client` (an upgrade request dripping in over 6 s while another station boots) pass against the built-in CSMS (T149); **accepted** beyond that for a test CSMS |
+| 2.11 | T | The built-in CSMS answers requests that break their schema (a 100,000-character idTag, a connector id `"one"`) instead of refusing them with a CALLERROR | **Task T151**, found by the pack's `field-limits` and `wrong-types` (T149) |
+| 2.12 | D | A frame nested too deep gets no answer from the built-in CSMS: the parser refuses it (T144), but no CALLERROR goes back | **Task T151**, found by the pack's `deep-nesting` (T149) |
 
 ### E3 The stations' connections to a CSMS
 

@@ -3,6 +3,7 @@ import { startBuiltinCsms, type BuiltinCsms } from '../csms/builtin-csms.js';
 import { DEFAULT_ALLOWED_CSMS } from '../fleet.js';
 import { testPki } from '../test-pki.js';
 import { boot, rawConnect } from './harness.js';
+import { LOAD_CAPS } from './cases-input.js';
 import { ADVERSARIAL_CASES, runAdversarial, type CaseResult } from './pack.js';
 
 let csms: BuiltinCsms | undefined;
@@ -52,7 +53,7 @@ describe('the adversarial pack', () => {
   for (const version of ['1.6', '2.0.1', '2.1'] as const) {
     it(
       `gives every case a verdict and evidence against the built-in CSMS on ${version}`,
-      { timeout: 60_000 },
+      { timeout: 120_000 },
       async () => {
         csms = await startBuiltinCsms();
         const seen: string[] = [];
@@ -77,9 +78,39 @@ describe('the adversarial pack', () => {
         expect(results_.get('subprotocol')?.verdict).toBe('pass');
         // Tested on ws://: nothing to downgrade.
         expect(results_.get('downgrade')?.verdict).toBe('skipped');
+        // The limits of T144 hold, and the CSMS still serves after the heavy cases.
+        expect(results_.get('oversized-frame')).toMatchObject({
+          verdict: 'pass',
+          summary: expect.stringMatching(/1009/),
+        });
+        expect(results_.get('invalid-utf8')).toMatchObject({
+          verdict: 'pass',
+          summary: expect.stringMatching(/1007/),
+        });
+        expect(results_.get('flood')).toMatchObject({
+          verdict: 'pass',
+          summary: expect.stringMatching(/500 answered/),
+        });
+        expect(results_.get('slow-client')?.verdict).toBe('pass');
+        // The probes name their marker, for the tester to search for.
+        const probes = results_.get('injection-probes');
+        expect(probes?.verdict).toBe('observed');
+        const marker = /marker (ADV[0-9A-Z]+)/.exec(probes?.summary ?? '')?.[1];
+        expect(probes?.evidence.some((line) => marker !== undefined && line.includes(marker))).toBe(
+          true,
+        );
       },
     );
   }
+
+  it('keeps its load cases small', () => {
+    expect(LOAD_CAPS).toEqual({
+      floodMessages: 500,
+      connections: 25,
+      frameBytes: 8 * 1024 * 1024,
+      slowMs: 6000,
+    });
+  });
 
   it('passes the downgrade case when wss:// does not take plain ws://', async () => {
     csms = await startBuiltinCsms({

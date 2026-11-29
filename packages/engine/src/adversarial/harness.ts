@@ -31,6 +31,8 @@ export interface RawClient {
   readonly log: readonly string[];
   readonly open: boolean;
   send(text: string): void;
+  /** Sends bytes as a text frame as they are, valid UTF-8 or not. */
+  sendBytes(bytes: Buffer): void;
   /** Sends a CALL and waits for its answer. */
   call(action: string, payload: object, timeoutMs?: number): Promise<CallOutcome>;
   /** Resolves with the close code once the connection closes, or undefined after `timeoutMs`. */
@@ -124,6 +126,10 @@ export function rawConnect(options: RawConnectOptions): Promise<ConnectOutcome> 
             `→ ${text.length > 300 ? `${text.slice(0, 300)}… (${text.length} characters)` : text}`,
           );
           ws.send(text);
+        },
+        sendBytes(bytes) {
+          log.push(`→ ${bytes.length} bytes as text: ${bytes.subarray(0, 40).toString('hex')}…`);
+          ws.send(bytes, { binary: false });
         },
         call(action, payload, callTimeoutMs = timeoutMs) {
           const id = `adv-${++next}`;
