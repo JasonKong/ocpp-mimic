@@ -1782,6 +1782,17 @@ describe('certificate management', () => {
     await h.boot();
     expect(await install(h, cert('OTHER'))).toEqual({ status: 'Rejected' });
     expect(await install(h, cert('NEW', 'ROOT'))).toEqual({ status: 'Accepted' });
+    // The old root stays a fallback for the connection, not in the store (M05.FR.11, .13).
+    expect(h.cp.connectionSecurity().centralSystemRoots).toEqual([
+      cert('NEW', 'ROOT'),
+      cert('ROOT'),
+    ]);
+    expect(await ids(h, 'CentralSystemRootCertificate')).toMatchObject({
+      certificateHashData: [hash('NEW', 'ROOT')],
+    });
+    // Once a connection worked, the fallback goes (M05.FR.12).
+    h.cp.disconnected();
+    await h.boot();
     expect(h.cp.connectionSecurity().centralSystemRoots).toEqual([cert('NEW', 'ROOT')]);
   });
 
@@ -1854,7 +1865,8 @@ describe('certificate management', () => {
     expect(h.cp.snapshot().certificates.chargePoint).toBe(false);
   });
 
-  it('switches to a renewed certificate by reconnecting, and back to the old one if it fails', async () => {
+  /** A station on profile 3 whose certificate the central system has just renewed. */
+  async function renewed() {
     const old = { certificate: cert('CP', 'ROOT', 'old'), privateKey: 'old' };
     const h = setup({
       certificateTools: fakeTools(),
@@ -1868,15 +1880,44 @@ describe('certificate management', () => {
     await h.csmsCall('CertificateSigned', { certificateChain: cert('CP2', 'ROOT', 'cp-key-1') });
     await h.advance(0);
     expect(h.reconnects).toBe(before + 1);
-    expect(h.cp.connectionSecurity().chargePointCertificate?.privateKey).toBe('cp-key-1');
+    h.cp.disconnected();
+    const key = () => h.cp.connectionSecurity().chargePointCertificate?.privateKey;
+    const discarded = () =>
+      h.cp.snapshot().securityEvents.filter((e) => e.type === 'DiscardedRenewedClientCertificate');
+    return { h, before, key, discarded };
+  }
+
+  it('switches to a renewed certificate, and tries it and the old one in turn until one connects', async () => {
+    const { h, before, key, discarded } = await renewed();
+    expect(key()).toBe('cp-key-1');
+    // Each failed attempt takes the other certificate; the transport's back-off retries (A02.FR.28).
+    const tried = [];
+    for (let i = 0; i < 4; i += 1) {
+      h.cp.connectionFailed();
+      tried.push(key());
+    }
+    expect(tried).toEqual(['old', 'cp-key-1', 'old', 'cp-key-1']);
+    expect(h.reconnects).toBe(before + 1);
+    h.cp.connectionFailed();
+    expect(key()).toBe('old');
+    // The old one connects: the renewed one is discarded and reported (A02.FR.10).
+    await h.boot();
+    expect(discarded()).toHaveLength(1);
     h.cp.disconnected();
     h.cp.connectionFailed();
-    expect(h.cp.connectionSecurity().chargePointCertificate).toEqual(old);
-    expect(h.reconnects).toBe(before + 2);
+    expect(key()).toBe('old');
+  });
+
+  it('keeps the renewed certificate when it connects, and drops the old one', async () => {
+    const { h, key, discarded } = await renewed();
+    h.cp.connectionFailed();
+    h.cp.connectionFailed();
+    expect(key()).toBe('cp-key-1');
     await h.boot();
-    expect(h.cp.snapshot().securityEvents.map((e) => e.type)).toContain(
-      'DiscardedRenewedClientCertificate',
-    );
+    expect(discarded()).toHaveLength(0);
+    h.cp.disconnected();
+    h.cp.connectionFailed();
+    expect(key()).toBe('cp-key-1');
   });
 });
 

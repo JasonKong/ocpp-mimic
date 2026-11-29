@@ -938,7 +938,12 @@ export function createChargePoint(options: ChargePointOptions): ChargePoint16 {
     ? options.restore.certificates.chargePoint
     : seeds?.chargePoint;
   /** The client certificate a renewal replaced, kept until the new one connects (A02.FR.10, .28). */
+  /** The other client certificate after a renewal, tried in turn until one connects (A02.FR.28). */
   let previousChargePointCertificate: ChargePointCertificate | undefined;
+  /** The certificate the last renewal installed, while the old one is still kept. */
+  let renewedChargePointCertificate: ChargePointCertificate | undefined;
+  /** The CentralSystemRootCertificate an AdditionalRootCertificateCheck install replaced (M05.FR.11). */
+  let fallbackCentralSystemRoot: string | undefined;
   /** The key pair and CSR waiting for CertificateSigned. */
   let pendingCsr: { csr: string; privateKey: string } | undefined;
   let csrTimer: TimerHandle | undefined;
@@ -1007,8 +1012,10 @@ export function createChargePoint(options: ChargePointOptions): ChargePoint16 {
     log('new ChargePointCertificate installed');
     securityEvent('ReconfigurationOfSecurityParameters', 'ChargePointCertificate renewed');
     // Switch to it by reconnecting when it is in use (A02.FR.08).
-    if (configInt(config, 'SecurityProfile') === 3) later(0, () => options.reconnect?.());
-    else previousChargePointCertificate = undefined;
+    if (configInt(config, 'SecurityProfile') === 3) {
+      renewedChargePointCertificate = chargePointCertificate;
+      later(0, () => options.reconnect?.());
+    } else previousChargePointCertificate = undefined;
     return 'Accepted';
   }
 
@@ -1035,6 +1042,8 @@ export function createChargePoint(options: ChargePointOptions): ChargePoint16 {
       // Only one root, and the new one must be signed by the old one (M05.FR.09, .10).
       if (!sameType.some((c) => tools.verifyChain(request.certificate, [c.certificate], now())))
         return 'Rejected';
+      // The old one stays as a fallback until a connection worked (M05.FR.11 to .13).
+      fallbackCentralSystemRoot = sameType[0]?.certificate;
       installed = [
         ...installed.filter((c) => c.certificateType !== request.certificateType),
         entry,
@@ -2140,8 +2149,17 @@ export function createChargePoint(options: ChargePointOptions): ChargePoint16 {
     connected() {
       // The new Security Profile worked: no way back (A05.FR.09).
       securityFallback = undefined;
-      // Connected with the renewed certificate: drop the old one (A02.FR.10).
-      previousChargePointCertificate = undefined;
+      // One of the client certificates connected: the other one goes (A02.FR.10).
+      if (previousChargePointCertificate !== undefined) {
+        if (chargePointCertificate !== renewedChargePointCertificate) {
+          log('connected with the old ChargePointCertificate; the renewed one is discarded');
+          securityEvent('DiscardedRenewedClientCertificate');
+        }
+        previousChargePointCertificate = undefined;
+        renewedChargePointCertificate = undefined;
+      }
+      // Connected: the replaced root is no longer needed (M05.FR.12).
+      fallbackCentralSystemRoot = undefined;
       rpc?.close();
       rpc = createRpc({
         clock,
@@ -2427,7 +2445,11 @@ export function createChargePoint(options: ChargePointOptions): ChargePoint16 {
       return {
         profile: configInt(config, 'SecurityProfile'),
         ...(authorizationKey !== '' && { authorizationKey }),
-        centralSystemRoots: rootsOf('CentralSystemRootCertificate'),
+        // The replaced root still verifies the central system until a connection worked (M05.FR.13).
+        centralSystemRoots: [
+          ...rootsOf('CentralSystemRootCertificate'),
+          ...(fallbackCentralSystemRoot === undefined ? [] : [fallbackCentralSystemRoot]),
+        ],
         ...(chargePointCertificate !== undefined && {
           chargePointCertificate: { ...chargePointCertificate },
         }),
@@ -2436,12 +2458,16 @@ export function createChargePoint(options: ChargePointOptions): ChargePoint16 {
 
     connectionFailed() {
       if (previousChargePointCertificate !== undefined) {
-        // The renewed certificate does not work: back to the old one (A02.FR.28, .29).
+        // Keep trying, the old and the renewed certificate in turn, until one connects
+        // (A02.FR.28); the transport's next attempt, after its back-off, takes the other one.
+        const failed = chargePointCertificate;
         chargePointCertificate = previousChargePointCertificate;
-        previousChargePointCertificate = undefined;
-        log('could not connect with the renewed ChargePointCertificate; back to the old one');
-        securityEvent('DiscardedRenewedClientCertificate');
-        options.reconnect?.();
+        previousChargePointCertificate = failed;
+        const which = (c: ChargePointCertificate | undefined) =>
+          c === renewedChargePointCertificate ? 'renewed' : 'old';
+        log(
+          `could not connect with the ${which(failed)} ChargePointCertificate; trying the ${which(chargePointCertificate)} one`,
+        );
         return;
       }
       if (securityFallback === undefined) return;

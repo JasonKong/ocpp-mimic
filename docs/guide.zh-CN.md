@@ -436,6 +436,7 @@ ocpp-mimic csms --port 9100 --delay 20ms-100ms
 | `--unknown-prefix <s>` | 以此开头的 idTag 为 Invalid（默认 `UNKNOWN-`；空字符串表示全部接受） |
 | `--password <p>` | 所有桩都必须提供的 Basic Auth 密码 |
 | `--tls-cert`、`--tls-key`、`--tls-ca`、`--client-certificates none\|optional\|required` | 提供 `wss://`，可要求客户端证书 |
+| `--cso-name <名称>`、`--station-id-in-cn` | 拒绝 O 不含 CSO 名称、或 CN 不含桩 ID 的客户端证书 |
 | `--status <d>` | 每隔多久打印一行状态（默认 60s；0 表示不打印）。Ctrl-C 时按 action 打印汇总 |
 | `--tariff <文件>` | 用这个资费给 2.0.1 会话计价：TransactionEvent 应答带 totalCost，每分钟发送 CostUpdated |
 | `--install-tariff` | 每次 2.1 桩启动被接受后，把这个资费作为默认资费下发给它 |
@@ -610,7 +611,7 @@ ocpp-mimic run my-tests/ --csms ws://127.0.0.1:8081 --var APP=http://127.0.0.1:3
 | `csms` | `builtin`（默认）或 WebSocket URL；桩 id 会拼在后面 |
 | `station` 或 `stations` | 一个桩或一组桩。字段：`id`、`persona`，可选 `password`、`config`（1.6）、`deviceModel`（2.x）、`behaviour`、`energyMultiplier`、`security`、`waitForBoot`（默认 true：等 BootNotification 被 Accepted） |
 | `vars` | 模板变量的默认值 |
-| `csmsOptions` | 仅内置 CSMS：`tls`（`true` 或 `{ clientCertificates: ... }`）和 `passwords`（桩 id → 密码） |
+| `csmsOptions` | 仅内置 CSMS：`tls`（`true` 或 `{ clientCertificates, csoName, stationIdInCommonName }`）和 `passwords`（桩 id → 密码） |
 | `timeout` | 整个场景的时限（默认 5 分钟） |
 | `checkSchemas` | 默认 true |
 
@@ -985,7 +986,7 @@ API、模板和场景里的桩都可以带 `security: { profile, ca, cert, key }
 | 2 | `wss://`，用 `ca` 校验服务器证书，再加 Basic Auth |
 | 3 | `wss://`，使用客户端证书 `cert` 和 `key` |
 
-CSMS 修改密码（1.6 的 AuthorizationKey，2.x 的 BasicAuthPassword）或提高安全等级后，桩会用新设置重连，失败时回退。证书管理（SignCertificate、CertificateSigned、安装 CA 证书）两个版本都支持。
+CSMS 修改密码（1.6 的 AuthorizationKey，2.x 的 BasicAuthPassword）或提高安全等级后，桩会用新设置重连，失败时回退。证书管理（SignCertificate、CertificateSigned、安装 CA 证书）两个版本都支持。在安全等级 3 下证书续期后，桩用新的客户端证书重连；连不上时，每次尝试轮流使用旧证书和新证书，先连上的那张保留，另一张丢弃（新证书被丢弃时，1.6 的桩会上报 DiscardedRenewedClientCertificate）。启用 AdditionalRootCertificateCheck 时，被新证书替换的 CSMS 根证书在桩连上之前仍可用于验证 CSMS。
 
 `packages/engine/test-pki/` 里有一套固定的测试 CA 以及服务器和客户端证书，仅供测试（见其 README；`generate.sh` 可重新生成）。场景里用 `test-pki:<文件>` 引用其中的文件。通过 API 创建的桩，`security` 里的文件必须是 `test-pki:<文件>`，或者 `serve --cert-dir <目录>` 指定的目录下的文件，这样 API 客户端无法让引擎读取其他文件。让内置 CSMS 启用 TLS：
 
@@ -993,6 +994,8 @@ CSMS 修改密码（1.6 的 AuthorizationKey，2.x 的 BasicAuthPassword）或�
 ocpp-mimic csms --tls-cert packages/engine/test-pki/server.crt --tls-key packages/engine/test-pki/server.key \
   --tls-ca packages/engine/test-pki/ca.crt --client-certificates optional
 ```
+
+使用客户端证书时，`--cso-name <名称>` 让内置 CSMS 拒绝 subject 的 O 不包含该 CSO 名称的证书，`--station-id-in-cn` 拒绝 CN 不包含桩 ID 的证书，这正是 OCPP 对安全等级 3 下 CSMS 的要求。测试 PKI 的客户端证书 O 为 `ocpp-mimic`，CN 为 `ocpp-mimic-test-cp`。在场景里写成：`csmsOptions: { tls: { clientCertificates: required, csoName: ocpp-mimic, stationIdInCommonName: true } }`。
 
 ## 12. 引擎 HTTP API
 

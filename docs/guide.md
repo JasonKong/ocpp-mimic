@@ -434,6 +434,7 @@ ocpp-mimic csms --port 9100 --delay 20ms-100ms
 | `--unknown-prefix <s>` | idTags starting with it are Invalid (default `UNKNOWN-`; empty accepts all) |
 | `--password <p>` | Basic Auth password every station must present |
 | `--tls-cert`, `--tls-key`, `--tls-ca`, `--client-certificates none\|optional\|required` | Serve `wss://`, optionally asking for client certificates |
+| `--cso-name <name>`, `--station-id-in-cn` | Refuse a client certificate whose O does not name the CSO, or whose CN does not contain the station id |
 | `--status <d>` | Print a status line this often (default 60s; 0 never). Ctrl-C prints a summary by action |
 | `--tariff <file>` | Price 2.0.1 sessions with this tariff: totalCost in TransactionEvent answers, CostUpdated every minute |
 | `--install-tariff` | Also send that tariff to 2.1 stations as their default tariff after each accepted boot |
@@ -608,7 +609,7 @@ Example scenarios are in `scenarios/examples/`, and all of them run against the 
 | `csms` | `builtin` (default) or a WebSocket URL; the station id is appended |
 | `station` or `stations` | One station or a list. Fields: `id`, `persona`, and optionally `password`, `config` (1.6), `deviceModel` (2.x), `behaviour`, `energyMultiplier`, `security`, `waitForBoot` (default true: wait until BootNotification is Accepted) |
 | `vars` | Default values for templates |
-| `csmsOptions` | Built-in CSMS only: `tls` (`true` or `{ clientCertificates: ... }`) and `passwords` (station id → password) |
+| `csmsOptions` | Built-in CSMS only: `tls` (`true` or `{ clientCertificates, csoName, stationIdInCommonName }`) and `passwords` (station id → password) |
 | `timeout` | Limit for the whole scenario (default 5 minutes) |
 | `checkSchemas` | Default true |
 
@@ -983,7 +984,7 @@ Stations take `security: { profile, ca, cert, key }` in the API, templates and s
 | 2 | `wss://` with the server certificate checked against `ca`, plus Basic Auth |
 | 3 | `wss://` with the client certificate `cert` and `key` |
 
-A CSMS that changes the password (1.6 AuthorizationKey, 2.x BasicAuthPassword) or raises the security profile makes the station reconnect with the new settings, and fall back if that fails. Certificate management (SignCertificate, CertificateSigned, installing CA certificates) works on both versions.
+A CSMS that changes the password (1.6 AuthorizationKey, 2.x BasicAuthPassword) or raises the security profile makes the station reconnect with the new settings, and fall back if that fails. Certificate management (SignCertificate, CertificateSigned, installing CA certificates) works on both versions. After a renewal on profile 3 the station reconnects with the new client certificate; while that fails, each attempt takes the old and the new one in turn, and the first that connects stays while the other is discarded (a 1.6 station reports DiscardedRenewedClientCertificate when the new one goes). With AdditionalRootCertificateCheck, the CSMS root a new one replaced still verifies the CSMS until the station has connected.
 
 `packages/engine/test-pki/` holds a fixed test CA with server and client certificates, for tests only (see its README; `generate.sh` makes a new set). In scenarios, `test-pki:<file>` names one of its files. Through the API, a station's `security` files must be `test-pki:<file>` or files under a directory `serve --cert-dir <dir>` names, so an API client cannot make the engine read other files. To run the built-in CSMS with TLS:
 
@@ -991,6 +992,8 @@ A CSMS that changes the password (1.6 AuthorizationKey, 2.x BasicAuthPassword) o
 ocpp-mimic csms --tls-cert packages/engine/test-pki/server.crt --tls-key packages/engine/test-pki/server.key \
   --tls-ca packages/engine/test-pki/ca.crt --client-certificates optional
 ```
+
+With client certificates, `--cso-name <name>` makes the built-in CSMS refuse one whose subject O does not contain the CSO name, and `--station-id-in-cn` one whose CN does not contain the station id, as OCPP asks of a CSMS on profile 3. The test PKI's client certificate has O `ocpp-mimic` and CN `ocpp-mimic-test-cp`. In a scenario: `csmsOptions: { tls: { clientCertificates: required, csoName: ocpp-mimic, stationIdInCommonName: true } }`.
 
 ## 12. Engine HTTP API
 

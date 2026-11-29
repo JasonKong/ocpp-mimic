@@ -1928,6 +1928,8 @@ M12 之后确定：度量 ocpp-mimic 覆盖了多少 OCPP，并让 CSMS 团队�
 
 - 已实现（T154），1.6 部分偏离了原计划：OCA 的 1.6 测试用例文档和 Security Whitepaper 拿不到（OCA 按自己的条款提供），所以 `conformance/ocpp16.yaml` 改为列出 1.6 各功能 profile 以及安全扩展的 39 个操作。1.6 场景的步骤发送、等待或应答某个消息，就算覆盖了这个操作（`match: operations`）；通过 `suites`，对内置 CSMS 运行的场景覆盖充电桩一侧，对 SteVe 运行的覆盖中央系统一侧。充电桩一侧 39 个操作中覆盖了 38 个（DataTransfer 没有），SteVe 一侧覆盖了 23 个。OCA 也没有发布 2.1 的测试用例，所以 `conformance/ocpp21.yaml` 列出 OCPP 2.1 Edition 1 Part 2 的 173 个用例，外加放在用例之前、描述安全等级的 A00（`match: useCases`）。2.1 场景的名称带有用例 ID（`C25`、`C18.FR.04`），或者带有 Part 6 为这个用例给出的 2.0.1 测试用例（连同方向列在 `testCases` 下），就算覆盖了这个用例。每个用例都有充电桩一侧；Part 6 有 CSMS 测试用例的用例，还有 CSMS 一侧。监控、显示消息、V2X、DER、即插即充证书、外部限值、本地控制器和能源管理系统按手册的说法标为不在范围内并写明原因；其余没有场景的留给 T155。充电桩一侧：80 个已覆盖，51 个不在范围内，43 个未覆盖。`tools/conformance.mjs` 增加了这两种匹配方式，检查全部三个矩阵；报告每个版本一节。两个 2.1 场景名和对应的 2.0.1 场景有同样的错误（TC_A_03_CS、TC_H_05_CS），已经去掉。
 
+- 已实现（T158）：启用 AdditionalRootCertificateCheck 时，1.6 的桩会把被新证书替换的 CentralSystemRootCertificate 留在证书存储之外，在连接成功之前同时用两个根证书连接（M05.FR.11 到 .13），和 2.0.1 的桩已有的做法一样；由于 TLS 握手不会说明是哪个根证书验证了 CSMS，两个根证书同时受信任。在安全等级 3 下收到 CertificateSigned 后，两个版本都把旧证书和续期后的新证书一起保留：每次连接失败就交换两者，传输层在退避之后的下一次尝试使用另一张，直到有一张连上（A02.FR.28）；然后丢弃另一张（A02.FR.10），被丢弃的是新证书时，1.6 的桩会上报 DiscardedRenewedClientCertificate。以前桩只会退回旧证书一次并立即重连。内置 CSMS 的 TLS 选项增加了 `csoName` 和 `stationIdInCommonName`（`ocpp-mimic csms --cso-name`、`--station-id-in-cn`、`csmsOptions.tls`），对受信任但 subject 的 O 不包含 CSO 名称、或 CN 不包含桩 ID 的客户端证书回复 401（A00.FR.404、.405、.407）。`security.yaml` 用测试 PKI 的客户端证书（O 为 ocpp-mimic，CN 为 ocpp-mimic-test-cp）演示这两种检查。关闭 #92、#93、#94。
+
 ## 观测与 UI
 
 UI 只是引擎 API 的一个客户端，所有操作都能通过 REST / WebSocket API 和 CLI 完成。

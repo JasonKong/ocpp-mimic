@@ -68,9 +68,15 @@ export interface CsmsOptions {
   /**
    * Serve wss:// with the test PKI's server certificate. `clientCertificates`
    * asks stations for certificates signed by the test CA: `required` refuses
-   * the TLS handshake without one (Security Profile 3).
+   * the TLS handshake without one (Security Profile 3). `csoName` and
+   * `stationIdInCommonName` make the CSMS refuse a certificate whose subject O
+   * does not contain the name, or whose CN does not contain the station id.
    */
-  tls?: { clientCertificates: 'none' | 'optional' | 'required' };
+  tls?: {
+    clientCertificates: 'none' | 'optional' | 'required';
+    csoName?: string;
+    stationIdInCommonName?: boolean;
+  };
   /** Basic Auth passwords by station id; a listed station must send its password. */
   passwords?: Record<string, string>;
 }
@@ -449,7 +455,14 @@ const csmsOptionsSchema = object(
   {
     tls: union(
       boolean(),
-      object({}, { clientCertificates: oneOf(['none', 'optional', 'required']) }),
+      object(
+        {},
+        {
+          clientCertificates: oneOf(['none', 'optional', 'required']),
+          csoName: nonEmpty,
+          stationIdInCommonName: boolean(),
+        },
+      ),
     ),
     passwords: record(string()),
   },
@@ -1185,6 +1198,8 @@ export function parseScenario(document: unknown, label?: string): ScenarioResult
               clientCertificates:
                 (tlsOption.clientCertificates as 'none' | 'optional' | 'required' | undefined) ??
                 'none',
+              ...(typeof tlsOption.csoName === 'string' && { csoName: tlsOption.csoName }),
+              ...(tlsOption.stationIdInCommonName === true && { stationIdInCommonName: true }),
             },
           }),
           ...(isObject(rawOptions.passwords) && {

@@ -271,6 +271,16 @@ describe('parseCommand', () => {
       tls: { cert: 'server.pem', key: 'server.key', ca: 'ca.pem', clientCertificates: 'required' },
       statusMs: 0,
     });
+    const tlsArgs = ['csms', '--tls-cert', 's.pem', '--tls-key', 's.key', '--client-certificates'];
+    expect(
+      parseCommand([...tlsArgs, 'required', '--cso-name', 'Some CPO', '--station-id-in-cn']),
+    ).toMatchObject({
+      tls: { clientCertificates: 'required', csoName: 'Some CPO', stationIdInCommonName: true },
+    });
+    expect(parseCommand([...tlsArgs, 'none', '--cso-name', 'Some CPO'])).toMatchObject({
+      kind: 'error',
+      message: '--cso-name and --station-id-in-cn need --client-certificates optional or required',
+    });
     expect(parseCommand(['csms', '--tariff', 'tariff.json', '--install-tariff'])).toMatchObject({
       tariff: 'tariff.json',
       installTariff: true,

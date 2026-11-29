@@ -270,7 +270,10 @@ export function createSecurity201(options: Security201Options): Security201 {
     ? restored.chargingStation
     : options.seeds?.chargingStation;
   /** The certificate a renewal replaced, until the new one connected (A02.FR.10). */
+  /** The other client certificate after a renewal, tried in turn until one connects (A02.FR.10). */
   let previousOwn: ChargePointCertificate | undefined;
+  /** The certificate the last renewal installed, while the old one is still kept. */
+  let renewedOwn: ChargePointCertificate | undefined;
   /** The CSMS root an AdditionalRootCertificateCheck install replaced, until a connection (M05.FR.12, .13). */
   let fallbackRoot: string | undefined;
   let pendingCsr: { csr: string; privateKey: string; requestId?: number } | undefined;
@@ -642,8 +645,10 @@ export function createSecurity201(options: Security201Options): Security201 {
       log('new ChargingStationCertificate installed');
       securityEvent('ReconfigurationOfSecurityParameters', 'ChargingStationCertificate renewed');
       // In use on profile 3: switch to it by reconnecting (A02.FR.08).
-      if (slotOf(currentSlot()).securityProfile === 3) later(0, options.reconnect);
-      else previousOwn = undefined;
+      if (slotOf(currentSlot()).securityProfile === 3) {
+        renewedOwn = own;
+        later(0, options.reconnect);
+      } else previousOwn = undefined;
       changed();
       return { status: 'Accepted' };
     },
@@ -753,7 +758,12 @@ export function createSecurity201(options: Security201Options): Security201 {
 
     connected() {
       failures = 0;
+      // One of the client certificates connected: the other one goes (A02.FR.10).
+      if (previousOwn !== undefined && own !== renewedOwn) {
+        log('connected with the old ChargingStationCertificate; the renewed one is discarded');
+      }
       previousOwn = undefined;
+      renewedOwn = undefined;
       fallbackRoot = undefined;
       const slot = attemptedSlot ?? currentSlot();
       lastGood = slot;
@@ -792,11 +802,16 @@ export function createSecurity201(options: Security201Options): Security201 {
 
     connectionFailed() {
       if (previousOwn !== undefined) {
-        // The renewed certificate does not work: back to the old one (A02.FR.10).
+        // Keep trying, the old and the renewed certificate in turn, until one connects
+        // (A02.FR.10); the transport's next attempt, after its back-off, takes the other one.
+        const failed = own;
         own = previousOwn;
-        previousOwn = undefined;
-        log('could not connect with the renewed ChargingStationCertificate; back to the old one');
-        options.reconnect();
+        previousOwn = failed;
+        const which = (c: ChargePointCertificate | undefined) =>
+          c === renewedOwn ? 'renewed' : 'old';
+        log(
+          `could not connect with the ${which(failed)} ChargingStationCertificate; trying the ${which(own)} one`,
+        );
         return;
       }
       if (slotIndex >= order.length) return; // already on the fallback

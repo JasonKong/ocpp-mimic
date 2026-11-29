@@ -125,6 +125,13 @@ export interface BuiltinCsmsTls {
    * valid one (Security Profile 3).
    */
   clientCertificates?: 'none' | 'optional' | 'required';
+  /**
+   * A client certificate's subject O (organizationName) must contain this CSO
+   * name, or the connection is refused (A00.FR.404, A00.FR.407).
+   */
+  csoName?: string;
+  /** A client certificate's subject CN must contain the station id (A00.FR.405, A00.FR.407). */
+  stationIdInCommonName?: boolean;
 }
 
 export interface BuiltinCsmsOptions {
@@ -1553,6 +1560,18 @@ export async function startBuiltinCsms(options: BuiltinCsmsOptions = {}): Promis
     return { subject, authorized: socket.authorized };
   };
 
+  /** Why a trusted client certificate does not belong to this CSO and station, if it does not. */
+  const subjectProblem = (certificate: ClientCertificate, chargeBoxId: string) => {
+    const { O: organization = '', CN: commonName = '' } = certificate.subject;
+    if (tls?.csoName !== undefined && !organization.includes(tls.csoName)) {
+      return `its O (${organization}) does not name the CSO ${tls.csoName}`;
+    }
+    if (tls?.stationIdInCommonName === true && !commonName.includes(chargeBoxId)) {
+      return `its CN (${commonName}) does not contain the station id`;
+    }
+    return undefined;
+  };
+
   const upgrade = (req: IncomingMessage, socket: Duplex, head: Buffer) => {
     const url = requestUrl(req);
     const match = url === undefined ? null : /^\/ocpp\/([^/?]+)$/.exec(url.pathname);
@@ -1570,6 +1589,14 @@ export async function startBuiltinCsms(options: BuiltinCsmsOptions = {}): Promis
     const clientCertificate = clientCertificateOf(req);
     // A trusted client certificate authenticates the station instead of a password (profile 3).
     const certified = clientCertificate?.authorized === true;
+    // ... once it belongs to this CSO and this station; else the connection ends (A00.FR.407).
+    const problem = certified ? subjectProblem(clientCertificate, chargeBoxId) : undefined;
+    if (problem !== undefined) {
+      stats.refused += 1;
+      warn(`${chargeBoxId}: client certificate refused: ${problem}`);
+      socket.end('HTTP/1.1 401 Unauthorized\r\n\r\n');
+      return;
+    }
     if (
       (!certified && !passwordOk(chargeBoxId, req.headers.authorization)) ||
       (options.authorize !== undefined &&
