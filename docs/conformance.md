@@ -113,9 +113,9 @@ From OCPP 2.0.1 Edition 3, Part 5 (2024-05-06) and Part 6.
 
 | Profile | Direction | Test cases | Covered | Partial | Not covered | Out of scope |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| Core | `_CS` | 222 | 127 | 0 | 95 | 0 |
+| Core | `_CS` | 222 | 143 | 0 | 79 | 0 |
 | Core | `_CSMS` | 131 | 97 | 0 | 34 | 0 |
-| Advanced Security | `_CS` | 7 | 2 | 0 | 5 | 0 |
+| Advanced Security | `_CS` | 7 | 3 | 0 | 4 | 0 |
 | Advanced Security | `_CSMS` | 4 | 2 | 0 | 2 | 0 |
 | Local Authorization List Management | `_CS` | 22 | 9 | 0 | 13 | 0 |
 | Local Authorization List Management | `_CSMS` | 9 | 6 | 0 | 3 | 0 |
@@ -123,7 +123,7 @@ From OCPP 2.0.1 Edition 3, Part 5 (2024-05-06) and Part 6.
 | Smart Charging | `_CSMS` | 22 | 21 | 0 | 1 | 0 |
 | Reservation | `_CS` | 22 | 19 | 0 | 3 | 0 |
 | Reservation | `_CSMS` | 9 | 9 | 0 | 0 | 0 |
-| **All** | `_CS` | 309 | 193 | 0 | 116 | 0 |
+| **All** | `_CS` | 309 | 210 | 0 | 99 | 0 |
 | **All** | `_CSMS` | 175 | 135 | 0 | 40 | 0 |
 
 ### 2.0.1: Core
@@ -309,32 +309,32 @@ From OCPP 2.0.1 Edition 3, Part 5 (2024-05-06) and Part 6.
 | TC_G_16 | ChangeAvailability of a connector: already Inoperative | M · covered: [regression/ocpp201-availability.yaml#5](../scenarios/regression/ocpp201-availability.yaml) |  |
 | TC_G_17 | ChangeAvailability of a connector during a transaction: Scheduled | M · covered: [regression/ocpp201-availability.yaml#7](../scenarios/regression/ocpp201-availability.yaml) | M · covered: [citrineos/provisioning.yaml#8](../scenarios/citrineos/provisioning.yaml) |
 | TC_G_19 | A connector set Inoperative stays so after a reboot | M · covered: [regression/ocpp201-availability.yaml#8](../scenarios/regression/ocpp201-availability.yaml) |  |
-| TC_J_01 | Clock-aligned meter values with no transaction | M · not covered: No scenario yet: T155 | M · covered: [citrineos/transactions.yaml#7](../scenarios/citrineos/transactions.yaml) |
-| TC_J_02 | Clock-aligned meter values during a transaction | M · not covered: No scenario yet: T155 | M · covered: [citrineos/transactions.yaml#7](../scenarios/citrineos/transactions.yaml) |
-| TC_J_03 | Clock-aligned meter values in the Ended event | M · not covered: No scenario yet: T155 | M · covered: [citrineos/transactions.yaml#7](../scenarios/citrineos/transactions.yaml) |
+| TC_J_01 | Clock-aligned meter values with no transaction | M · covered: [regression/ocpp201-metering.yaml#1](../scenarios/regression/ocpp201-metering.yaml) | M · covered: [citrineos/transactions.yaml#7](../scenarios/citrineos/transactions.yaml) |
+| TC_J_02 | Clock-aligned meter values during a transaction | M · covered: [regression/ocpp201-metering.yaml#2](../scenarios/regression/ocpp201-metering.yaml) | M · covered: [citrineos/transactions.yaml#7](../scenarios/citrineos/transactions.yaml) |
+| TC_J_03 | Clock-aligned meter values in the Ended event | M · covered: [regression/ocpp201-metering.yaml#3](../scenarios/regression/ocpp201-metering.yaml) | M · covered: [citrineos/transactions.yaml#7](../scenarios/citrineos/transactions.yaml) |
 | TC_J_04 | Signed clock-aligned meter values | C · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
-| TC_J_06 | No clock-aligned meter values in transaction events when configured so | C · not covered: No scenario yet: T155 |  |
-| TC_J_07 | Sampled meter values in the Started event, EVSE known | M · not covered: No scenario yet: T155 | M · covered: [citrineos/transactions.yaml#2](../scenarios/citrineos/transactions.yaml) |
+| TC_J_06 | No clock-aligned meter values in transaction events when configured so | C · covered: [regression/ocpp201-metering.yaml#1](../scenarios/regression/ocpp201-metering.yaml) |  |
+| TC_J_07 | Sampled meter values in the Started event, EVSE known | M · covered: [regression/ocpp201-metering.yaml#4](../scenarios/regression/ocpp201-metering.yaml) | M · covered: [citrineos/transactions.yaml#2](../scenarios/citrineos/transactions.yaml) |
 | TC_J_08 | Transaction.Begin values when the EVSE is not known yet | C · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
-| TC_J_09 | Sampled meter values in Updated events | M · not covered: No scenario yet: T155 | M · covered: [citrineos/transactions.yaml#2](../scenarios/citrineos/transactions.yaml) |
-| TC_J_10 | Sampled meter values in the Ended event | M · not covered: No scenario yet: T155 | M · covered: [citrineos/transactions.yaml#2](../scenarios/citrineos/transactions.yaml) |
+| TC_J_09 | Sampled meter values in Updated events | M · covered: [regression/ocpp201-metering.yaml#4](../scenarios/regression/ocpp201-metering.yaml) | M · covered: [citrineos/transactions.yaml#2](../scenarios/citrineos/transactions.yaml) |
+| TC_J_10 | Sampled meter values in the Ended event | M · covered: [regression/ocpp201-metering.yaml#4](../scenarios/regression/ocpp201-metering.yaml) | M · covered: [citrineos/transactions.yaml#2](../scenarios/citrineos/transactions.yaml) |
 | TC_J_11 | Signed sampled meter values | C · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
 | TC_K_38 | A station without smart charging ignores a profile in a remote start | C · covered: [regression/ocpp201-smart-charging.yaml#14](../scenarios/regression/ocpp201-smart-charging.yaml) |  |
 | TC_L_01 | Secure firmware update downloads, verifies and installs | M · covered: [regression/ocpp201-security.yaml#8](../scenarios/regression/ocpp201-security.yaml) | M · covered: [citrineos/security.yaml#4](../scenarios/citrineos/security.yaml) |
-| TC_L_02 | Secure firmware update with a scheduled installation | M · not covered: No scenario yet: T155 | C · not covered: No scenario yet: T155 |
-| TC_L_03 | Secure firmware update with a scheduled download | M · not covered: No scenario yet: T155 | C · not covered: No scenario yet: T155 |
+| TC_L_02 | Secure firmware update with a scheduled installation | M · covered: [regression/ocpp201-security.yaml#15](../scenarios/regression/ocpp201-security.yaml) | C · not covered: No scenario yet: T155 |
+| TC_L_03 | Secure firmware update with a scheduled download | M · covered: [regression/ocpp201-security.yaml#16](../scenarios/regression/ocpp201-security.yaml) | C · not covered: No scenario yet: T155 |
 | TC_L_04 | The CSMS handles a signing certificate the station finds revoked |  | M · not covered: No scenario yet: T155 |
 | TC_L_05 | A firmware update with an invalid signing certificate | M · covered: [regression/ocpp201-security.yaml#9](../scenarios/regression/ocpp201-security.yaml) | M · covered: [citrineos/security.yaml#5](../scenarios/citrineos/security.yaml) |
-| TC_L_06 | A firmware update with an invalid signature | M · not covered: No scenario yet: T155 | M · covered: [citrineos/security.yaml#6](../scenarios/citrineos/security.yaml) |
-| TC_L_07 | A firmware download that fails | M · not covered: No scenario yet: T155 | M · covered: [citrineos/security.yaml#7](../scenarios/citrineos/security.yaml) |
+| TC_L_06 | A firmware update with an invalid signature | M · covered: [regression/ocpp201-security.yaml#17](../scenarios/regression/ocpp201-security.yaml) | M · covered: [citrineos/security.yaml#6](../scenarios/citrineos/security.yaml) |
+| TC_L_07 | A firmware download that fails | M · covered: [regression/ocpp201-security.yaml#18](../scenarios/regression/ocpp201-security.yaml) | M · covered: [citrineos/security.yaml#7](../scenarios/citrineos/security.yaml) |
 | TC_L_08 | A firmware verification or installation that fails | M · covered: [regression/station-failures.yaml#3](../scenarios/regression/station-failures.yaml) | M · covered: [citrineos/failures.yaml#3](../scenarios/citrineos/failures.yaml) |
 | TC_L_09 | The CSMS handles a failed installation |  | M · not covered: No scenario yet: T155 |
-| TC_L_10 | A new UpdateFirmware cancels the running one | C · not covered: No scenario yet: T155 | M · covered: [citrineos/security.yaml#8](../scenarios/citrineos/security.yaml) |
+| TC_L_10 | A new UpdateFirmware cancels the running one | C · covered: [regression/ocpp201-security.yaml#19](../scenarios/regression/ocpp201-security.yaml) | M · covered: [citrineos/security.yaml#8](../scenarios/citrineos/security.yaml) |
 | TC_L_11 | A new UpdateFirmware the station cannot accept while busy | C · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
 | TC_L_18 | UpdateFirmware without a signing certificate and signature | M · covered: [regression/ocpp201-security.yaml#13](../scenarios/regression/ocpp201-security.yaml) |  |
 | TC_L_12 | Firmware waits for the transaction, new sessions allowed | C · not covered: No scenario yet: T155 |  |
 | TC_L_13 | Firmware waits for the transaction, no new sessions | C · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
-| TC_L_14 | Installation waits for the transaction, new sessions allowed | C · not covered: No scenario yet: T155 |  |
+| TC_L_14 | Installation waits for the transaction, new sessions allowed | C · covered: [regression/ocpp201-security.yaml#20](../scenarios/regression/ocpp201-security.yaml) |  |
 | TC_L_15 | Installation waits for the transaction, no new sessions | C · covered: [regression/ocpp201-security.yaml#12](../scenarios/regression/ocpp201-security.yaml) |  |
 | TC_L_16 | Firmware installed while a transaction runs | C · not covered: No scenario yet: T155 |  |
 | TC_M_12 | GetInstalledCertificateIds for CSMS root certificates | M · covered: [regression/ocpp201-security.yaml#7](../scenarios/regression/ocpp201-security.yaml) | - · covered: [citrineos/security.yaml#9](../scenarios/citrineos/security.yaml) |
@@ -349,9 +349,9 @@ From OCPP 2.0.1 Edition 3, Part 5 (2024-05-06) and Part 6.
 | TC_M_02 | InstallCertificate of a manufacturer root certificate | M · covered: [regression/ocpp201-security.yaml#14](../scenarios/regression/ocpp201-security.yaml) | M · covered: [citrineos/security.yaml#1](../scenarios/citrineos/security.yaml) |
 | TC_M_05 | The CSMS handles a failed InstallCertificate |  | M · covered: [citrineos/failures.yaml#4](../scenarios/citrineos/failures.yaml) |
 | TC_M_07 | InstallCertificate of a certificate that is not valid | M · covered: [regression/ocpp201-security.yaml#14](../scenarios/regression/ocpp201-security.yaml) |  |
-| TC_M_09 | AdditionalRootCertificateCheck: a root not signed by the old one is refused | C · not covered: No scenario yet: T155 |  |
-| TC_M_30 | AdditionalRootCertificateCheck: reconnecting with the new root works | C · not covered: No scenario yet: T155 |  |
-| TC_M_31 | AdditionalRootCertificateCheck: falls back to the old root | C · not covered: No scenario yet: T155 |  |
+| TC_M_09 | AdditionalRootCertificateCheck: a root not signed by the old one is refused | C · covered: [regression/ocpp201-security.yaml#21](../scenarios/regression/ocpp201-security.yaml) |  |
+| TC_M_30 | AdditionalRootCertificateCheck: reconnecting with the new root works | C · covered: [regression/ocpp201-security.yaml#21](../scenarios/regression/ocpp201-security.yaml) |  |
+| TC_M_31 | AdditionalRootCertificateCheck: falls back to the old root | C · covered: [regression/ocpp201-security.yaml#22](../scenarios/regression/ocpp201-security.yaml) |  |
 | TC_N_25 | GetLog DiagnosticsLog uploaded | M · covered: [regression/ocpp201-security.yaml#10](../scenarios/regression/ocpp201-security.yaml) | M · covered: [citrineos/security.yaml#10](../scenarios/citrineos/security.yaml) |
 | TC_N_34 | The CSMS handles a rejected GetLog |  | M · covered: [citrineos/failures.yaml#6](../scenarios/citrineos/failures.yaml) |
 | TC_N_26 | GetLog DiagnosticsLog whose upload fails | M · covered: [regression/ocpp201-remote-control.yaml#18](../scenarios/regression/ocpp201-remote-control.yaml) |  |
@@ -379,7 +379,7 @@ From OCPP 2.0.1 Edition 3, Part 5 (2024-05-06) and Part 6.
 | TC_A_15 | The station handles a rejected SignCertificateRequest | M · not covered: No scenario yet: T155 |  |
 | TC_A_23 | The station retries when no CertificateSigned arrives in time | C · not covered: No scenario yet: T155 |  |
 | TC_A_21 | No move to security profile 3 without a station certificate installed | C · not covered: No scenario yet: T155 |  |
-| TC_M_23 | DeleteCertificate of the station certificate is refused | M · not covered: No scenario yet: T155 |  |
+| TC_M_23 | DeleteCertificate of the station certificate is refused | M · covered: [regression/ocpp201-security.yaml#23](../scenarios/regression/ocpp201-security.yaml) |  |
 
 ### 2.0.1: Local Authorization List Management
 

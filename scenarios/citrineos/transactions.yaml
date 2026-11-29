@@ -176,7 +176,7 @@ csms: ws://localhost:8081
 station:
   id: MIMIC-J01
   persona: regression-2.0.1
-  deviceModel: { AlignedDataCtrlr: { Interval: 2, SendDuringIdle: true, TxEndedInterval: 1 } }
+  deviceModel: { AlignedDataCtrlr: { Interval: 2, TxEndedInterval: 1 } }
 vars: { CITRINE: http://localhost:8080 }
 steps:
   - expect: { sent: MeterValues, payload: { evseId: 1 }, answer: {}, within: 5s }

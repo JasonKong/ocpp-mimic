@@ -1522,6 +1522,36 @@ describe('a 2.0.1 station: transactions', () => {
       meterValue?: { sampledValue: { context?: string; measurand?: string }[] }[];
     };
 
+  it('sends clock-aligned values idle in MeterValues and in events during a transaction; SendDuringIdle pauses them (J01)', async () => {
+    const clockEvents = (h: ReturnType<typeof setup>) =>
+      h.calls('TransactionEvent').filter((c) => c.payload.triggerReason === 'MeterValueClock');
+    const h = setup({ deviceModel: { AlignedDataCtrlr: { Interval: 60 } } });
+    await h.boot();
+    await h.advance(60_000);
+    // Without SendDuringIdle an idle EVSE still reports (J01.FR.14).
+    expect(h.calls('MeterValues').length).toBeGreaterThan(0);
+    await h.present(1, 'TAG-1');
+    h.cp.plugIn(1);
+    await h.settle();
+    await h.advance(60_000);
+    expect(clockEvents(h)).toHaveLength(1);
+
+    const idleOnly = setup({
+      deviceModel: { AlignedDataCtrlr: { Interval: 60, SendDuringIdle: 'true' } },
+    });
+    await idleOnly.boot();
+    await idleOnly.advance(60_000);
+    const idle = idleOnly.calls('MeterValues').length;
+    expect(idle).toBeGreaterThan(0);
+    await idleOnly.present(1, 'TAG-1');
+    idleOnly.cp.plugIn(1);
+    await idleOnly.settle();
+    await idleOnly.advance(120_000);
+    // A transaction runs: nothing clock-aligned, not even for the idle EVSE (J01.FR.20).
+    expect(clockEvents(idleOnly)).toHaveLength(0);
+    expect(idleOnly.calls('MeterValues')).toHaveLength(idle);
+  });
+
   it('starts at PowerPathClosed and ends when the same card stops it', async () => {
     const { cp, present, calls, boot, settle, events, allValid } = setup();
     await boot();
@@ -2330,6 +2360,39 @@ describe('a 2.0.1 station: security', () => {
       profile: 0,
       authorizationKey: 'secret-0123456789',
     });
+  });
+
+  it('keeps the replaced CSMS root as a fallback until the new root verifies the CSMS (M05)', async () => {
+    const tools = fakeTools();
+    const h = setup({
+      extra: { certificateTools: tools, certificates: { centralSystemRoots: [cert('old')] } },
+      deviceModel: { SecurityCtrlr: { AdditionalRootCertificateCheck: 'true' } },
+    });
+    await h.boot();
+    const install = (certificate: string) =>
+      h.csmsCall('InstallCertificate', { certificateType: 'CSMSRootCertificate', certificate });
+    expect(await install(cert('other'))).toEqual({ status: 'Rejected' });
+    expect(await install(cert('new', 'old'))).toEqual({ status: 'Accepted' });
+    expect(h.cp.connectionSecurity().centralSystemRoots).toEqual([cert('new', 'old')]);
+    // The new root fails: the old one verifies the next attempt (M05.FR.14).
+    h.cp.disconnected();
+    h.cp.connectionFailed();
+    expect(h.cp.connectionSecurity().centralSystemRoots).toEqual([cert('old')]);
+    // Connected through the fallback: it stays, across a restart too.
+    await h.boot();
+    const after = setup({
+      restore: h.cp.persistentState(),
+      extra: { certificateTools: tools },
+      deviceModel: { SecurityCtrlr: { AdditionalRootCertificateCheck: 'true' } },
+    });
+    after.cp.connectionFailed();
+    expect(after.cp.connectionSecurity().centralSystemRoots).toEqual([cert('old')]);
+    // Connected with the new root: the fallback goes (M05.FR.13).
+    h.cp.disconnected();
+    await h.boot();
+    h.cp.disconnected();
+    h.cp.connectionFailed();
+    expect(h.cp.connectionSecurity().centralSystemRoots).toEqual([cert('new', 'old')]);
   });
 
   it('installs, lists and deletes CA certificates (M03 to M05)', async () => {

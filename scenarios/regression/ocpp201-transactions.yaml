@@ -173,7 +173,7 @@ station:
   persona: regression-2.0.1
   deviceModel:
     SampledDataCtrlr: { TxUpdatedInterval: 1, TxEndedInterval: 1 }
-    AlignedDataCtrlr: { Interval: 2, SendDuringIdle: true }
+    AlignedDataCtrlr: { Interval: 2 }
 steps:
   - expect: { sent: MeterValues, payload: { evseId: 1 }, within: 5s }
   - presentCard: { idToken: TAG-1, result: authorized }

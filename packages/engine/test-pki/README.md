@@ -11,5 +11,7 @@ certificates protect nothing. Never use them outside tests.
 | `client.crt`, `client.key`             | Charge point certificate, `CN=ocpp-mimic-test-cp`                        |
 | `other-ca.crt`                         | A second CA nobody trusts                                                |
 | `other-client.crt`, `other-client.key` | A client certificate signed by the untrusted CA                          |
+| `ca-renewed.crt`                       | The test CA re-issued (same key and subject): a renewed CSMS root        |
+| `sub-ca.crt`                           | A CA the test CA signed that issued nothing: a root that fails TLS       |
 
 All are valid for 20 years. `./generate.sh` (OpenSSL 3) regenerates them.

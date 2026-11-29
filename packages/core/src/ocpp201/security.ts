@@ -104,6 +104,8 @@ export interface PersistedSecurity201 {
   installedPendingReport?: number;
   /** 2.1: the requestId of the last CSR, so the next one gets a new one. */
   csrRequestId?: number;
+  /** The CSMS root an AdditionalRootCertificateCheck install replaced, kept as a fallback. */
+  fallbackRoot?: string;
 }
 
 type Sent =
@@ -279,8 +281,13 @@ export function createSecurity201(options: Security201Options): Security201 {
   let previousOwn: ChargePointCertificate | undefined;
   /** The certificate the last renewal installed, while the old one is still kept. */
   let renewedOwn: ChargePointCertificate | undefined;
-  /** The CSMS root an AdditionalRootCertificateCheck install replaced, until a connection (M05.FR.12, .13). */
-  let fallbackRoot: string | undefined;
+  /**
+   * The CSMS root an AdditionalRootCertificateCheck install replaced, kept until a
+   * connection verified with the new root (M05.FR.12, .13).
+   */
+  let fallbackRoot: string | undefined = restored?.fallbackRoot;
+  /** The next connection verifies the CSMS with the fallback root, after the new one failed (M05.FR.14). */
+  let usingFallbackRoot = false;
   let pendingCsr: { csr: string; privateKey: string; requestId?: number } | undefined;
   /** 2.1: the requestId of the last CSR (A02.FR.24); persisted with the other security state. */
   let csrRequestId = restored?.csrRequestId ?? 0;
@@ -563,6 +570,7 @@ export function createSecurity201(options: Security201Options): Security201 {
           return { status: 'Rejected' };
         }
         fallbackRoot = csmsRoots[0];
+        usingFallbackRoot = false;
         installed = [...installed.filter((c) => c.certificateType !== type), entry];
       } else if (existing !== undefined) {
         // Already there: replaced (M05.FR.17).
@@ -766,8 +774,9 @@ export function createSecurity201(options: Security201Options): Security201 {
       return {
         profile,
         ...(key !== '' && { authorizationKey: key }),
-        // The replaced root still verifies the CSMS until a connection worked (M05.FR.14).
-        centralSystemRoots: fallbackRoot === undefined ? roots : [...roots, fallbackRoot],
+        // The new root first; the replaced one after the new one failed (M05.FR.14).
+        centralSystemRoots:
+          fallbackRoot !== undefined && usingFallbackRoot ? [fallbackRoot] : roots,
         ...(own !== undefined && { chargePointCertificate: { ...own } }),
         ...(csmsUrl !== undefined && { csmsUrl }),
       };
@@ -781,7 +790,18 @@ export function createSecurity201(options: Security201Options): Security201 {
       }
       previousOwn = undefined;
       renewedOwn = undefined;
-      fallbackRoot = undefined;
+      if (fallbackRoot !== undefined) {
+        if (usingFallbackRoot) {
+          // Only the old root verified the CSMS: it stays, the new one is tried again next time.
+          log('connected with the fallback CSMS root; it stays until the new root works');
+        } else {
+          // Verified with the new root: the old one goes (M05.FR.13).
+          fallbackRoot = undefined;
+          log('connected with the new CSMS root; the fallback root is removed');
+        }
+        usingFallbackRoot = false;
+        changed();
+      }
       const slot = attemptedSlot ?? currentSlot();
       lastGood = slot;
       const profile = slotOf(slot).securityProfile;
@@ -818,6 +838,16 @@ export function createSecurity201(options: Security201Options): Security201 {
     },
 
     connectionFailed() {
+      if (fallbackRoot !== undefined) {
+        // The new root and the fallback root in turn until one verifies the CSMS (M05.FR.14).
+        usingFallbackRoot = !usingFallbackRoot;
+        log(
+          usingFallbackRoot
+            ? 'could not connect verifying the CSMS with the new CSMS root; trying the fallback root'
+            : 'could not connect with the fallback CSMS root; trying the new root',
+        );
+        if (previousOwn === undefined) return;
+      }
       if (previousOwn !== undefined) {
         // Keep trying, the old and the renewed certificate in turn, until one connects
         // (A02.FR.10); the transport's next attempt, after its back-off, takes the other one.
@@ -964,6 +994,7 @@ export function createSecurity201(options: Security201Options): Security201 {
         firmwareVersion !== options.firmwareVersion && { firmwareVersion }),
       ...(installedPendingReport !== undefined && { installedPendingReport }),
       ...(csrRequestId > 0 && { csrRequestId }),
+      ...(fallbackRoot !== undefined && { fallbackRoot }),
     }),
   };
 }

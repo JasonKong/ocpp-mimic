@@ -246,6 +246,8 @@ export interface PersistedChargePoint {
   certificates?: {
     installed: { certificateType: CertificateUse; certificate: string }[];
     chargePoint?: ChargePointCertificate;
+    /** The CentralSystemRootCertificate an AdditionalRootCertificateCheck install replaced. */
+    fallbackRoot?: string;
   };
 }
 
@@ -969,8 +971,13 @@ export function createChargePoint(options: ChargePointOptions): ChargePoint16 {
   let previousChargePointCertificate: ChargePointCertificate | undefined;
   /** The certificate the last renewal installed, while the old one is still kept. */
   let renewedChargePointCertificate: ChargePointCertificate | undefined;
-  /** The CentralSystemRootCertificate an AdditionalRootCertificateCheck install replaced (M05.FR.11). */
-  let fallbackCentralSystemRoot: string | undefined;
+  /**
+   * The CentralSystemRootCertificate an AdditionalRootCertificateCheck install replaced,
+   * kept until a connection verified with the new root (M05.FR.11 to .13).
+   */
+  let fallbackCentralSystemRoot: string | undefined = options.restore?.certificates?.fallbackRoot;
+  /** The next connection verifies the central system with the fallback root (M05.FR.14). */
+  let usingFallbackRoot = false;
   /** The key pair and CSR waiting for CertificateSigned. */
   let pendingCsr: { csr: string; privateKey: string } | undefined;
   let csrTimer: TimerHandle | undefined;
@@ -1071,6 +1078,7 @@ export function createChargePoint(options: ChargePointOptions): ChargePoint16 {
         return 'Rejected';
       // The old one stays as a fallback until a connection worked (M05.FR.11 to .13).
       fallbackCentralSystemRoot = sameType[0]?.certificate;
+      usingFallbackRoot = false;
       installed = [
         ...installed.filter((c) => c.certificateType !== request.certificateType),
         entry,
@@ -2197,8 +2205,19 @@ export function createChargePoint(options: ChargePointOptions): ChargePoint16 {
         previousChargePointCertificate = undefined;
         renewedChargePointCertificate = undefined;
       }
-      // Connected: the replaced root is no longer needed (M05.FR.12).
-      fallbackCentralSystemRoot = undefined;
+      if (fallbackCentralSystemRoot !== undefined) {
+        if (usingFallbackRoot) {
+          // Only the old root verified the central system: it stays, the new one is tried again.
+          log(
+            'connected with the fallback CentralSystemRootCertificate; it stays until the new root works',
+          );
+        } else {
+          // Verified with the new root: the replaced one goes (M05.FR.12).
+          fallbackCentralSystemRoot = undefined;
+          log('connected with the new CentralSystemRootCertificate; the fallback root is removed');
+        }
+        usingFallbackRoot = false;
+      }
       rpc?.close();
       rpc = createRpc({
         clock,
@@ -2487,11 +2506,11 @@ export function createChargePoint(options: ChargePointOptions): ChargePoint16 {
       return {
         profile: configInt(config, 'SecurityProfile'),
         ...(authorizationKey !== '' && { authorizationKey }),
-        // The replaced root still verifies the central system until a connection worked (M05.FR.13).
-        centralSystemRoots: [
-          ...rootsOf('CentralSystemRootCertificate'),
-          ...(fallbackCentralSystemRoot === undefined ? [] : [fallbackCentralSystemRoot]),
-        ],
+        // The new root first; the replaced one after the new one failed (M05.FR.13).
+        centralSystemRoots:
+          fallbackCentralSystemRoot !== undefined && usingFallbackRoot
+            ? [fallbackCentralSystemRoot]
+            : rootsOf('CentralSystemRootCertificate'),
         ...(chargePointCertificate !== undefined && {
           chargePointCertificate: { ...chargePointCertificate },
         }),
@@ -2499,6 +2518,16 @@ export function createChargePoint(options: ChargePointOptions): ChargePoint16 {
     },
 
     connectionFailed() {
+      if (fallbackCentralSystemRoot !== undefined) {
+        // The new root and the fallback root in turn until one verifies the central system.
+        usingFallbackRoot = !usingFallbackRoot;
+        log(
+          usingFallbackRoot
+            ? 'could not connect with the new CentralSystemRootCertificate; trying the fallback root'
+            : 'could not connect with the fallback CentralSystemRootCertificate; trying the new root',
+        );
+        if (previousChargePointCertificate === undefined) return;
+      }
       if (previousChargePointCertificate !== undefined) {
         // Keep trying, the old and the renewed certificate in turn, until one connects
         // (A02.FR.28); the transport's next attempt, after its back-off, takes the other one.
@@ -2557,6 +2586,9 @@ export function createChargePoint(options: ChargePointOptions): ChargePoint16 {
           installed: installed.map((c) => ({ ...c })),
           ...(chargePointCertificate !== undefined && {
             chargePoint: { ...chargePointCertificate },
+          }),
+          ...(fallbackCentralSystemRoot !== undefined && {
+            fallbackRoot: fallbackCentralSystemRoot,
           }),
         },
       };

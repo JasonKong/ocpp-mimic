@@ -2173,6 +2173,11 @@ export function createChargePoint201(options: ChargePoint201Options): ChargePoin
     });
   }
 
+  /** AlignedDataCtrlr.SendDuringIdle: no clock-aligned values while a transaction runs (J01.FR.20). */
+  function alignedPausedForTransactions(): boolean {
+    return dmValue('AlignedDataCtrlr', 'SendDuringIdle') === 'true' && transactions.size > 0;
+  }
+
   /** Clock-aligned samples: MeterValueClock events, idle MeterValues, and the aligned TxEnded collection. */
   function scheduleAligned(): void {
     stopTimer(alignedTimer);
@@ -2182,15 +2187,20 @@ export function createChargePoint201(options: ChargePoint201Options): ChargePoin
     if (due !== undefined) {
       alignedTimer = later(due - now(), () => {
         const measurands = dmValue('AlignedDataCtrlr', 'Measurands');
-        for (const connector of connectors(station)) {
-          const id = connector.connectorId;
-          const tx = transactions.get(id);
-          const value = sample(id, measurands, 'Sample.Clock');
-          if (value === undefined) continue;
-          if (tx !== undefined) {
-            sendEvent(id, tx, 'Updated', 'MeterValueClock', { meterValue: [value] });
-          } else if (dmValue('AlignedDataCtrlr', 'SendDuringIdle') === 'true') {
-            void sendIfOnline('MeterValues', { evseId: id, meterValue: [value] });
+        // Idle EVSEs report in MeterValues (J01.FR.14), EVSEs in a transaction in
+        // MeterValueClock events (J01.FR.22); SendDuringIdle stops both while any
+        // transaction runs (J01.FR.20).
+        if (!alignedPausedForTransactions()) {
+          for (const connector of connectors(station)) {
+            const id = connector.connectorId;
+            const tx = transactions.get(id);
+            const value = sample(id, measurands, 'Sample.Clock');
+            if (value === undefined) continue;
+            if (tx !== undefined) {
+              sendEvent(id, tx, 'Updated', 'MeterValueClock', { meterValue: [value] });
+            } else {
+              void sendIfOnline('MeterValues', { evseId: id, meterValue: [value] });
+            }
           }
         }
         scheduleAligned();
@@ -2204,12 +2214,14 @@ export function createChargePoint201(options: ChargePoint201Options): ChargePoin
       : undefined;
     if (upstreamDue !== undefined) {
       alignedUpstreamTimer = later(upstreamDue - now(), () => {
-        const value = sampleUpstream(
-          connectors(station).map((c) => energy.sync(c.connectorId)),
-          now(),
-          dmValue('AlignedDataCtrlr', 'UpstreamMeasurands'),
-          'Sample.Clock',
-        );
+        const value = alignedPausedForTransactions()
+          ? undefined
+          : sampleUpstream(
+              connectors(station).map((c) => energy.sync(c.connectorId)),
+              now(),
+              dmValue('AlignedDataCtrlr', 'UpstreamMeasurands'),
+              'Sample.Clock',
+            );
         if (value !== undefined)
           void sendIfOnline('MeterValues', { evseId: 0, meterValue: [value] });
         scheduleAligned();

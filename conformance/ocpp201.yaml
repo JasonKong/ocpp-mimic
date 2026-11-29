@@ -832,17 +832,17 @@ cases:
   TC_J_01:
     profile: Core
     summary: Clock-aligned meter values with no transaction
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
     csms: { requirement: M }
   TC_J_02:
     profile: Core
     summary: Clock-aligned meter values during a transaction
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
     csms: { requirement: M }
   TC_J_03:
     profile: Core
     summary: Clock-aligned meter values in the Ended event
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
     csms: { requirement: M }
   TC_J_04:
     profile: Core
@@ -852,11 +852,11 @@ cases:
   TC_J_06:
     profile: Core
     summary: No clock-aligned meter values in transaction events when configured so
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_J_07:
     profile: Core
     summary: 'Sampled meter values in the Started event, EVSE known'
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
     csms: { requirement: M }
   TC_J_08:
     profile: Core
@@ -866,12 +866,12 @@ cases:
   TC_J_09:
     profile: Core
     summary: Sampled meter values in Updated events
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
     csms: { requirement: M }
   TC_J_10:
     profile: Core
     summary: Sampled meter values in the Ended event
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
     csms: { requirement: M }
   TC_J_11:
     profile: Core
@@ -890,12 +890,12 @@ cases:
   TC_L_02:
     profile: Core
     summary: Secure firmware update with a scheduled installation
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
     csms: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
   TC_L_03:
     profile: Core
     summary: Secure firmware update with a scheduled download
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
     csms: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
   TC_L_04:
     profile: Core
@@ -909,12 +909,12 @@ cases:
   TC_L_06:
     profile: Core
     summary: A firmware update with an invalid signature
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
     csms: { requirement: M }
   TC_L_07:
     profile: Core
     summary: A firmware download that fails
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
     csms: { requirement: M }
   TC_L_08:
     profile: Core
@@ -928,7 +928,7 @@ cases:
   TC_L_10:
     profile: Core
     summary: A new UpdateFirmware cancels the running one
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
     csms: { requirement: M }
   TC_L_11:
     profile: Core
@@ -951,7 +951,7 @@ cases:
   TC_L_14:
     profile: Core
     summary: 'Installation waits for the transaction, new sessions allowed'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_L_15:
     profile: Core
     summary: 'Installation waits for the transaction, no new sessions'
@@ -1018,15 +1018,15 @@ cases:
   TC_M_09:
     profile: Core
     summary: 'AdditionalRootCertificateCheck: a root not signed by the old one is refused'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_M_30:
     profile: Core
     summary: 'AdditionalRootCertificateCheck: reconnecting with the new root works'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_M_31:
     profile: Core
     summary: 'AdditionalRootCertificateCheck: falls back to the old root'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_N_25:
     profile: Core
     summary: GetLog DiagnosticsLog uploaded
@@ -1142,7 +1142,7 @@ cases:
   TC_M_23:
     profile: Advanced Security
     summary: DeleteCertificate of the station certificate is refused
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   # Local Authorization List Management
   TC_C_21:
     profile: Local Authorization List Management
