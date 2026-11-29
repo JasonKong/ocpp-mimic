@@ -865,6 +865,7 @@ describe('a 2.1 station: security and network configuration (A02, A05, B09)', ()
       });
     const allowed = station(true);
     await allowed.boot();
+    expect(allowed.cp.snapshot().securityProfile).toBe(3);
     expect(
       await allowed.csmsCall('SetNetworkProfile', slotProfile(1, 2, 'wss://csms.test/ocpp')),
     ).toEqual({

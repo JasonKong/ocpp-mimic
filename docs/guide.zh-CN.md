@@ -277,6 +277,8 @@ ocpp-mimic serve --host 0.0.0.0 --personas scenarios/personas
 
 连接器下方，2.x 桩会显示**交易事件**（时间、EVSE、交易 id、seqNo、eventType、triggerReason、chargingState、stoppedReason）和 **Device Model 浏览器**：变量按组件分组，可筛选，显示每个变量的值、可变性和特性。ReadWrite 变量可以像本地运维人员那样直接修改。
 
+**Security** 面板显示桩当前连接使用的安全等级、已安装的证书（CSMS 根证书、制造商根证书，以及是否有自己的证书）、最近一次连接失败的原因，以及最新的安全事件（新的在前）。**Raise** 上报一个你选择的安全事件，可附技术信息，效果和 `POST /api/stations/<id>/security-events` 相同：关键事件会发给 CSMS。
+
 底部的**报文日志**列出所有收发的帧，带简短摘要、版本标识，并标出 schema 问题、CALLERROR、注入或丢弃的帧。点一行可查看 JSON。**Export JSONL** 按 ocpp-mimic 的日志格式下载日志。
 
 ### Sessions 视图

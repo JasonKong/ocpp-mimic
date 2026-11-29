@@ -1890,6 +1890,7 @@ describe('certificate management', () => {
   it('switches to a renewed certificate, and tries it and the old one in turn until one connects', async () => {
     const { h, before, key, discarded } = await renewed();
     expect(key()).toBe('cp-key-1');
+    expect(h.cp.snapshot().securityProfile).toBe(3);
     // Each failed attempt takes the other certificate; the transport's back-off retries (A02.FR.28).
     const tried = [];
     for (let i = 0; i < 4; i += 1) {
