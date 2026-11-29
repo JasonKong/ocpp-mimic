@@ -30,7 +30,7 @@ steps:
   - expectStation:
       securityEvents: { $contains: { type: ReconfigurationOfSecurityParameters } }
 ---
-name: TC_A_03_CS A wrong password is refused
+name: TC_A_03_CSMS A wrong password is refused
 csmsOptions: { passwords: { REG201-SEC-1-BAD: station-key-0001 } }
 station:
   id: REG201-SEC-1-BAD

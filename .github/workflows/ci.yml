@@ -33,6 +33,8 @@ jobs:
       - run: pnpm test
       - name: Test the release tools and check the workflows
         run: node --test tools/*.test.mjs
+      - name: Check the conformance matrices against the scenarios
+        run: node tools/conformance.mjs --check
       - run: pnpm build
 
   package:

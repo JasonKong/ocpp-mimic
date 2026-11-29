@@ -4,6 +4,14 @@ Every user-visible change to ocpp-mimic is listed here, newest first. The format
 
 ## [Unreleased]
 
+### Added
+
+- **A conformance matrix for OCPP 2.0.1**: [docs/conformance.md](docs/conformance.md) lists every Part 6 test case of the five certification profiles ocpp-mimic implements, for a charging station and for a CSMS, with the scenarios that follow each or why none does. CI checks it against the scenarios.
+
+### Changed
+
+- The regression scenario for a wrong Basic Auth password is named for `TC_A_03_CSMS`, the test case it follows (Part 6 has no `TC_A_03_CS`), and the reservation scenario no longer names `TC_H_05`, which has no Part 6 test case.
+
 ## [0.5.0] - 2026-11-29
 
 Milestone M12: security and robustness. A threat model for every entry point, limits on what ocpp-mimic accepts, fuzzing, pinned CI with CodeQL, Dependabot and Scorecard, web pages kept out of servers without a token, and `ocpp-mimic adversarial`, a pack of stations that misbehave on purpose to test what a CSMS does with them. From this version each GitHub Release carries an attestation for its package.

@@ -696,6 +696,8 @@ Every feature profile: Core, Firmware Management, Local Auth List Management, Re
 
 The station has EVSEs with connectors, a Device Model with the standard controller components, and transactions through TransactionEvent. Covered: provisioning (boot, reports, variables, network profiles, reset), authorization (local list, cache), availability, transactions with configurable start and stop points, remote control, meter values, smart charging, reservations, firmware, logs, security profiles and certificates, and ISO 15118 charging needs from the EV. Display messages, monitoring, external charging limits, ISO 15118 certificates and local controllers are out of scope and answered NotSupported. Variables a CSMS sets with SetVariables change behaviour the way ChangeConfiguration does in 1.6; you can set them in a persona's or station's `deviceModel`, in the Web UI's Device Model browser, or with `PATCH /api/stations/<id>/device-model`.
 
+Which of OCA's test cases (OCPP 2.0.1 Part 6) the scenarios follow is in [conformance.md](conformance.md): every test case of the certification profiles ocpp-mimic implements (Core, Advanced Security, Local Authorization List Management, Smart Charging and Reservation), for a charging station (`_CS`) and for a CSMS (`_CSMS`), with the scenarios that cover it or why none does. A scenario counts when its name starts with the test case id, such as `TC_B_01_CS`. The page is generated from `conformance/ocpp201.yaml` by `node tools/conformance.mjs`, and CI fails when a scenario names a test case the matrix does not have, or a covered test case loses its scenario.
+
 ### OCPP 2.1
 
 A 2.1 station keeps all of 2.0.1 and adds:
