@@ -66,6 +66,13 @@ describe('the payment URL', () => {
       undefined,
     );
   });
+
+  it('keeps a placeholder named __proto__ an ordinary value', () => {
+    const parsed = parseWebPaymentUrl('https://qr.test/{__proto__}/{evse}', 'https://qr.test/x/1');
+    expect(Object.getPrototypeOf(parsed?.values)).toBe(Object.prototype);
+    expect(Object.keys(parsed?.values ?? {})).toEqual(['__proto__', 'evse']);
+    expect(parsed?.values.evse).toBe('1');
+  });
 });
 
 describe('payment details', () => {

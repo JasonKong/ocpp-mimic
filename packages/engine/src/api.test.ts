@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -660,7 +660,11 @@ describe('engine API', () => {
     dirs.push(dir);
     await writeFile(join(dir, 'index.html'), '<!doctype html><title>ocpp-mimic</title>');
     await writeFile(join(dir, 'app.js'), 'console.log(1)');
+    await mkdir(join(dir, 'docs'));
+    await writeFile(join(dir, 'docs', 'index.html'), '<!doctype html><title>docs</title>');
     const { url } = await start({ webRoot: dir });
+    // A directory serves its own index.html.
+    expect(await (await fetch(`${url}/docs`)).text()).toMatch(/<title>docs/);
     const index = await fetch(`${url}/`);
     expect(index.headers.get('content-type')).toMatch(/text\/html/);
     expect(await (await fetch(`${url}/app.js`)).text()).toBe('console.log(1)');

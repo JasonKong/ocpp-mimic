@@ -6,6 +6,7 @@ Every user-visible change to ocpp-mimic is listed here, newest first. The format
 
 ### Added
 
+- **An attestation for the release's package**: each GitHub Release attests `ocpp-mimic-<version>.tgz` and attaches its sigstore bundle. SECURITY.md says how to verify the npm package, the release's package and the Docker image, and links to private vulnerability reporting.
 - **`ocpp-mimic adversarial`**: the adversarial pack, 19 cases of stations that misbehave on purpose (another station's id, two connections with one id, someone else's transaction, impossible readings, replays, downgrades, oversized and malformed frames, injection probes with a marker, floods and slow clients), judged pass, fail, observed or skipped, with Markdown, JSON and JUnit reports. Only for addresses `--allow-csms` admits; the load cases keep to fixed caps. Without `--csms` it tests a built-in CSMS, which CI does on every version.
 - **`serve --cert-dir <dir>`**: a directory the API may name a station's PEM files in, besides `test-pki:<file>`.
 - **`--max-frame <bytes>`** for `serve` and `csms`: the largest OCPP frame a station accepts from its CSMS, or the built-in CSMS from a station.
@@ -19,6 +20,7 @@ Every user-visible change to ocpp-mimic is listed here, newest first. The format
 
 ### Fixed
 
+- A CSMS could stall a 1.6 station with an UpdateFirmware location made of a long run of digits, which the version parser's regular expression took quadratic time over; templates with `{{` and many spaces and long runs of `/` in URLs did the same. Found by CodeQL, with a file read that could change between its size check and the read, and the API's 500 answer carrying the text of whatever was thrown.
 - The built-in CSMS refuses a request that breaks its schema (a field too long or of the wrong type) and a frame nested too deep with a CALLERROR, as OCPP-J asks, instead of answering it or saying nothing; keeps one connection per station id, closing the older one; and compares Basic Auth passwords in constant time. The adversarial pack found the first two.
 - The usage model sent the built-in CSMS's control token to any server on this machine that was the station's CSMS; it now checks that the server is the built-in CSMS first, as the API's remote start does.
 - An invalid WebSocket frame no longer stops the built-in CSMS (from a station, with no password needed) or the engine (from an events client): it closes that connection.

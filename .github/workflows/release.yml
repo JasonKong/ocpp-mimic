@@ -135,14 +135,23 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: release
+      # The package's build provenance; its sigstore bundle goes on the release, so the
+      # package can be verified offline too (SECURITY.md, "Verifying a release").
+      - id: attest
+        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2.4.0
+        with:
+          subject-path: release/ocpp-mimic-*.tgz
       - name: Create the GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ needs.package.outputs.version }}
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
         run: |
           {
             cat release-notes.md
@@ -151,13 +160,16 @@ jobs:
             echo
             echo "- npm: \`npm install --global https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/ocpp-mimic-$VERSION.tgz\`"
             echo "- Docker: \`docker pull $IMAGE:$VERSION\` (linux/amd64, linux/arm64)"
+            echo "- Verify: \`gh attestation verify ocpp-mimic-$VERSION.tgz --repo $GITHUB_REPOSITORY\` ([more](https://github.com/$GITHUB_REPOSITORY/blob/main/SECURITY.md#verifying-a-release))"
             echo
             echo 'Node.js 24 or later. See the [user guide](https://github.com/'"$GITHUB_REPOSITORY"'/blob/main/docs/guide.md) to get started.'
           } > notes.md
           # Also without the version in its name, so releases/latest/download/ocpp-mimic.tgz
           # always installs the newest release.
           cp release/ocpp-mimic-*.tgz ocpp-mimic.tgz
+          cp "$BUNDLE" "ocpp-mimic-$VERSION.tgz.sigstore.json"
           gh release create "$GITHUB_REF_NAME" release/ocpp-mimic-*.tgz ocpp-mimic.tgz \
+            "ocpp-mimic-$VERSION.tgz.sigstore.json" \
             --repo "$GITHUB_REPOSITORY" --title "ocpp-mimic $VERSION" --notes-file notes.md --verify-tag
 
   npm:

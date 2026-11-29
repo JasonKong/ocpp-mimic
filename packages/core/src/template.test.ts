@@ -17,6 +17,18 @@ describe('templates', () => {
     expect(secrets).toEqual([]);
   });
 
+  it('trims the spaces inside a template, quickly even when it never closes', () => {
+    expect(renderTemplates({ a: '{{   TAG\t}}', b: '{{ tx }}' }, context).value).toEqual({
+      a: 'TAG-001',
+      b: 101,
+    });
+    const open = `{{{{${' '.repeat(100_000)}`;
+    const started = performance.now();
+    expect(renderTemplates({ open }, context).value).toEqual({ open });
+    expect(templateRefs({ open }).refs).toEqual([]);
+    expect(performance.now() - started).toBeLessThan(500);
+  });
+
   it('keeps the type of a value that is exactly one template', () => {
     expect(
       renderTemplates({ a: '{{tx}}', b: '{{on}}', c: 'tx={{tx}}', d: '{{obj}}' }, context).value,

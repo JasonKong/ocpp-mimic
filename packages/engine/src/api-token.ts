@@ -5,7 +5,7 @@
  * so the events WebSocket also takes the token as a subprotocol
  * (`ocpp-mimic.token.<base64url>`), which keeps it out of URLs and logs.
  */
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 
 /** The subprotocol the events WebSocket speaks, offered next to the token. */
@@ -22,17 +22,25 @@ export function tokenProtocol(token: string): string {
   return TOKEN_PROTOCOL_PREFIX + Buffer.from(token, 'utf8').toString('base64url');
 }
 
-const digest = (text: string) => createHash('sha256').update(text, 'utf8').digest();
+/**
+ * Whether two secrets are equal, in time that depends only on the longer one:
+ * both are padded to its length for timingSafeEqual, then their lengths compared.
+ */
+export function secretsEqual(given: string, expected: string): boolean {
+  const a = Buffer.from(given, 'utf8');
+  const b = Buffer.from(expected, 'utf8');
+  const size = Math.max(a.length, b.length);
+  const pad = (bytes: Buffer) => Buffer.concat([bytes, Buffer.alloc(size - bytes.length)]);
+  return timingSafeEqual(pad(a), pad(b)) && a.length === b.length;
+}
 
 /**
- * Whether a request carries the token, compared in constant time (digests of
- * equal length, so the token's length does not leak either). Always true when
- * no token is set.
+ * Whether a request carries the token, compared in constant time
+ * (`secretsEqual`). Always true when no token is set.
  */
 export function createTokenCheck(token: string | undefined): (req: IncomingMessage) => boolean {
   if (token === undefined || token === '') return () => true;
-  const expected = digest(token);
-  const matches = (given: string) => timingSafeEqual(digest(given), expected);
+  const matches = (given: string) => secretsEqual(given, token);
   return (req) => {
     const header = req.headers.authorization;
     if (header !== undefined) {

@@ -3,7 +3,7 @@
  * subprotocol of its OCPP version, optional Basic Auth, keepalive pings, reconnecting with
  * exponential backoff and jitter, and two kinds of simulated outage.
  */
-import { OCPP16_SUBPROTOCOL } from '@ocpp-mimic/core';
+import { OCPP16_SUBPROTOCOL, trimEnd } from '@ocpp-mimic/core';
 import WebSocket from 'ws';
 
 /**
@@ -124,7 +124,7 @@ export function createTransport(options: TransportOptions): Transport {
   const random = options.random ?? Math.random;
   const emit = options.onEvent ?? (() => {});
   const targetOf = (url: string) =>
-    `${url.replace(/\/+$/, '')}/${encodeURIComponent(options.chargeBoxId)}`;
+    `${trimEnd(url, '/')}/${encodeURIComponent(options.chargeBoxId)}`;
 
   let state: TransportState = 'idle';
   let socket: WebSocket | undefined;

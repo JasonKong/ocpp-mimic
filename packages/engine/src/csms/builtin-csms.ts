@@ -6,13 +6,12 @@
  * handler, or a reply set per station with setReply), records all frames,
  * and can send CALLs to the charge point.
  */
-import { timingSafeEqual } from 'node:crypto';
 import { createServer, type IncomingMessage, type RequestListener } from 'node:http';
 import { createServer as createHttpsServer } from 'node:https';
 import type { AddressInfo } from 'node:net';
 import type { TLSSocket } from 'node:tls';
 import type { Duplex } from 'node:stream';
-import { createTokenCheck, UNAUTHORIZED } from '../api-token.js';
+import { createTokenCheck, secretsEqual, UNAUTHORIZED } from '../api-token.js';
 import { createBrowserGuard } from '../browser-guard.js';
 import { DEFAULT_MAX_FRAME_BYTES } from '../transport.js';
 import {
@@ -1541,12 +1540,7 @@ export async function startBuiltinCsms(options: BuiltinCsmsOptions = {}): Promis
     const password = passwords[chargeBoxId] ?? options.password;
     if (password === undefined) return true;
     const expected = `Basic ${Buffer.from(`${chargeBoxId}:${password}`).toString('base64')}`;
-    // Compared in constant time: both padded to the longer length, then the lengths.
-    const given = Buffer.from(authorization ?? '', 'utf8');
-    const wanted = Buffer.from(expected, 'utf8');
-    const size = Math.max(given.length, wanted.length);
-    const pad = (bytes: Buffer) => Buffer.concat([bytes, Buffer.alloc(size - bytes.length)]);
-    return timingSafeEqual(pad(given), pad(wanted)) && given.length === wanted.length;
+    return secretsEqual(authorization ?? '', expected);
   };
   const clientCertificateOf = (req: IncomingMessage): ClientCertificate | undefined => {
     if (tls === undefined || clientCertificates === 'none') return undefined;

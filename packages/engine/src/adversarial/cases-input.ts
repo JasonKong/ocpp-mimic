@@ -6,7 +6,7 @@
  * the options: this pack tests a CSMS, it does not try to take one down.
  */
 import { connect } from 'node:net';
-import type { OcppVersion } from '@ocpp-mimic/core';
+import { trimEnd, type OcppVersion } from '@ocpp-mimic/core';
 import {
   boot,
   messages,
@@ -366,7 +366,7 @@ export const inputCases: readonly AdversarialCase[] = [
     severity: 'medium',
     run: async (context) => {
       const url = new URL(
-        `${context.csmsUrl.replace(/\/+$/, '')}/${encodeURIComponent(context.stations[0])}`,
+        `${trimEnd(context.csmsUrl, '/')}/${encodeURIComponent(context.stations[0])}`,
       );
       if (url.protocol === 'wss:') {
         return {

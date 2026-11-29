@@ -1,13 +1,14 @@
 # Threat model
 
-This is ocpp-mimic's threat model: what it exposes, who could misuse that, and what stops them. It goes through each entry point with STRIDE (spoofing, tampering, repudiation, information disclosure, denial of service, elevation of privilege). Every threat ends in one of four outcomes:
+This is ocpp-mimic's threat model: what it exposes, who could misuse that, and what stops them. It goes through each entry point with STRIDE (spoofing, tampering, repudiation, information disclosure, denial of service, elevation of privilege). Every threat ends in one of five outcomes:
 
 - **Mitigated**: an existing control, named with the test that checks it;
 - **Fixed**: found by this review and fixed, with the issue;
 - **Task**: left to an M12 task, which names the threat in its scope;
-- **Accepted**: left as it is, with the reason.
+- **Accepted**: left as it is, with the reason;
+- **For the owner**: a repository setting only its owner changes, open until it is changed.
 
-First written for M12 (T143, #339) on 0.4.2. The M12 acceptance (T152) updates it, and so should any change that adds an entry point. [SECURITY.md](../SECURITY.md) says how to report a problem.
+First written for M12 (T143, #339) on 0.4.2 and brought up to date by the M12 acceptance (T152) for 0.5.0. Any change that adds an entry point updates it too. [SECURITY.md](../SECURITY.md) says how to report a problem.
 
 ## What ocpp-mimic protects, and from whom
 
@@ -57,6 +58,7 @@ Whoever runs ocpp-mimic, and whoever holds its API token, controls every station
 | 1.6 | D | One malformed request (`GET http://[`, `GET /%`, a bad path segment) ended the process, before the token check | **Fixed** in #354: 400 for paths that cannot be parsed, and no handler can throw out (`http-guard.test.ts`) |
 | 1.7 | D | Huge frames on the events WebSocket (the ws library allows 100 MiB) | **Mitigated** in T144: 64 KiB from a client, more closes it with 1009 (`limits.test.ts`) |
 | 1.11 | D | An invalid WebSocket frame from an events client ended the engine (no `error` listener on the socket) | **Fixed** in T144 (#340): it closes that client (`limits.test.ts`) |
+| 1.12 | I | The API's 500 answer carried the text of whatever was thrown | **Fixed** in T152, found by CodeQL: an Error's message only, else `internal error` |
 | 1.8 | D | Many slow connections | **Accepted**: Node's request and header timeouts apply, and the engine is not a public service |
 | 1.9 | E | Station definitions name PEM files on the engine's host (`security.ca`, `cert`, `key`): a token holder could make the engine read any file it can read, and tell from the error whether a path exists | **Mitigated** in T147: through the API, only `test-pki:<file>` and files under `serve --cert-dir` (`local-api.test.ts`) |
 | 1.10 | E | A station's `usage.remoteStart` hook, set through the API, made the engine send requests to any URL | **Mitigated** in T147: through the API, only to this machine or a host `--allow-csms` admits (`local-api.test.ts`) |
@@ -90,6 +92,7 @@ Whoever runs ocpp-mimic, and whoever holds its API token, controls every station
 | 3.6 | D | A CSMS sends huge frames (100 MiB by default), or deeply nested ones | **Mitigated** in T144: 1 MiB by default (`serve --max-frame`), more closes the connection with 1009; nesting as 2.8 (`limits.test.ts`) |
 | 3.7 | E | A CSMS changes a station's credentials or certificates (AuthorizationKey, BasicAuthPassword, SetNetworkProfile, CertificateSigned) | **Accepted**: that is the protocol, and the station is virtual |
 | 3.8 | E | A persona with `firmware.transfer: real` downloads from any URL the CSMS names | **Accepted**: off by default (no built-in persona has it), and a real station does the same |
+| 3.9 | D | A firmware location with a long run of digits made the version parser's regular expression take quadratic time; 1.6 sets no maxLength on it, so a CSMS could stall a station with one UpdateFirmware | **Fixed** in T152, found by CodeQL: the version is read without a backtracking regular expression (`firmware.test.ts`) |
 
 ### E4 Outbound HTTP
 
@@ -110,6 +113,8 @@ Whoever runs ocpp-mimic, and whoever holds its API token, controls every station
 | 5.4 | D | An import mapping's `pattern` is a regular expression that can backtrack for a long time | **Accepted**: mappings come from the user |
 | 5.5 | I | `ocpp-mimic import` leaves 2.x identifiers and secrets unmasked (`idToken.idToken` and `groupIdToken`, so eMAIDs too, `additionalIdToken`, BasicAuthPassword in SetVariables, network profile and APN passwords), and skips masking when a file says it is masked, even with `--mask` | **Fixed** in #357 |
 | 5.6 | T | A malformed scenario, persona, load plan, tariff or log crashes ocpp-mimic | **Mitigated** in T145: random documents give problems, never an exception (`readers.fuzz.test.ts`) |
+| 5.7 | D | Templates with `{{` and many spaces, and long runs of `/` or `-` in URLs and file names, made regular expressions take quadratic time | **Fixed** in T152, found by CodeQL: templates are trimmed in code and the trims use no regular expression (`template.test.ts`, `trim.test.ts`) |
+| 5.8 | T | A file could change between the size check and the read | **Fixed** in T152, found by CodeQL: the size limit and the Web UI's files read through one handle |
 
 ### E6 Data ocpp-mimic writes
 
@@ -122,13 +127,15 @@ Whoever runs ocpp-mimic, and whoever holds its API token, controls every station
 
 | | | Threat | Outcome |
 | --- | --- | --- | --- |
-| 7.1 | T | A release is not what the repository built | **Mitigated**: npm provenance, image provenance and SBOM, and a build attestation, all from `release.yml` on a tag |
+| 7.1 | T | A release is not what the repository built | **Mitigated**: npm provenance, image provenance and SBOM, and a build attestation, all from `release.yml` on a tag. From 0.5.0 the GitHub Release's package is attested too, with its sigstore bundle attached; SECURITY.md says how to verify each |
 | 7.2 | T | A stolen npm token publishes a version | **Mitigated** once the trusted publisher is set up on npmjs.com (#333): no long-lived token remains |
 | 7.3 | T | A moved action tag or a compromised action runs in CI with its permissions | **Mitigated** in T146: every action is pinned to a commit SHA, every workflow starts read-only and jobs ask for more only where needed (`tools/workflows.test.mjs` checks both); Dependabot proposes new pins after a week |
 | 7.4 | T | `acceptance.yml` put its `version` input into shell scripts directly | **Fixed** in T146: it goes through `env`, and `tools/workflows.test.mjs` refuses inputs or event text pasted into any script |
 | 7.5 | T | The base image `node:24-slim` was used by tag | **Mitigated** in T146: pinned by its multi-platform digest, with Dependabot proposing new ones |
 | 7.6 | T | A new dependency version is malicious, or the code has a known weakness | **Mitigated**: pnpm's `minimumReleaseAge` holds new versions back for 7 days, and Dependabot waits as long; `--frozen-lockfile` in CI; CodeQL's extended security queries on every pull request and main, and OpenSSF Scorecard each week (T146) |
 | 7.7 | I | The npm package contains the test PKI's private keys | **Accepted**: it is public and for tests only, as SECURITY.md says |
+| 7.8 | D | minimatch 10.2.6 has an advisory (GHSA-g3hv-75wg-m249: a crafted glob takes long to expand) | **Accepted**: only ESLint uses it, in development, on the globs of our own configuration; it is not in the package. The fix is in minimatch 11, which `@eslint/config-array` does not take yet, and Dependabot will propose it when it does |
+| 7.9 | I, T | Private vulnerability reporting, which SECURITY.md names, secret scanning with push protection, Dependabot alerts and a rule for main are repository settings that were off at the M12 acceptance | **For the owner**: settings only the owner changes; recorded in the M12 acceptance |
 
 ### E8 The process environment
 
@@ -151,4 +158,5 @@ Whoever runs ocpp-mimic, and whoever holds its API token, controls every station
 | The parser, validators and readers under random input (3.5, 5.6) | T145, done. Its findings: a session fee above maxCost took the price past it, rounded parts could add up past maxCost, minCost was decided on another total than the one reported, and the OCA check refused multiples of 0.1 such as 0.3 |
 | Actions by tag, missing workflow permissions, `acceptance.yml` input, base image by tag (7.3 to 7.5) | T146, done |
 | The CSMS's password comparison and second connections under one id (2.2, 2.3), schema-breaking requests and deep frames (2.11, 2.12) | T151, done: the built-in CSMS passes every case of the pack that has a verdict |
+| CodeQL's first scans of main (T146): 17 alerts (1.12, 3.9, 5.7, 5.8, a placeholder named `__proto__` in a payment URL template, the API token's digests, three in tests) | T152, fixed: no CodeQL alert is open |
 | The pack as a command and in CI | T150, done: `ocpp-mimic adversarial`; CI fails when the built-in CSMS fails a case on any version, and runs the pack against CitrineOS and SteVe without gating |

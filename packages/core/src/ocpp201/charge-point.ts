@@ -29,6 +29,7 @@ import {
 } from '../charge-point.js';
 import type { ChargePointCertificate, CertificateTools } from '../certificates.js';
 import type { Clock, TimerHandle } from '../clock.js';
+import { trimEnd } from '../trim.js';
 import {
   connectors,
   createStation,
@@ -1828,7 +1829,7 @@ export function createChargePoint201(options: ChargePoint201Options): ChargePoin
     const status = payment.card.settlement ?? 'Settled';
     log(`transaction ${transactionId}: the terminal settles ${cost} with ${pspRef}: ${status}`);
     const receiptId = `R-${transactionId}`.slice(0, 50);
-    const server = dmValue('PaymentCtrlr', 'ReceiptServerUrl').replace(/\/+$/, '');
+    const server = trimEnd(dmValue('PaymentCtrlr', 'ReceiptServerUrl'), '/');
     // The terminal's receipt, unless the CSMS gives it (C21.FR.03, .04); none when it failed (C22).
     const receipt = status === 'Settled' && dmValue('PaymentCtrlr', 'ReceiptByCSMS') !== 'true';
     void notifySettlement({

@@ -10,8 +10,10 @@ import { parseDuration } from './persona.js';
 /** Names a variable can have; `env` is reserved for environment variables. */
 export const VARIABLE_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
-const TEMPLATE = /\{\{\s*([^{}]*?)\s*\}\}/g;
-const WHOLE_TEMPLATE = /^\{\{\s*([^{}]*?)\s*\}\}$/;
+// Without `\s*` around a lazy group, which backtracks badly on `{{` and many spaces: the
+// inner text is trimmed where it is read.
+const TEMPLATE = /\{\{([^{}]*)\}\}/g;
+const WHOLE_TEMPLATE = /^\{\{([^{}]*)\}\}$/;
 
 export interface TemplateContext {
   vars: Readonly<Record<string, unknown>>;
@@ -60,7 +62,7 @@ export function templateRefs(value: unknown): { refs: TemplateRef[]; invalid: st
   const visit = (node: unknown): void => {
     if (typeof node === 'string') {
       for (const match of node.matchAll(TEMPLATE)) {
-        const ref = parseRef(match[1] ?? '');
+        const ref = parseRef((match[1] ?? '').trim());
         if (ref === undefined) invalid.push(match[0]);
         else refs.push(ref);
       }
@@ -101,8 +103,8 @@ export function renderTemplates<T>(value: T, context: TemplateContext): Rendered
   const visit = (node: unknown): unknown => {
     if (typeof node === 'string') {
       const whole = WHOLE_TEMPLATE.exec(node);
-      if (whole !== null) return lookup(whole[1] ?? '');
-      return node.replace(TEMPLATE, (_match, inner: string) => text(lookup(inner)));
+      if (whole !== null) return lookup((whole[1] ?? '').trim());
+      return node.replace(TEMPLATE, (_match, inner: string) => text(lookup(inner.trim())));
     }
     if (Array.isArray(node)) return node.map(visit);
     if (typeof node === 'object' && node !== null) {
