@@ -291,6 +291,35 @@ export interface ClientCertificate {
   authorized: boolean;
 }
 
+/** The BasicAuthPassword a SetVariables set, if the station accepted it. */
+function acceptedPassword(request: unknown, response: unknown): string | undefined {
+  const data = (request as { setVariableData?: unknown }).setVariableData;
+  const results = (response as { setVariableResult?: unknown }).setVariableResult;
+  if (!Array.isArray(data) || !Array.isArray(results)) return undefined;
+  for (const entry of data as {
+    component?: { name?: unknown };
+    variable?: { name?: unknown };
+    attributeValue?: unknown;
+  }[]) {
+    if (entry.component?.name !== 'SecurityCtrlr' || entry.variable?.name !== 'BasicAuthPassword')
+      continue;
+    const accepted = (
+      results as {
+        component?: { name?: unknown };
+        variable?: { name?: unknown };
+        attributeStatus?: unknown;
+      }[]
+    ).some(
+      (r) =>
+        r.component?.name === 'SecurityCtrlr' &&
+        r.variable?.name === 'BasicAuthPassword' &&
+        r.attributeStatus === 'Accepted',
+    );
+    if (accepted && typeof entry.attributeValue === 'string') return entry.attributeValue;
+  }
+  return undefined;
+}
+
 export interface BuiltinCsmsConnection {
   readonly chargeBoxId: string;
   readonly protocol: string;
@@ -652,6 +681,11 @@ function createConnection(
         answer.payload.status === 'Accepted'
       ) {
         context.onKeyChanged(chargeBoxId, payload.value);
+      }
+      // ... and on 2.x an accepted BasicAuthPassword.
+      if (action === 'SetVariables' && answer.type === MessageTypeId.CallResult) {
+        const password = acceptedPassword(payload, answer.payload);
+        if (password !== undefined) context.onKeyChanged(chargeBoxId, password);
       }
       return answer;
     },

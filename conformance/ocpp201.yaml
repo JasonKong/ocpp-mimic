@@ -24,11 +24,16 @@ cases:
     profile: Core
     summary: 'Security profile 1: the right station id and Basic Auth password connect'
     cs: { requirement: M }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    csms: { requirement: M }
   TC_A_02:
     profile: Core
     summary: The CSMS refuses a Basic Auth user name other than the station id
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    csms:
+      {
+        requirement: M,
+        status: not-covered,
+        why: 'Needs a station that sends another user name than its id: T155',
+      }
   TC_A_03:
     profile: Core
     summary: The CSMS refuses a wrong Basic Auth password
@@ -37,17 +42,17 @@ cases:
     profile: Core
     summary: A new BasicAuthPassword is taken and used on the next connection
     cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    csms: { requirement: M }
   TC_A_10:
     profile: Core
     summary: A BasicAuthPassword the station cannot use is refused
     cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    csms: { requirement: M }
   TC_A_04:
     profile: Core
     summary: 'Security profile 2: TLS with a server certificate the station trusts'
     cs: { requirement: M }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    csms: { requirement: M }
   TC_A_05:
     profile: Core
     summary: The station refuses a server certificate it does not trust
@@ -56,12 +61,17 @@ cases:
     profile: Core
     summary: TLS below version 1.2 is refused
     cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    csms:
+      {
+        requirement: M,
+        status: not-covered,
+        why: 'Needs a station that offers TLS below 1.2: T155',
+      }
   TC_A_19:
     profile: Core
     summary: Moving up to a higher security profile through NetworkConfiguration
     cs: { requirement: M }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    csms: { requirement: M }
   TC_A_20:
     profile: Core
     summary: No move to TLS without a CSMS root certificate installed
@@ -1092,21 +1102,31 @@ cases:
     profile: Advanced Security
     summary: 'Security profile 3: TLS with a client certificate the CSMS accepts'
     cs: { requirement: M }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    csms: { requirement: M }
   TC_A_08:
     profile: Advanced Security
     summary: The CSMS refuses a client certificate it does not trust
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    csms: { requirement: M }
   TC_A_11:
     profile: Advanced Security
     summary: The station renews its certificate through SignCertificate and CertificateSigned
     cs: { requirement: M }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    csms:
+      {
+        requirement: M,
+        status: not-covered,
+        why: "CitrineOS v2.1.0 signs station certificates only through ACME (Let's Encrypt), out of CI's reach: T155",
+      }
   TC_A_14:
     profile: Advanced Security
     summary: The station refuses a signed certificate that is not valid
     cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
-    csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    csms:
+      {
+        requirement: M,
+        status: not-covered,
+        why: "CitrineOS v2.1.0 signs station certificates only through ACME (Let's Encrypt), out of CI's reach: T155",
+      }
   TC_A_15:
     profile: Advanced Security
     summary: The station handles a rejected SignCertificateRequest

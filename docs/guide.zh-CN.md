@@ -251,6 +251,7 @@ ocpp-mimic serve --host 0.0.0.0 --personas scenarios/personas
   - **Unlock**：UnlockConnector 回复 UnlockFailed。
   - **Certificates**：InstallCertificate 和 DeleteCertificate 回复 Failed。
   - **Logs**：GetLog 回复 Rejected。
+  - **Password**：新密码回复 Rejected（1.6 的 AuthorizationKey，2.x 的 BasicAuthPassword）。
   - **Network profile**（2.x）：SetNetworkProfile 回复 Failed。
   - **Cable lock**（2.x）：插入的枪锁不住，桩发送 NotifyEvent ConnectorPlugRetentionLock Problem，并且在拔枪之前不充电（G05）。
 - **Energy ×**：能量倍率。
@@ -635,7 +636,7 @@ ocpp-mimic run my-tests/ --csms ws://127.0.0.1:8081 --var APP=http://127.0.0.1:3
 | `offline` | `mode`：`clean` 或 `half-open` | 模拟断线 |
 | `online` | | 结束断线 |
 | `stopStation`、`startStation` | | 断开或重新连接 |
-| `setBehaviour` | `refuseRemoteStart`、`cableLock`、`failUnlock`、`failCertificates`、`refuseLogs`、`failNetworkProfile`、`failLock` | 测试开关（桩的 `behaviour` 也可以设置） |
+| `setBehaviour` | `refuseRemoteStart`、`cableLock`、`failUnlock`、`failCertificates`、`refuseLogs`、`refusePassword`、`failNetworkProfile`、`failLock` | 测试开关（桩的 `behaviour` 也可以设置） |
 | `inject`、`clearInjections` | `type`、参数、`for` | 故障注入 |
 | `wait` | 时长 | 暂停 |
 | `charge` | `connector`、`duration` | 等待；开始和结束时都必须有交易在进行，否则失败 |
@@ -1021,7 +1022,7 @@ ocpp-mimic csms --tls-cert packages/engine/test-pki/server.crt --tls-key package
 | `GET`、`DELETE /api/stations/<id>` | 查看一个桩的状态；删除它 |
 | `POST /api/stations/<id>/{start,stop,online}` | 启动、停止、结束断线 |
 | `POST /api/stations/<id>/offline` | `{ "mode": "clean" \| "half-open" }` |
-| `PATCH /api/stations/<id>/behaviour` | `{ "refuseRemoteStart": true, "cableLock": false, "autocharge": true }`，以及故障开关 `failUnlock`、`failCertificates`、`refuseLogs`、`failNetworkProfile`、`failLock` |
+| `PATCH /api/stations/<id>/behaviour` | `{ "refuseRemoteStart": true, "cableLock": false, "autocharge": true }`，以及故障开关 `failUnlock`、`failCertificates`、`refuseLogs`、`refusePassword`、`failNetworkProfile`、`failLock` |
 | `PATCH /api/stations/<id>/energy-multiplier` | `{ "energyMultiplier": 60 }` |
 | `PATCH /api/stations/<id>/usage` | `{ "enabled": true }` |
 | `GET`、`POST`、`DELETE /api/stations/<id>/injections` | 故障注入 |

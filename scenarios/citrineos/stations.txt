@@ -1,0 +1,10 @@
+# Charging stations register.sh adds to CitrineOS before the scenarios run
+# (one per line): on security profiles 1 to 3 CitrineOS takes only stations
+# it knows, and stores a password only for a station that exists.
+MIMIC-A01
+MIMIC-A03
+MIMIC-A04
+MIMIC-A09
+MIMIC-A10
+MIMIC-A19
+ocpp-mimic-test-cp

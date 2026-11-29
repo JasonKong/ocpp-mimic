@@ -2364,12 +2364,35 @@ describe('test switches', () => {
       failUnlock: false,
       failCertificates: false,
       refuseLogs: false,
+      refusePassword: false,
       failNetworkProfile: false,
       failLock: false,
     });
     h.cp.setBehaviour({ cableLock: false });
     expect(h.cp.snapshot().connectors[0]?.locked).toBe(false);
     expect(h.cp.unplug(1)).toBe('unplugged');
+  });
+});
+
+describe('the refuse-password switch', () => {
+  it('rejects a new AuthorizationKey and keeps the old one (A01)', async () => {
+    const h = setup({ config: { AuthorizationKey: 'station-key-0000001' } });
+    await h.boot();
+    h.cp.setBehaviour({ refusePassword: true });
+    expect(
+      await h.csmsCall('ChangeConfiguration', {
+        key: 'AuthorizationKey',
+        value: 'station-key-0000002',
+      }),
+    ).toEqual({ status: 'Rejected' });
+    expect(h.cp.connectionSecurity().authorizationKey).toBe('station-key-0000001');
+    h.cp.setBehaviour({ refusePassword: false });
+    expect(
+      await h.csmsCall('ChangeConfiguration', {
+        key: 'AuthorizationKey',
+        value: 'station-key-0000002',
+      }),
+    ).toEqual({ status: 'Accepted' });
   });
 });
 
@@ -2402,6 +2425,7 @@ describe('persistence across restarts', () => {
       failUnlock: false,
       failCertificates: false,
       refuseLogs: false,
+      refusePassword: false,
       failNetworkProfile: false,
       failLock: false,
     });
@@ -2412,6 +2436,7 @@ describe('persistence across restarts', () => {
       failUnlock: false,
       failCertificates: false,
       refuseLogs: false,
+      refusePassword: false,
       failNetworkProfile: false,
       failLock: false,
     });

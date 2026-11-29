@@ -21,6 +21,9 @@ steps:
             variable: { name: BasicAuthPassword }
             attributeValue: a-new-station-key-0002
       answer: { setVariableResult: [{ attributeStatus: Accepted }] }
+  # The station reconnects with the new password, which the built-in CSMS now expects (A01).
+  - wait: 1s
+  - expectStation: { registration: Accepted, transport: open, within: 10s }
   - csmsCall:
       action: GetVariables
       payload:

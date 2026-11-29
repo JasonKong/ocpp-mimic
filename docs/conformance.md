@@ -114,9 +114,9 @@ From OCPP 2.0.1 Edition 3, Part 5 (2024-05-06) and Part 6.
 | Profile | Direction | Test cases | Covered | Partial | Not covered | Out of scope |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
 | Core | `_CS` | 222 | 64 | 0 | 158 | 0 |
-| Core | `_CSMS` | 131 | 84 | 0 | 47 | 0 |
+| Core | `_CSMS` | 131 | 89 | 0 | 42 | 0 |
 | Advanced Security | `_CS` | 7 | 2 | 0 | 5 | 0 |
-| Advanced Security | `_CSMS` | 4 | 0 | 0 | 4 | 0 |
+| Advanced Security | `_CSMS` | 4 | 2 | 0 | 2 | 0 |
 | Local Authorization List Management | `_CS` | 22 | 1 | 0 | 21 | 0 |
 | Local Authorization List Management | `_CSMS` | 9 | 5 | 0 | 4 | 0 |
 | Smart Charging | `_CS` | 36 | 14 | 0 | 22 | 0 |
@@ -124,21 +124,21 @@ From OCPP 2.0.1 Edition 3, Part 5 (2024-05-06) and Part 6.
 | Reservation | `_CS` | 22 | 13 | 0 | 9 | 0 |
 | Reservation | `_CSMS` | 9 | 9 | 0 | 0 | 0 |
 | **All** | `_CS` | 309 | 94 | 0 | 215 | 0 |
-| **All** | `_CSMS` | 175 | 114 | 0 | 61 | 0 |
+| **All** | `_CSMS` | 175 | 121 | 0 | 54 | 0 |
 
 ### 2.0.1: Core
 
 | Test case | Summary | Charging station (`_CS`) | CSMS (`_CSMS`) |
 | --- | --- | --- | --- |
-| TC_A_01 | Security profile 1: the right station id and Basic Auth password connect | M · covered: [regression/ocpp201-security.yaml#1](../scenarios/regression/ocpp201-security.yaml) | M · not covered: No scenario yet: T155 |
-| TC_A_02 | The CSMS refuses a Basic Auth user name other than the station id |  | M · not covered: No scenario yet: T155 |
-| TC_A_03 | The CSMS refuses a wrong Basic Auth password |  | M · covered: [regression/ocpp201-security.yaml#2](../scenarios/regression/ocpp201-security.yaml) |
-| TC_A_09 | A new BasicAuthPassword is taken and used on the next connection | M · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
-| TC_A_10 | A BasicAuthPassword the station cannot use is refused | M · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
-| TC_A_04 | Security profile 2: TLS with a server certificate the station trusts | M · covered: [regression/ocpp201-security.yaml#3](../scenarios/regression/ocpp201-security.yaml) | M · not covered: No scenario yet: T155 |
+| TC_A_01 | Security profile 1: the right station id and Basic Auth password connect | M · covered: [regression/ocpp201-security.yaml#1](../scenarios/regression/ocpp201-security.yaml) | M · covered: [citrineos/security-profiles.yaml#1](../scenarios/citrineos/security-profiles.yaml) |
+| TC_A_02 | The CSMS refuses a Basic Auth user name other than the station id |  | M · not covered: Needs a station that sends another user name than its id: T155 |
+| TC_A_03 | The CSMS refuses a wrong Basic Auth password |  | M · covered: [regression/ocpp201-security.yaml#2](../scenarios/regression/ocpp201-security.yaml), [citrineos/security-profiles.yaml#2](../scenarios/citrineos/security-profiles.yaml) |
+| TC_A_09 | A new BasicAuthPassword is taken and used on the next connection | M · not covered: No scenario yet: T155 | M · covered: [citrineos/security-profiles.yaml#6](../scenarios/citrineos/security-profiles.yaml) |
+| TC_A_10 | A BasicAuthPassword the station cannot use is refused | M · not covered: No scenario yet: T155 | M · covered: [citrineos/security-profiles.yaml#7](../scenarios/citrineos/security-profiles.yaml) |
+| TC_A_04 | Security profile 2: TLS with a server certificate the station trusts | M · covered: [regression/ocpp201-security.yaml#3](../scenarios/regression/ocpp201-security.yaml) | M · covered: [citrineos/security-profiles.yaml#3](../scenarios/citrineos/security-profiles.yaml) |
 | TC_A_05 | The station refuses a server certificate it does not trust | M · covered: [regression/ocpp201-security.yaml#3](../scenarios/regression/ocpp201-security.yaml) |  |
-| TC_A_06 | TLS below version 1.2 is refused | M · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
-| TC_A_19 | Moving up to a higher security profile through NetworkConfiguration | M · covered: [regression/ocpp201-security.yaml#5](../scenarios/regression/ocpp201-security.yaml) | M · not covered: No scenario yet: T155 |
+| TC_A_06 | TLS below version 1.2 is refused | M · not covered: No scenario yet: T155 | M · not covered: Needs a station that offers TLS below 1.2: T155 |
+| TC_A_19 | Moving up to a higher security profile through NetworkConfiguration | M · covered: [regression/ocpp201-security.yaml#5](../scenarios/regression/ocpp201-security.yaml) | M · covered: [citrineos/security-profiles.yaml#8](../scenarios/citrineos/security-profiles.yaml) |
 | TC_A_20 | No move to TLS without a CSMS root certificate installed | C · not covered: No scenario yet: T155 |  |
 | TC_A_22 | A move down to a lower security profile is refused | M · covered: [regression/ocpp201-security.yaml#5](../scenarios/regression/ocpp201-security.yaml) |  |
 | TC_B_01 | Cold boot: BootNotification Accepted, then status and heartbeats | M · covered: [regression/ocpp201-provisioning.yaml#1](../scenarios/regression/ocpp201-provisioning.yaml) | M · covered: [citrineos/provisioning.yaml#1](../scenarios/citrineos/provisioning.yaml) |
@@ -372,10 +372,10 @@ From OCPP 2.0.1 Edition 3, Part 5 (2024-05-06) and Part 6.
 
 | Test case | Summary | Charging station (`_CS`) | CSMS (`_CSMS`) |
 | --- | --- | --- | --- |
-| TC_A_07 | Security profile 3: TLS with a client certificate the CSMS accepts | M · covered: [regression/ocpp201-security.yaml#4](../scenarios/regression/ocpp201-security.yaml) | M · not covered: No scenario yet: T155 |
-| TC_A_08 | The CSMS refuses a client certificate it does not trust |  | M · not covered: No scenario yet: T155 |
-| TC_A_11 | The station renews its certificate through SignCertificate and CertificateSigned | M · covered: [regression/ocpp201-security.yaml#4](../scenarios/regression/ocpp201-security.yaml) | M · not covered: No scenario yet: T155 |
-| TC_A_14 | The station refuses a signed certificate that is not valid | M · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
+| TC_A_07 | Security profile 3: TLS with a client certificate the CSMS accepts | M · covered: [regression/ocpp201-security.yaml#4](../scenarios/regression/ocpp201-security.yaml) | M · covered: [citrineos/security-profiles.yaml#4](../scenarios/citrineos/security-profiles.yaml) |
+| TC_A_08 | The CSMS refuses a client certificate it does not trust |  | M · covered: [citrineos/security-profiles.yaml#5](../scenarios/citrineos/security-profiles.yaml) |
+| TC_A_11 | The station renews its certificate through SignCertificate and CertificateSigned | M · covered: [regression/ocpp201-security.yaml#4](../scenarios/regression/ocpp201-security.yaml) | M · not covered: CitrineOS v2.1.0 signs station certificates only through ACME (Let's Encrypt), out of CI's reach: T155 |
+| TC_A_14 | The station refuses a signed certificate that is not valid | M · not covered: No scenario yet: T155 | M · not covered: CitrineOS v2.1.0 signs station certificates only through ACME (Let's Encrypt), out of CI's reach: T155 |
 | TC_A_15 | The station handles a rejected SignCertificateRequest | M · not covered: No scenario yet: T155 |  |
 | TC_A_23 | The station retries when no CertificateSigned arrives in time | C · not covered: No scenario yet: T155 |  |
 | TC_A_21 | No move to security profile 3 without a station certificate installed | C · not covered: No scenario yet: T155 |  |

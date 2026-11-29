@@ -234,6 +234,51 @@ describe('built-in CSMS', () => {
     await openWith(`${csms.url}/CP-PW`, auth('secret'));
   });
 
+  it('takes a BasicAuthPassword a 2.x station accepted as its new password (A01.FR.03)', async () => {
+    csms = await startBuiltinCsms({ passwords: { 'CP-201': 'station-key-0000001' } });
+    const auth = (password: string) => ({
+      headers: { Authorization: `Basic ${Buffer.from(`CP-201:${password}`).toString('base64')}` },
+    });
+    const open201 = (password: string) =>
+      new Promise<WebSocket>((resolve, reject) => {
+        const socket = new WebSocket(`${csms?.url}/CP-201`, ['ocpp2.0.1'], auth(password));
+        sockets.push(socket);
+        socket.once('open', () => resolve(socket));
+        socket.once('error', reject);
+      });
+    const station = await open201('station-key-0000001');
+    // The station accepts whatever it is asked to set.
+    station.on('message', (data) => {
+      type SetVariables = { setVariableData: { component: unknown; variable: unknown }[] };
+      const [type, id, action, payload] = JSON.parse(String(data)) as [
+        number,
+        string,
+        string,
+        SetVariables,
+      ];
+      if (type !== 2 || action !== 'SetVariables') return;
+      const setVariableResult = payload.setVariableData.map((d) => ({
+        attributeStatus: 'Accepted',
+        component: d.component,
+        variable: d.variable,
+      }));
+      station.send(JSON.stringify([3, id, { setVariableResult }]));
+    });
+    const connection = await csms.waitForConnection('CP-201');
+    await connection.call('SetVariables', {
+      setVariableData: [
+        {
+          component: { name: 'SecurityCtrlr' },
+          variable: { name: 'BasicAuthPassword' },
+          attributeValue: 'station-key-0000002',
+        },
+      ],
+    });
+    station.close();
+    await expect(open201('station-key-0000001')).rejects.toThrow();
+    await open201('station-key-0000002');
+  });
+
   it('answers with the configured heartbeat interval and refuses unknown idTags', async () => {
     csms = await startBuiltinCsms({ heartbeatInterval: 300, unknownIdTagPrefix: 'UNKNOWN-' });
     const rpc = await connectChargePoint('CP-1');

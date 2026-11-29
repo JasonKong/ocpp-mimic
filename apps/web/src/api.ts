@@ -74,6 +74,7 @@ export interface Behaviour {
   failUnlock?: boolean;
   failCertificates?: boolean;
   refuseLogs?: boolean;
+  refusePassword?: boolean;
   failNetworkProfile?: boolean;
   failLock?: boolean;
 }

@@ -6,6 +6,8 @@ Every user-visible change to ocpp-mimic is listed here, newest first. The format
 
 ### Added
 
+- **Security profiles against CitrineOS**: the CitrineOS test stack serves security profiles 1 to 3 with the committed test PKI (`tools/citrineos/websocket-servers.json`), and `scenarios/citrineos/security-profiles.yaml` follows TC_A_01, A_03, A_04, A_07 to A_10 and A_19 for a CSMS against it. `tools/citrineos/register.sh --station <id>` adds the stations CitrineOS must know.
+- **A refuse-password switch** (`refusePassword` in `setBehaviour`, the API and the Web UI's failures): a new password (1.6 AuthorizationKey, 2.x BasicAuthPassword) is Rejected.
 - **Persona firmware switches**: `firmware.strictWhitepaper: true` makes a 1.6 station follow the Security Whitepaper's firmware rules to the letter (the plain UpdateFirmware gets NotSupported, and connectors not in use show Unavailable while an update waits for transactions); `firmware.unsigned: refuse` makes a 2.x station refuse an unsigned UpdateFirmware. Personas `firmware-strict-1.6` and `firmware-signed-only-2.0.1` in `scenarios/personas` use them.
 - **Client certificates that belong to the CSO and the station**: `ocpp-mimic csms --cso-name <name>` and `--station-id-in-cn` (in scenarios, `csmsOptions.tls.csoName` and `stationIdInCommonName`) make the built-in CSMS refuse a client certificate whose subject O does not contain the CSO name, or whose CN does not contain the station id.
 - **Conformance matrices**: [docs/conformance.md](docs/conformance.md) lists, for OCPP 2.0.1, every Part 6 test case of the five certification profiles ocpp-mimic implements, for a charging station and for a CSMS; for 2.1, whose test cases OCA has not published, the use cases of every functional block; for 1.6, the operations of every feature profile, against the built-in CSMS and against SteVe. Each entry names the scenarios that cover it or says why none does, and CI checks the matrices against the scenarios.
@@ -16,6 +18,10 @@ Every user-visible change to ocpp-mimic is listed here, newest first. The format
 - After a certificate renewal on Security Profile 3, a station whose reconnect fails keeps trying the old and the renewed client certificate in turn, with the transport's back-off, until one connects, and discards the other then. Before, it went back to the old one after one failure.
 - A 1.6 station with AdditionalRootCertificateCheck keeps the CentralSystemRootCertificate a new one replaced as a fallback until it has connected, as 2.0.1 stations already did.
 - The regression scenario for a wrong Basic Auth password is named for `TC_A_03_CSMS`, the test case it follows (Part 6 has no `TC_A_03_CS`), and the reservation scenario no longer names `TC_H_05`, which has no Part 6 test case. The same goes for the 2.1 scenarios.
+
+### Fixed
+
+- A 2.x station that accepted a new BasicAuthPassword on security profile 1 or 2 kept its connection and used the password only next time. It now disconnects and connects again with it, as OCPP's A01 describes. The built-in CSMS, like a real one, takes a BasicAuthPassword the station accepted as its new password (it already did so for 1.6 AuthorizationKey).
 
 ## [0.5.0] - 2026-11-29
 

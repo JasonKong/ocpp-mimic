@@ -6,8 +6,11 @@
 #   docker compose -f tools/citrineos/docker-compose.yml up -d
 #
 # Ports (override for a busy machine): CITRINE_HTTP_PORT (REST API and
-# Swagger, default 8080) and CITRINE_WS_PORT (OCPP-J, security profile 0,
-# unknown stations accepted, default 8081).
+# Swagger, default 8080) and the OCPP-J servers of websocket-servers.json:
+# CITRINE_WS_PORT (security profile 0, unknown stations accepted, default
+# 8081), CITRINE_SP1_PORT (Basic Auth, 8082), CITRINE_SP2_PORT (TLS, 8443)
+# and CITRINE_SP3_PORT (TLS with client certificates, 8444). Profiles 2 and 3
+# use the committed test PKI (packages/engine/test-pki), mounted read-only.
 name: ocpp-mimic-citrineos
 services:
   citrine:
@@ -24,9 +27,15 @@ services:
     depends_on:
       ocpp-db: { condition: service_healthy }
       amqp-broker: { condition: service_healthy }
+    volumes:
+      - ./websocket-servers.json:/usr/local/apps/citrineos/apps/ocpp-server/dist/assets/websocket-servers.json:ro
+      - ../../packages/engine/test-pki:/usr/local/apps/citrineos/apps/ocpp-server/dist/assets/test-pki:ro
     ports:
       - '${CITRINE_HTTP_PORT:-8080}:8080'
       - '${CITRINE_WS_PORT:-8081}:8081'
+      - '${CITRINE_SP1_PORT:-8082}:8082'
+      - '${CITRINE_SP2_PORT:-8443}:8443'
+      - '${CITRINE_SP3_PORT:-8444}:8444'
   amqp-broker:
     image: rabbitmq@sha256:e582c0bc7766f3342496d8485efb5a1df782b5ce3886ad017e2eaae442311f69 # 3-management
     environment: { RABBITMQ_DEFAULT_USER: guest, RABBITMQ_DEFAULT_PASS: guest }

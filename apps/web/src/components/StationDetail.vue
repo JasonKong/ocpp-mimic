@@ -107,7 +107,13 @@ function toggle(name: keyof Behaviour, event: Event) {
 
 /** Station failures a CSMS test may need (behaviour switches), with the versions that have them. */
 const FAILURES: {
-  id: 'failUnlock' | 'failCertificates' | 'refuseLogs' | 'failNetworkProfile' | 'failLock';
+  id:
+    | 'failUnlock'
+    | 'failCertificates'
+    | 'refuseLogs'
+    | 'refusePassword'
+    | 'failNetworkProfile'
+    | 'failLock';
   label: string;
   title: string;
   versions: string[];
@@ -128,6 +134,12 @@ const FAILURES: {
     id: 'refuseLogs',
     label: 'Logs',
     title: 'GetLog answers Rejected',
+    versions: ['1.6', '2.0.1', '2.1'],
+  },
+  {
+    id: 'refusePassword',
+    label: 'Password',
+    title: 'A new password (1.6 AuthorizationKey, 2.x BasicAuthPassword) is Rejected',
     versions: ['1.6', '2.0.1', '2.1'],
   },
   {
