@@ -54,7 +54,8 @@ export async function runImportCommand(
 
   const mask = command.mask ?? mapping !== undefined;
   let output = lines;
-  if (mask && !alreadyMasked) {
+  // A header can say masked: true without being so; an explicit --mask masks anyway.
+  if (mask && (!alreadyMasked || command.mask === true)) {
     let salt = command.salt ?? io.env?.OCPP_MIMIC_MASK_SALT;
     if (command.saltFile !== undefined) salt = (await readFile(command.saltFile, 'utf8')).trim();
     if (salt === undefined || salt === '') {

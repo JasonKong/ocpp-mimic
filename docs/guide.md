@@ -904,7 +904,7 @@ Get one from the Web UI (**Export JSONL** in the message log or a session's log)
 ocpp-mimic import csms-export.csv --map scenarios/import/csv-mapping.yaml --salt-file salt.txt -o masked.jsonl
 ```
 
-Masking is on for mapped input (`--mask` / `--no-mask` change it). It replaces station ids, idTags, serial numbers, ICCID and IMSI with stable pseudonyms (the same value gets the same pseudonym under one salt, so sessions still line up) and removes DataTransfer data, passwords, AuthorizationKey values, certificates and CSRs. Error info and vendor error codes are kept. Without `--salt` / `--salt-file` / `OCPP_MIMIC_MASK_SALT`, a random salt is used, so two imports cannot be linked.
+Masking is on for mapped input (`--mask` / `--no-mask` change it). It replaces station ids, idTags and 2.x idTokens (with their group and additional tokens, so eMAIDs too), serial numbers, ICCID and IMSI with stable pseudonyms. The same value gets the same pseudonym under one salt, also across 1.6 and 2.x, so sessions still line up. It removes DataTransfer data, certificates and CSRs, and replaces passwords with `***`: AuthorizationKey values, BasicAuthPassword and other password variables in SetVariables and GetVariables, network profile and APN passwords and keys, and passwords in URLs. Error info and vendor error codes are kept. A log whose header says it is masked is read as it is, unless `--mask` is given. Without `--salt` / `--salt-file` / `OCPP_MIMIC_MASK_SALT`, a random salt is used, so two imports cannot be linked.
 
 Keep real logs out of the repository: mask them and store them where your own data belongs.
 

@@ -45,6 +45,9 @@ const PSEUDONYMS: Record<string, { kind: string; prefix: string; max: number }> 
 /** Fields whose values are removed wherever they occur. */
 const SECRETS = new Set(['certificate', 'certificateChain', 'csr']);
 
+/** Passwords and keys, replaced with *** wherever they occur (2.x network profiles and APNs). */
+const PASSWORDS = new Set(['password', 'basicAuthPassword', 'apnPassword', 'simPin']);
+
 export interface Masker {
   /** A station id's pseudonym. */
   station(id: string): string;
@@ -95,7 +98,25 @@ export function createMasker(hash: KeyedHash, rules: MaskRules = {}): Masker {
     if (kind !== undefined && typeof value === 'string') {
       return pseudonym(kind.kind, kind.prefix, kind.max, value);
     }
+    // 2.x tokens: an IdTokenType's idToken (also groupIdToken's, so eMAIDs too) and its
+    // additional tokens, pseudonymized like idTags, so one card matches on either version.
+    // NoAuthorization and Central tokens may be empty, and stay so.
+    const token =
+      (key === 'idToken' && typeof object.type === 'string') || key === 'additionalIdToken';
+    if (token && typeof value === 'string' && value !== '') {
+      return pseudonym('idTag', 'T', 36, value);
+    }
     if (SECRETS.has(key)) return REMOVED;
+    // A number keeps its type (a SIM PIN is an integer), so masked logs still match the schemas.
+    if (PASSWORDS.has(key) && typeof value === 'string') return '***';
+    if (PASSWORDS.has(key) && typeof value === 'number') return 0;
+    // A VPN's shared key in a 2.x network profile.
+    if (key === 'key' && path.endsWith('.vpn.key') && typeof value === 'string') return '***';
+    // Password variables in 2.x SetVariables and GetVariables, such as BasicAuthPassword.
+    const variable = (object.variable as { name?: unknown } | undefined)?.name;
+    if (key === 'attributeValue' && typeof variable === 'string' && /password/i.test(variable)) {
+      return '***';
+    }
     if (action === 'DataTransfer' && key === 'data') return REMOVED;
     // AuthorizationKey values, in ChangeConfiguration and GetConfiguration answers.
     if (key === 'value' && object.key === 'AuthorizationKey') return '***';

@@ -128,6 +128,116 @@ describe('masking', () => {
     ]);
   });
 
+  it('masks 2.x tokens like idTags, and 2.x passwords', () => {
+    const masker = createMasker(fakeHash('salt'));
+    const card = masker.line(line('cp-to-csms', [2, 'a1', 'Authorize', { idTag: 'CARD-1' }]));
+    const idTag = (card.frame?.[3] as { idTag: string }).idTag;
+    const payload = (frame: LogLine) => frame.frame?.[frame.frame[0] === 3 ? 2 : 3];
+
+    const authorize = masker.line(
+      line('cp-to-csms', [
+        2,
+        'a2',
+        'Authorize',
+        {
+          idToken: {
+            idToken: 'CARD-1',
+            type: 'ISO14443',
+            additionalInfo: [{ additionalIdToken: 'NL-ABC-123456789', type: 'eMAID' }],
+          },
+        },
+      ]),
+    );
+    const answer = masker.line(
+      line('csms-to-cp', [
+        3,
+        'a2',
+        {
+          idTokenInfo: {
+            status: 'Accepted',
+            groupIdToken: { idToken: 'GROUP-9', type: 'Central' },
+          },
+        },
+      ]),
+    );
+    const free = masker.line(
+      line('cp-to-csms', [
+        2,
+        't1',
+        'TransactionEvent',
+        { eventType: 'Started', idToken: { idToken: '', type: 'NoAuthorization' } },
+      ]),
+    );
+    const variables = masker.line(
+      line('csms-to-cp', [
+        2,
+        'v1',
+        'SetVariables',
+        {
+          setVariableData: [
+            {
+              attributeValue: 'p4ssw0rd-p4ssw0rd',
+              component: { name: 'SecurityCtrlr' },
+              variable: { name: 'BasicAuthPassword' },
+            },
+            {
+              attributeValue: '60',
+              component: { name: 'OCPPCommCtrlr' },
+              variable: { name: 'HeartbeatInterval' },
+            },
+          ],
+        },
+      ]),
+    );
+    const profile = masker.line(
+      line('csms-to-cp', [
+        2,
+        'n1',
+        'SetNetworkProfile',
+        {
+          configurationSlot: 1,
+          connectionData: {
+            ocppCsmsUrl: 'wss://csms.example.com/ocpp',
+            basicAuthPassword: 'slot-secret',
+            vpn: {
+              server: 'vpn.example.com',
+              user: 'cp',
+              password: 'vpn-pw',
+              key: 'psk',
+              type: 'IPSec',
+            },
+            apn: { apn: 'internet', apnPassword: 'apn-pw', simPin: 1234 },
+          },
+        },
+      ]),
+    );
+
+    const token = (payload(authorize) as { idToken: Record<string, unknown> }).idToken;
+    // The same card gets the same pseudonym on 1.6 and 2.x.
+    expect(token.idToken).toBe(idTag);
+    expect(token.type).toBe('ISO14443');
+    const extra = (token.additionalInfo as { additionalIdToken: string; type: string }[])[0];
+    expect(extra?.additionalIdToken).toMatch(/^T[A-Z2-7]{10}$/);
+    expect(extra?.type).toBe('eMAID');
+    const group = (payload(answer) as { idTokenInfo: { groupIdToken: { idToken: string } } })
+      .idTokenInfo.groupIdToken;
+    expect(group.idToken).toMatch(/^T[A-Z2-7]{10}$/);
+    expect((payload(free) as { idToken: unknown }).idToken).toEqual({
+      idToken: '',
+      type: 'NoAuthorization',
+    });
+    const data = (payload(variables) as { setVariableData: { attributeValue: string }[] })
+      .setVariableData;
+    expect(data.map((d) => d.attributeValue)).toEqual(['***', '60']);
+    expect((payload(profile) as { connectionData: unknown }).connectionData).toEqual({
+      ocppCsmsUrl: 'wss://csms.example.com/ocpp',
+      basicAuthPassword: '***',
+      vpn: { server: 'vpn.example.com', user: 'cp', password: '***', key: '***', type: 'IPSec' },
+      // A SIM PIN is a number in the schema: it becomes 0, keeping its type.
+      apn: { apn: 'internet', apnPassword: '***', simPin: 0 },
+    });
+  });
+
   it('masks more paths and keeps listed ones, and drops text that is not a message', () => {
     const masker = createMasker(fakeHash('salt'), {
       paths: ['DataTransfer.vendorId', '*.messageId'],
