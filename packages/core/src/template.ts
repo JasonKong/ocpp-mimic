@@ -20,7 +20,17 @@ export interface TemplateContext {
   env: Readonly<Record<string, string | undefined>>;
   /** The current time for `{{now}}`; Date.now by default. */
   now?: () => number;
+  /**
+   * Also take paths into variables (CSMS drivers): `{{payload.evseId}}`,
+   * `{{list[0]}}`, `{{list[*].idTag}}` for that field of every item, and a
+   * trailing `?` for a value that may be missing (the key is then left out).
+   */
+  paths?: boolean;
 }
+
+const PATH = /^([A-Za-z_][A-Za-z0-9_]*)((?:\.[A-Za-z0-9_]+|\[(?:\d+|\*)\])*)(\?)?$/;
+/** Marks a missing optional value; objects drop keys that have it. */
+const MISSING = Symbol('missing');
 
 export interface Rendered<T> {
   value: T;
@@ -80,6 +90,33 @@ export function templateRefs(value: unknown): { refs: TemplateRef[]; invalid: st
 export function renderTemplates<T>(value: T, context: TemplateContext): Rendered<T> {
   const secrets = new Set<string>();
   const lookup = (text: string): unknown => {
+    const path = context.paths === true ? PATH.exec(text) : null;
+    // `env.NAME` and `now` keep their own meaning.
+    if (path !== null && path[1] !== 'env' && (path[2] !== '' || path[3] !== undefined)) {
+      const [, name = '', rest = '', optional] = path;
+      if (!Object.hasOwn(context.vars, name)) throw new TemplateError(`unknown variable ${name}`);
+      const steps = [...rest.matchAll(/\.([A-Za-z0-9_]+)|\[(\d+|\*)\]/g)].map(
+        ([, key, index]) => key ?? index ?? '',
+      );
+      const walk = (value: unknown, at: number): unknown => {
+        if (at === steps.length) return value;
+        const step = steps[at] ?? '';
+        if (step === '*') {
+          return Array.isArray(value) ? value.map((item) => walk(item, at + 1)) : undefined;
+        }
+        const next =
+          typeof value === 'object' && value !== null
+            ? (value as Record<string, unknown>)[step]
+            : undefined;
+        return next === undefined ? undefined : walk(next, at + 1);
+      };
+      const found = walk(context.vars[name], 0);
+      if (found === undefined) {
+        if (optional !== undefined) return MISSING;
+        throw new TemplateError(`{{${text}}} has no value`);
+      }
+      return found;
+    }
     const ref = parseRef(text);
     if (ref === undefined) throw new TemplateError(`invalid template {{${text}}}`);
     if (ref.offsetMs !== undefined && !Object.hasOwn(context.vars, 'now')) {
@@ -106,9 +143,13 @@ export function renderTemplates<T>(value: T, context: TemplateContext): Rendered
       if (whole !== null) return lookup((whole[1] ?? '').trim());
       return node.replace(TEMPLATE, (_match, inner: string) => text(lookup(inner.trim())));
     }
-    if (Array.isArray(node)) return node.map(visit);
+    if (Array.isArray(node)) return node.map(visit).filter((child) => child !== MISSING);
     if (typeof node === 'object' && node !== null) {
-      return Object.fromEntries(Object.entries(node).map(([key, child]) => [key, visit(child)]));
+      return Object.fromEntries(
+        Object.entries(node)
+          .map(([key, child]) => [key, visit(child)])
+          .filter(([, child]) => child !== MISSING),
+      );
     }
     return node;
   };

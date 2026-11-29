@@ -19,6 +19,7 @@ import { runCommand } from './run.js';
 import { webRoot } from './paths.js';
 import { runSamplesCommand } from './samples.js';
 import { runAdversarialCommand } from './adversarial.js';
+import { runPrecertCommand } from './precert.js';
 
 /** The Web UI build: the package's web/, or apps/web/dist in this monorepo once built. */
 const WEB_ROOT = webRoot();
@@ -72,6 +73,9 @@ switch (command.kind) {
     break;
   case 'adversarial':
     process.exitCode = await runAdversarialCommand(command);
+    break;
+  case 'precert':
+    process.exitCode = await runPrecertCommand(command);
     break;
   case 'run':
     process.exitCode = await runCommand(command);

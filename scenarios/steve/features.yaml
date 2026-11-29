@@ -21,7 +21,11 @@ steps:
       expect: { json: { successResponses: [{ response: Accepted }] } }
   - expect:
       received: SendLocalList
-      payload: { listVersion: 5, updateType: Full, localAuthorizationList: [{ idTag: TAG-REG }] }
+      # SteVe sends every tag it knows in a Full list: TAG-REG is one of them.
+      payload:
+        listVersion: 5
+        updateType: Full
+        localAuthorizationList: { $contains: { idTag: TAG-REG } }
       answer: { status: Accepted }
   - http:
       method: POST

@@ -1,0 +1,95 @@
+# OCPP 2.0.1 pre-certification pack: the Local Authorization List Management test cases for a CSMS.
+# ocpp-mimic precert runs them; see scenarios/precert/README.md.
+name: TC_D_09_CSMS, TC_D_01_CSMS to TC_D_03_CSMS and TC_D_08_CSMS The local list
+station: { id: PRECERT-CS-1, persona: precert-2.0.1 }
+steps:
+  - csmsAction:
+      action: GetLocalListVersion
+      payload: {}
+  - expect: { received: GetLocalListVersion, answer: { versionNumber: 0 } }
+  - csmsAction:
+      action: SendLocalList
+      payload:
+        versionNumber: 1
+        updateType: Full
+        localAuthorizationList:
+          - {
+              idToken: { idToken: '{{validToken}}', type: ISO14443 },
+              idTokenInfo: { status: Accepted },
+            }
+          - {
+              idToken: { idToken: '{{validToken2}}', type: ISO14443 },
+              idTokenInfo: { status: Accepted },
+            }
+  - expect: { received: SendLocalList, answer: { status: Accepted } }
+  - csmsAction:
+      action: SendLocalList
+      payload:
+        versionNumber: 2
+        updateType: Differential
+        localAuthorizationList: [{ idToken: { idToken: '{{validToken2}}', type: ISO14443 } }]
+  - expect: { received: SendLocalList, answer: { status: Accepted } }
+  - expectStation: { localList: { version: 2, size: 1 } }
+  - csmsAction:
+      action: GetLocalListVersion
+      payload: {}
+  - expect: { received: GetLocalListVersion, answer: { versionNumber: 2 } }
+  # A listed token starts without Authorize, and the CSMS takes the transaction.
+  - presentCard: { idToken: '{{validToken}}', result: authorized }
+  - plugIn: {}
+  - expect:
+      sent: TransactionEvent
+      payload: { eventType: Started, idToken: { idToken: '{{validToken}}' } }
+      answer: { idTokenInfo: { status: { $exists: true } } }
+---
+name: TC_D_04_CSMS A full update with an empty list
+station: { id: PRECERT-CS-1, persona: precert-2.0.1 }
+steps:
+  - csmsAction:
+      action: SendLocalList
+      payload: { versionNumber: 4, updateType: Full }
+  - expect: { received: SendLocalList, answer: { status: Accepted } }
+  - expectStation: { localList: { version: 4, size: 0 } }
+---
+name: TC_C_40_CSMS and TC_C_43_CSMS Group idTokens from the local list, one with a bad status
+station:
+  id: PRECERT-CS-1
+  persona: precert-2.0.1
+  deviceModel: { AuthCtrlr: { LocalPreAuthorize: true } }
+steps:
+  - csmsAction:
+      action: SendLocalList
+      payload:
+        versionNumber: 1
+        updateType: Full
+        localAuthorizationList:
+          - idToken: { idToken: '{{groupToken}}', type: ISO14443 }
+            idTokenInfo:
+              { status: Accepted, groupIdToken: { idToken: '{{groupId}}', type: Central } }
+          - idToken: { idToken: '{{groupToken2}}', type: ISO14443 }
+            idTokenInfo:
+              { status: Accepted, groupIdToken: { idToken: '{{groupId}}', type: Central } }
+          - idToken: { idToken: '{{groupBlockedToken}}', type: ISO14443 }
+            idTokenInfo:
+              { status: Blocked, groupIdToken: { idToken: '{{groupId}}', type: Central } }
+  - expect: { received: SendLocalList, answer: { status: Accepted } }
+  - presentCard: { idToken: '{{groupToken}}', result: authorized }
+  - plugIn: {}
+  - expect: { sent: TransactionEvent, payload: { eventType: Started }, answer: {} }
+  # Listed Blocked: the station asks the CSMS, which does not accept it; it does not stop.
+  - presentCard: { idToken: '{{groupBlockedToken}}', result: busy }
+  - expect:
+      {
+        sent: Authorize,
+        payload: { idToken: { idToken: '{{groupBlockedToken}}' } },
+        answer: { idTokenInfo: { status: { $ne: Accepted } } },
+      }
+  - expectNo: { sent: TransactionEvent, payload: { eventType: Ended }, within: 500ms }
+  # Listed Accepted in the same group: it stops the transaction without Authorize.
+  - presentCard: { idToken: '{{groupToken2}}', result: stopping }
+  - expect:
+      {
+        sent: TransactionEvent,
+        payload: { eventType: Ended, triggerReason: StopAuthorized },
+        answer: {},
+      }

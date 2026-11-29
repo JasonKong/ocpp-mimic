@@ -1,0 +1,40 @@
+# OCPP 1.6 pre-certification pack: Local Auth List Management, for a central system.
+# OCA's 1.6 test cases are not public: these follow the operations of the
+# feature profile. ocpp-mimic precert runs them; see scenarios/precert/README.md.
+name: The CSMS sends and checks the local authorization list
+station: { id: PRECERT-CS-1, persona: precert-1.6 }
+steps:
+  - csmsAction:
+      action: SendLocalList
+      payload:
+        listVersion: 5
+        updateType: Full
+        localAuthorizationList:
+          - idTag: '{{validToken}}'
+            idTagInfo:
+              status: Accepted
+  - expect:
+      received: SendLocalList
+      payload:
+        listVersion: 5
+        updateType: Full
+        # The CSMS may list more tags; this one must be there.
+        localAuthorizationList: { $contains: { idTag: '{{validToken}}' } }
+      answer: { status: Accepted }
+  - csmsAction:
+      action: GetLocalListVersion
+      payload: {}
+  - expect: { received: GetLocalListVersion, answer: { listVersion: 5 } }
+  - csmsAction:
+      action: SendLocalList
+      payload:
+        listVersion: 6
+        updateType: Differential
+        localAuthorizationList:
+          - idTag: '{{validToken2}}'
+            idTagInfo:
+              status: Accepted
+  - expect:
+      received: SendLocalList
+      payload: { listVersion: 6, updateType: Differential }
+      answer: { status: Accepted }

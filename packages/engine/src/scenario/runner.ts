@@ -18,6 +18,8 @@ import {
   TemplateError,
   trimBoth,
   variableProblems,
+  driverRequests,
+  type CsmsDriver,
   type ChargePoint201,
   type JsonObject,
   type LogLine,
@@ -109,6 +111,29 @@ export interface RunOptions {
   onStep?: (result: StepResult, scenario: Scenario) => void;
   /** Writes each scenario's frames to `<logDir>/<label>.jsonl` (ocpp-mimic's log format). */
   logDir?: string;
+  /**
+   * How `csmsAction` steps reach the CSMS under test: a driver's HTTP requests
+   * on its API, or an operator who is told what to make the CSMS do.
+   */
+  csmsActions?: { driver: CsmsDriver } | { operator: CsmsOperator };
+  /** The idTokens a scenario's built-in CSMS knows (status and group), for the precert pack. */
+  builtinIdTokens?: BuiltinCsmsOptions['idTokens'];
+}
+
+/** Told what to make the CSMS do: the instruction to show, and the same as data. */
+export type CsmsOperator = (
+  instruction: string,
+  request: { station: string; action: string; payload: unknown },
+) => void;
+
+/** How long an operator gets to make the CSMS send a CALL (csmsAction). */
+export const OPERATOR_WITHIN_MS = 300_000;
+
+/** What an operator is asked to make the CSMS do, for a csmsAction step. */
+export function operatorInstruction(action: string, stationId: string, payload: unknown): string {
+  const text = JSON.stringify(payload ?? {});
+  const shown = text === '{}' ? '' : `: ${text.length > 300 ? `${text.slice(0, 300)}…` : text}`;
+  return `Make the CSMS send ${action} to ${stationId}${shown}`;
 }
 
 /** A step failure with details for the report. */
@@ -230,7 +255,14 @@ export async function runScenario(
   };
 
   // Problems that need no engine.
-  const unknown = variableProblems(scenario, Object.keys(options.vars ?? {}));
+  const driver =
+    options.csmsActions !== undefined && 'driver' in options.csmsActions
+      ? options.csmsActions.driver
+      : undefined;
+  const unknown = variableProblems(scenario, [
+    ...Object.keys(options.vars ?? {}),
+    ...Object.keys(driver?.vars ?? {}),
+  ]);
   if (unknown.length > 0) return result('error', unknown.join('\n'));
   if (!builtin && scenario.steps.some((s) => s.kind === 'csmsCall' || s.kind === 'csmsReply')) {
     return result('error', `built-in CSMS steps cannot run against ${csmsTarget}`);
@@ -239,7 +271,7 @@ export async function runScenario(
   const timeoutMs = scenario.timeoutMs ?? options.defaultTimeoutMs ?? DEFAULT_SCENARIO_TIMEOUT_MS;
   const deadline = startedAwake + timeoutMs;
   const log = new FrameLog();
-  const vars: Record<string, unknown> = { ...scenario.vars, ...options.vars };
+  const vars: Record<string, unknown> = { ...driver?.vars, ...scenario.vars, ...options.vars };
   const env = options.env ?? process.env;
   /** Per station: seq of the frame the last `expect` matched. */
   const cursors = new Map<string, number>();
@@ -251,7 +283,12 @@ export async function runScenario(
 
   try {
     // ---- Setup ----
-    if (builtin) csms = await startBuiltinCsms(builtinCsmsOptions(scenario));
+    if (builtin) {
+      csms = await startBuiltinCsms({
+        ...builtinCsmsOptions(scenario),
+        ...(options.builtinIdTokens !== undefined && { idTokens: options.builtinIdTokens }),
+      });
+    }
     engine = createEngine({
       port: 0,
       allowedCsms: [...DEFAULT_ALLOWED_CSMS, ...(options.allowCsms ?? [])],
@@ -653,6 +690,8 @@ export async function runScenario(
           save(step.save, { answer: answer.payload });
           return;
         }
+        case 'csmsAction':
+          return csmsAction(step, station!, stepStartSeq);
         case 'csmsReply': {
           if (csms === undefined) throw new StepFailure('needs the built-in CSMS');
           const reply =
@@ -670,6 +709,71 @@ export async function runScenario(
     };
 
     /** An http step, repeated every 250 ms until it matches when it has `within`. */
+    /** Whether the driver's login requests have run in this scenario. */
+    let loggedIn = false;
+
+    /** Makes the CSMS send a CALL: through the driver, or by asking the operator (T156). */
+    async function csmsAction(
+      step: Extract<ScenarioStep, { kind: 'csmsAction' }>,
+      station: VirtualStation,
+      stepStartSeq: number,
+    ): Promise<void> {
+      const handler = options.csmsActions;
+      if (handler === undefined) {
+        throw new StepFailure('csmsAction needs a CSMS driver or an operator (ocpp-mimic precert)');
+      }
+      if ('operator' in handler) {
+        handler.operator(operatorInstruction(step.action, station.id, step.payload), {
+          station: station.id,
+          action: step.action,
+          payload: step.payload,
+        });
+        const withinMs = Math.min(step.withinMs ?? OPERATOR_WITHIN_MS, Math.max(0, timeLeft()));
+        const until = now() + withinMs;
+        for (;;) {
+          const call = { action: step.action, direction: 'received' as const };
+          if (callsOf(station, call, stepStartSeq).length > 0) return;
+          if (now() >= until || aborted) {
+            throw new StepFailure(
+              `the CSMS did not send ${step.action} to ${station.id} within ${formatDuration(withinMs)}`,
+            );
+          }
+          await log.waitForFrame(Math.max(1, until - now()));
+        }
+      }
+      const { driver } = handler;
+      const requests = driverRequests(driver, step.action);
+      if (requests === undefined) {
+        throw new StepFailure(`the ${driver.name} driver cannot make the CSMS send ${step.action}`);
+      }
+      const render = (request: Extract<ScenarioStep, { kind: 'http' }>) => {
+        const context = {
+          ...vars,
+          station: station.id,
+          action: step.action,
+          payload: step.payload,
+          ocpp: station.chargePoint.ocpp,
+        };
+        try {
+          const rendered = renderTemplates(request, { vars: context, env, paths: true });
+          rendered.secrets.forEach((secret) => secrets.add(secret));
+          return rendered.value;
+        } catch (error) {
+          if (error instanceof TemplateError) {
+            throw new StepFailure(`the ${driver.name} driver: ${error.message}`);
+          }
+          throw error;
+        }
+      };
+      if (!loggedIn) {
+        for (const request of driver.login) await httpStep(render(request));
+        loggedIn = true;
+      }
+      for (const request of requests) {
+        await httpStep(render({ ...request, headers: { ...driver.headers, ...request.headers } }));
+      }
+    }
+
     async function httpStep(step: Extract<ScenarioStep, { kind: 'http' }>): Promise<void> {
       const deadline = now() + Math.min(step.withinMs ?? 0, Math.max(0, timeLeft()));
       for (;;) {
@@ -718,10 +822,14 @@ export async function runScenario(
       const body = text.length > 500 ? `${text.slice(0, 500)}…` : text;
       const expectedStatus = step.expect?.status;
       const statusOk =
-        expectedStatus !== undefined ? response.status === expectedStatus : response.ok;
+        expectedStatus === undefined
+          ? response.ok
+          : Array.isArray(expectedStatus)
+            ? expectedStatus.includes(response.status)
+            : response.status === expectedStatus;
       if (!statusOk) {
         throw new StepFailure(
-          `${step.method} ${step.url} answered ${response.status}, expected ${expectedStatus ?? 'a 2xx status'}`,
+          `${step.method} ${step.url} answered ${response.status}, expected ${expectedStatus === undefined ? 'a 2xx status' : [expectedStatus].flat().join(' or ')}`,
           body === '' ? [] : [`body: ${body}`],
         );
       }
@@ -788,9 +896,11 @@ export async function runScenario(
           }
           let answer: unknown;
           if (needAnswer) {
+            // The first answer after the CALL: a CSMS may use an id again on a new connection.
             const reply = log.frames.find(
               (f) =>
                 f.stationId === station.id &&
+                f.seq > call.seq &&
                 f.uniqueId === call.uniqueId &&
                 (f.messageType === 3 || f.messageType === 4),
             );

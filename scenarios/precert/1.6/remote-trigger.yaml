@@ -1,0 +1,19 @@
+# OCPP 1.6 pre-certification pack: Remote Trigger, for a central system.
+# OCA's 1.6 test cases are not public: these follow the operations of the
+# feature profile. ocpp-mimic precert runs them; see scenarios/precert/README.md.
+name: The CSMS triggers messages
+station: { id: PRECERT-CS-1, persona: precert-1.6 }
+steps:
+  - csmsAction:
+      action: TriggerMessage
+      payload:
+        requestedMessage: Heartbeat
+  - expect: { received: TriggerMessage, payload: { requestedMessage: Heartbeat } }
+  - expect: { sent: Heartbeat, within: 5s }
+  - csmsAction:
+      action: TriggerMessage
+      payload:
+        requestedMessage: StatusNotification
+        connectorId: 1
+  - expect: { received: TriggerMessage, payload: { requestedMessage: StatusNotification } }
+  - expect: { sent: StatusNotification, payload: { connectorId: 1 }, within: 5s }

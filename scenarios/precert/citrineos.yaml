@@ -1,0 +1,60 @@
+# precert.yaml for the CitrineOS test stack (tools/citrineos): what the
+# CitrineOS workflow runs. Security profile 0: CitrineOS takes unknown
+# stations there; its tokens come from scenarios/citrineos/tokens.txt.
+csms: ws://localhost:8081
+ocpp: 2.0.1
+driver: citrineos
+vars: { api: http://localhost:8080, tenantId: 1 }
+stations: [PRECERT-CITRINE-1, PRECERT-CITRINE-2]
+# CitrineOS takes any station on profile 0: each scenario gets its own (-<n>).
+stationsPerScenario: true
+security: { profile: 0 }
+idTokens:
+  valid:
+    [
+      AA003001,
+      AA003002,
+      AA003003,
+      AA003004,
+      AA003005,
+      AA003006,
+      AA003007,
+      AA003008,
+      AA003009,
+      AA00300A,
+      AA00300B,
+      AA00300C,
+      AA00300D,
+      AA00300E,
+      AA00300F,
+      AA003010,
+      AA003011,
+      AA003012,
+      AA003013,
+      AA003014,
+      AA003015,
+      AA003016,
+      AA003017,
+      AA003018,
+      AA003019,
+      AA00301A,
+      AA00301B,
+      AA00301C,
+      AA00301D,
+      AA00301E,
+      AA00301F,
+      AA003020,
+      AA003021,
+      AA003022,
+      AA003023,
+      AA003024,
+      AA003025,
+      AA003026,
+      AA003027,
+      AA003028,
+    ]
+  blocked: AA0031B0
+  expired: AA0031E0
+  unknown: AA0031FF
+  group: { id: PRECERT-GROUP, members: [AA003201, AA003202], blocked: AA003203 }
+  masterPass: { group: PRECERT-MASTER, token: AA0032AA }

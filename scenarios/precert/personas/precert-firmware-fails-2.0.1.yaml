@@ -1,0 +1,7 @@
+# The precert pack's 2.0.1 station whose firmware downloads and log uploads fail.
+persona: precert-firmware-fails-2.0.1
+extends: precert-2.0.1
+description: The precert pack's 2.0.1 station whose firmware downloads and log uploads fail
+firmware:
+  download: fail
+  upload: fail

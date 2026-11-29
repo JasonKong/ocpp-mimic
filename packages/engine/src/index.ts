@@ -59,7 +59,10 @@ export {
 } from './scenario/files.js';
 export { resolveEv } from './evs.js';
 export {
+  OPERATOR_WITHIN_MS,
+  operatorInstruction,
   runScenario,
+  type CsmsOperator,
   type RunOptions,
   type ScenarioRunResult,
   type ScenarioStatus,
@@ -159,3 +162,20 @@ export {
   type AdversarialRun,
 } from './adversarial/report.js';
 export { LOAD_CAPS } from './adversarial/cases-input.js';
+export {
+  builtinTokens,
+  loadPack,
+  loadPrecertConfig,
+  loadPrecertDriver,
+  nameTestCases,
+  PACK_STATIONS,
+  parsePrecertConfig,
+  precertByTestCase,
+  precertMarkdown,
+  PRECERT_PROFILES,
+  precertVars,
+  runPrecert,
+  type PrecertConfig,
+  type PrecertResult,
+  type PrecertRunOptions,
+} from './precert.js';

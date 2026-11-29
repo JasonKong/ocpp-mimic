@@ -1,0 +1,8 @@
+# precert.yaml for the pack's 1.6 part against the built-in CSMS (what CI
+# runs). The 1.6 part needs valid idTags only.
+csms: builtin
+ocpp: '1.6'
+driver: builtin
+stations: [PRECERT-CS-1, PRECERT-CS-2]
+idTokens:
+  valid: [TAG-P01, TAG-P02, TAG-P03, TAG-P04]

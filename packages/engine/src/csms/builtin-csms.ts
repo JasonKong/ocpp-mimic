@@ -179,6 +179,12 @@ export interface BuiltinCsmsOptions {
    */
   unknownIdTagPrefix?: string;
   /**
+   * What the CSMS knows about particular idTags and idTokens: their status
+   * (Blocked, Expired, ...) and group, in the answers to Authorize,
+   * StartTransaction and TransactionEvent. Others are Accepted (T156).
+   */
+  idTokens?: Readonly<Record<string, KnownIdToken>>;
+  /**
    * Serve the control API on the same port (default true): `GET /api/health`
    * and `POST /api/stations/:id/remote-start`, so a test tool such as the
    * engine's Web UI can make the CSMS start a session remotely.
@@ -399,16 +405,33 @@ export interface BuiltinCsms {
 
 const now = () => new Date().toISOString();
 
+/** A token the built-in CSMS knows: its status and, for 2.x, the idToken of its group. */
+export interface KnownIdToken {
+  status: string;
+  /** The group (1.6 parentIdTag, 2.x groupIdToken with type Central). */
+  group?: string;
+}
+
+/** The status (and group) the CSMS answers for a token. */
+function tokenAnswer(options: BuiltinCsmsOptions, token: unknown): KnownIdToken {
+  const known = typeof token === 'string' ? options.idTokens?.[token] : undefined;
+  if (known !== undefined) return known;
+  const prefix = options.unknownIdTagPrefix;
+  return {
+    status:
+      prefix !== undefined && prefix !== '' && String(token).startsWith(prefix)
+        ? 'Invalid'
+        : 'Accepted',
+  };
+}
+
 function defaultHandlers(options: BuiltinCsmsOptions): Record<string, CsmsHandler> {
   let nextTransactionId = 1;
   const interval = options.heartbeatInterval ?? 60;
-  const prefix = options.unknownIdTagPrefix;
-  const idTagInfo = (idTag: unknown) => ({
-    status:
-      prefix !== undefined && prefix !== '' && String(idTag).startsWith(prefix)
-        ? 'Invalid'
-        : 'Accepted',
-  });
+  const idTagInfo = (idTag: unknown) => {
+    const { status, group } = tokenAnswer(options, idTag);
+    return { status, ...(group !== undefined && { parentIdTag: group }) };
+  };
   return {
     BootNotification: () => ({ status: 'Accepted', currentTime: now(), interval }),
     Heartbeat: () => ({ currentTime: now() }),
@@ -425,21 +448,20 @@ function defaultHandlers(options: BuiltinCsmsOptions): Record<string, CsmsHandle
       transactionId: nextTransactionId++,
     }),
     StopTransaction: () => ({ idTagInfo: { status: 'Accepted' } }),
-    DataTransfer: () => ({ status: 'Accepted' }),
+    // It knows no vendor's extensions (P02.FR.06 in 2.x, the same in 1.6).
+    DataTransfer: () => ({ status: 'UnknownVendorId' }),
   };
 }
 
 /** Default answers to a 2.0.1 station's requests. */
 function defaultHandlers201(options: BuiltinCsmsOptions): Record<string, CsmsHandler> {
   const interval = options.heartbeatInterval ?? 60;
-  const prefix = options.unknownIdTagPrefix;
   const idTokenInfo = (idToken: unknown) => {
     const token = (idToken as { idToken?: unknown } | undefined)?.idToken;
+    const { status, group } = tokenAnswer(options, token);
     return {
-      status:
-        prefix !== undefined && prefix !== '' && String(token).startsWith(prefix)
-          ? 'Invalid'
-          : 'Accepted',
+      status,
+      ...(group !== undefined && { groupIdToken: { idToken: group, type: 'Central' } }),
     };
   };
   const empty: CsmsHandler = () => ({});
@@ -450,7 +472,8 @@ function defaultHandlers201(options: BuiltinCsmsOptions): Record<string, CsmsHan
     // A token in the event is authorized like an Authorize (E01.FR.05 and on).
     TransactionEvent: (payload) =>
       payload.idToken === undefined ? {} : { idTokenInfo: idTokenInfo(payload.idToken) },
-    DataTransfer: () => ({ status: 'Accepted' }),
+    // It knows no vendor's extensions (P02.FR.06 in 2.x, the same in 1.6).
+    DataTransfer: () => ({ status: 'UnknownVendorId' }),
     StatusNotification: empty,
     MeterValues: empty,
     NotifyReport: empty,

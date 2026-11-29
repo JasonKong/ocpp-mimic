@@ -1,0 +1,181 @@
+# OCPP 2.0.1 pre-certification pack: the Reservation test cases for a CSMS.
+# ocpp-mimic precert runs them; see scenarios/precert/README.md.
+# Reservations with the CSMS as the CSMS.
+name: TC_H_01_CSMS Reserve a specific EVSE, and use the reservation
+station: { id: PRECERT-CS-1, persona: precert-2.0.1 }
+steps:
+  # Some CSMSs keep a reservation only for an EVSE a report told them about.
+  - csmsAction:
+      action: GetBaseReport
+      payload: { requestId: 2011, reportBase: FullInventory }
+  - expect: { received: GetBaseReport, answer: { status: Accepted } }
+  - expect:
+      { sent: NotifyReport, payload: { requestId: 2011, tbc: { $exists: false } }, answer: {} }
+  - csmsAction:
+      action: ReserveNow
+      payload:
+        id: 201
+        expiryDateTime: '{{now+30m}}'
+        idToken: { idToken: '{{validToken}}', type: ISO14443 }
+        evseId: 1
+  - expect: { received: ReserveNow, answer: { status: Accepted } }
+  - expect:
+      sent: StatusNotification
+      payload: { evseId: 1, connectorStatus: Reserved }
+      answer: {}
+  - presentCard: { idToken: '{{validToken}}', result: authorized }
+  - plugIn: {}
+  - expect:
+      sent: TransactionEvent
+      payload: { eventType: Started, reservationId: 201 }
+      answer: {}
+---
+name: TC_H_17_CSMS Cancel a reservation
+station: { id: PRECERT-CS-1, persona: precert-2.0.1 }
+steps:
+  # Some CSMSs keep a reservation only for an EVSE a report told them about.
+  - csmsAction:
+      action: GetBaseReport
+      payload: { requestId: 2171, reportBase: FullInventory }
+  - expect: { received: GetBaseReport, answer: { status: Accepted } }
+  - expect:
+      { sent: NotifyReport, payload: { requestId: 2171, tbc: { $exists: false } }, answer: {} }
+  - csmsAction:
+      action: ReserveNow
+      payload:
+        id: 217
+        expiryDateTime: '{{now+30m}}'
+        idToken: { idToken: '{{validToken}}', type: ISO14443 }
+        evseId: 2
+  - expect: { received: ReserveNow, answer: { status: Accepted } }
+  - csmsAction:
+      action: CancelReservation
+      payload: { reservationId: 217 }
+  - expect: { received: CancelReservation, answer: { status: Accepted } }
+  - expect: { sent: StatusNotification, payload: { evseId: 2, connectorStatus: Available } }
+---
+name: TC_H_07_CSMS A reservation that is not used expires
+station: { id: PRECERT-CS-1, persona: precert-2.0.1 }
+steps:
+  # Some CSMSs keep a reservation only for an EVSE a report told them about.
+  - csmsAction:
+      action: GetBaseReport
+      payload: { requestId: 2071, reportBase: FullInventory }
+  - expect: { received: GetBaseReport, answer: { status: Accepted } }
+  - expect:
+      { sent: NotifyReport, payload: { requestId: 2071, tbc: { $exists: false } }, answer: {} }
+  - csmsAction:
+      action: ReserveNow
+      payload:
+        id: 207
+        expiryDateTime: '{{now+3s}}'
+        idToken: { idToken: '{{validToken}}', type: ISO14443 }
+        evseId: 1
+  - expect: { received: ReserveNow, answer: { status: Accepted } }
+  - expect:
+      sent: ReservationStatusUpdate
+      payload: { reservationId: 207, reservationUpdateStatus: Expired }
+      answer: {}
+      within: 8s
+---
+name: TC_H_08_CSMS, TC_H_14_CSMS and TC_H_15_CSMS Reserve any EVSE and a connector type
+station: { id: PRECERT-CS-1, persona: precert-2.0.1 }
+steps:
+  - csmsAction:
+      action: GetBaseReport
+      payload: { requestId: 208, reportBase: FullInventory }
+  - expect: { received: GetBaseReport, answer: { status: Accepted } }
+  - expect: { sent: NotifyReport, payload: { requestId: 208, tbc: { $exists: false } }, answer: {} }
+  - csmsAction:
+      action: ReserveNow
+      payload:
+        {
+          id: 208,
+          expiryDateTime: '{{now+30m}}',
+          idToken: { idToken: '{{validToken}}', type: ISO14443 },
+        }
+  - expect: { received: ReserveNow, answer: { status: Accepted } }
+  - csmsAction:
+      action: ReserveNow
+      payload:
+        {
+          id: 215,
+          expiryDateTime: '{{now+30m}}',
+          idToken: { idToken: '{{validToken2}}', type: ISO14443 },
+          connectorType: cType2,
+        }
+  - expect: { received: ReserveNow, answer: { status: Accepted } }
+  - expect:
+      { sent: StatusNotification, payload: { evseId: 1, connectorStatus: Reserved }, answer: {} }
+  - expect:
+      { sent: StatusNotification, payload: { evseId: 2, connectorStatus: Reserved }, answer: {} }
+---
+name: TC_H_19_CSMS Use a reserved EVSE with the group
+station: { id: PRECERT-CS-1, persona: precert-2.0.1 }
+steps:
+  - csmsAction:
+      action: GetBaseReport
+      payload: { requestId: 219, reportBase: FullInventory }
+  - expect: { received: GetBaseReport, answer: { status: Accepted } }
+  - expect: { sent: NotifyReport, payload: { requestId: 219, tbc: { $exists: false } }, answer: {} }
+  - csmsAction:
+      action: ReserveNow
+      payload:
+        {
+          id: 219,
+          expiryDateTime: '{{now+30m}}',
+          idToken: { idToken: '{{groupToken}}', type: ISO14443 },
+          groupIdToken: { idToken: '{{groupId}}', type: Central },
+          evseId: 1,
+        }
+  - expect: { received: ReserveNow, answer: { status: Accepted } }
+  - presentCard: { idToken: '{{groupToken2}}', result: authorized }
+  - expectStation: { reservations: [] }
+---
+name: TC_H_20_CSMS The station cancels a reservation when its EVSE is Faulted
+station: { id: PRECERT-CS-1, persona: precert-2.0.1 }
+steps:
+  - csmsAction:
+      action: GetBaseReport
+      payload: { requestId: 220, reportBase: FullInventory }
+  - expect: { received: GetBaseReport, answer: { status: Accepted } }
+  - expect: { sent: NotifyReport, payload: { requestId: 220, tbc: { $exists: false } }, answer: {} }
+  - csmsAction:
+      action: ReserveNow
+      payload:
+        {
+          id: 220,
+          expiryDateTime: '{{now+30m}}',
+          idToken: { idToken: '{{validToken}}', type: ISO14443 },
+          evseId: 2,
+        }
+  - expect: { received: ReserveNow, answer: { status: Accepted } }
+  - fault: { evse: 2, errorCode: GroundFailure }
+  - expect:
+      {
+        sent: ReservationStatusUpdate,
+        payload: { reservationId: 220, reservationUpdateStatus: Removed },
+        answer: {},
+      }
+---
+name: TC_H_22_CSMS A station configured to reject reservations
+station:
+  id: PRECERT-CS-1
+  persona: precert-2.0.1
+  deviceModel: { ReservationCtrlr: { Enabled: false } }
+steps:
+  - csmsAction:
+      action: GetBaseReport
+      payload: { requestId: 222, reportBase: FullInventory }
+  - expect: { received: GetBaseReport, answer: { status: Accepted } }
+  - expect: { sent: NotifyReport, payload: { requestId: 222, tbc: { $exists: false } }, answer: {} }
+  - csmsAction:
+      action: ReserveNow
+      payload:
+        {
+          id: 222,
+          expiryDateTime: '{{now+30m}}',
+          idToken: { idToken: '{{validToken}}', type: ISO14443 },
+          evseId: 1,
+        }
+  - expect: { received: ReserveNow, answer: { status: Rejected } }

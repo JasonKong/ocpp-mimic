@@ -10,8 +10,11 @@ on:
       - 'packages/core/src/ocpp201/**'
       - 'packages/core/src/message-set.ts'
       - 'packages/core/src/scenario.ts'
+      - 'packages/core/src/csms-driver.ts'
+      - 'packages/core/src/template.ts'
       - 'packages/engine/src/**'
       - 'scenarios/citrineos/**'
+      - 'scenarios/precert/**'
       - 'scenarios/personas/*2.0.1*'
       - 'tools/citrineos/**'
       - '.github/workflows/citrineos.yml'
@@ -57,6 +60,12 @@ jobs:
           node packages/cli/dist/main.js run scenarios/citrineos \
             --personas scenarios/personas \
             --junit reports/citrineos.xml | tee reports/citrineos-console.txt
+      - name: Run the pre-certification pack against CitrineOS
+        if: always()
+        run: |
+          set -o pipefail
+          node packages/cli/dist/main.js precert scenarios/precert/citrineos.yaml \
+            --report-dir reports/precert --junit reports/precert.xml | tee reports/precert-console.txt
       # Recorded, not gating: what CitrineOS does with stations that misbehave on purpose.
       - name: Run the adversarial pack against CitrineOS
         if: always()
@@ -81,6 +90,7 @@ jobs:
             cat reports/citrineos-console.txt 2>/dev/null || echo 'no output'
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+          if [ -f reports/precert/precert.md ]; then cat reports/precert/precert.md >> "$GITHUB_STEP_SUMMARY"; fi
       - name: Keep the CitrineOS logs
         if: always()
         run: docker compose -f tools/citrineos/docker-compose.yml logs --no-color > reports/citrineos-stack.log 2>&1 || true

@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { variableProblems } from '@ocpp-mimic/core';
 import { afterEach, describe, expect, it } from 'vitest';
+import { precertVars } from '../precert.js';
 import { findScenarioFiles, readScenarioFile } from './files.js';
 
 const EXAMPLES = fileURLToPath(new URL('../../../../scenarios/examples/', import.meta.url));
@@ -49,10 +50,42 @@ describe('scenario files', () => {
 
   it('validates every scenario file in the repository', async () => {
     const root = fileURLToPath(new URL('../../../../scenarios/', import.meta.url));
-    // These hold personas, load plans, import mappings and logs, not scenarios.
-    const other = ['/personas/', '/load/', '/import/', '/logs/'];
-    const files = (await findScenarioFiles([root])).filter(
-      (f) => !other.some((dir) => f.slice(root.length - 1).startsWith(dir)),
+    // These hold personas, load plans, import mappings and logs, not scenarios;
+    // precert/ holds its configurations and drivers next to the pack's scenarios.
+    const other = [
+      '/personas/',
+      '/load/',
+      '/import/',
+      '/logs/',
+      '/precert/drivers/',
+      '/precert/personas/',
+    ];
+    const files = (await findScenarioFiles([root])).filter((f) => {
+      const at = f.slice(root.length - 1);
+      return !other.some((dir) => at.startsWith(dir)) && !/^\/precert\/[^/]+$/.test(at);
+    });
+    // The pack's scenarios take the variables a precert configuration gives.
+    const precert = Object.keys(
+      precertVars(
+        {
+          csms: 'builtin',
+          ocpp: '2.0.1',
+          vars: {},
+          stations: ['A', 'B'],
+          stationsPerScenario: false,
+          security: { profile: 0 },
+          idTokens: {
+            valid: ['V'],
+            blocked: 'B',
+            expired: 'E',
+            unknown: 'U',
+            group: { id: 'G', members: ['G1', 'G2'], blocked: 'GB' },
+            masterPass: { group: 'M', token: 'MT' },
+          },
+          directory: '/',
+        },
+        0,
+      ),
     );
     expect(files.length).toBeGreaterThan(6);
     const problems: string[] = [];
@@ -63,9 +96,10 @@ describe('scenario files', () => {
         problems.push(...document.errors);
         if (document.scenario !== undefined) {
           problems.push(
-            ...variableProblems(document.scenario, ['APP_API']).map(
-              (p) => `${document.label}: ${p}`,
-            ),
+            ...variableProblems(document.scenario, [
+              'APP_API',
+              ...(file.includes('/precert/') ? precert : []),
+            ]).map((p) => `${document.label}: ${p}`),
           );
         }
       }

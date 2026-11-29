@@ -187,8 +187,23 @@ export interface AdversarialCommand {
   allowCsms: string[];
 }
 
+export interface PrecertCommand {
+  kind: 'precert';
+  /** precert.yaml; without it, the pack against the built-in CSMS. */
+  config?: string;
+  /** A person makes the CSMS act, told what to do; no driver. */
+  interactive: boolean;
+  /** Only these test cases (`TC_B_01`). */
+  cases: string[];
+  reportDir?: string;
+  junit?: string;
+  logDir?: string;
+  allowCsms: string[];
+}
+
 export type Command =
   | AdversarialCommand
+  | PrecertCommand
   | ServeCommand
   | RunCommand
   | CsmsCommand
@@ -219,11 +234,13 @@ Commands:
   calibrate <log>...     Derive a persona from logs of stations of one model
   load <plan>            Run a load plan and judge its thresholds
   samples <dir>          Copy the sample personas, scenarios, load plans,
-                         import mappings and logs into <dir> to edit
+                         import mappings, logs and the precert pack into <dir>
   demo                   Start the built-in CSMS and the engine together and
                          open the Web UI's interactive Demo page
   adversarial            Test a CSMS with stations that misbehave on purpose
                          and write a report (only a CSMS you may test)
+  precert [config]       Rehearse OCA's CSMS test cases against a CSMS with the
+                         pre-certification pack (default: the built-in CSMS)
 
 Options for serve:
   --port <number>        Port for the HTTP API (default ${DEFAULT_PORT})
@@ -327,6 +344,16 @@ Options for adversarial (exit 1 when a case fails):
   --junit <file>         Write a JUnit report
   --timeout <d>          How long to wait for an answer (default 3s)
 
+Options for precert (exit 1 when a test case fails; config: see
+scenarios/precert/builtin.yaml):
+  --interactive          You make the CSMS send each command; ocpp-mimic says
+                         which and waits for it (no driver needed)
+  --case <id>            Only this test case, such as TC_B_01; repeat for more
+  --report-dir <dir>     Write precert.md and precert.json there
+  --junit <file>         Write a JUnit report
+  --log-dir <dir>        Write each scenario's frames to <dir>
+  --allow-csms <url>     Also allow this CSMS address (a CSMS beyond this machine)
+
 Options for csms (stations connect to ws://<host>:<port>/ocpp/<id>):
   --port <number>        Port to listen on (default ${DEFAULT_CSMS_PORT})
   --host <host>          Interface to bind (default 127.0.0.1)
@@ -415,6 +442,7 @@ const OPTIONS = {
   duration: { type: 'string' },
   'report-dir': { type: 'string' },
   'api-token': { type: 'string' },
+  interactive: { type: 'boolean' },
   'csms-api-token': { type: 'string' },
   version: { type: 'boolean', short: 'v' },
   help: { type: 'boolean', short: 'h' },
@@ -453,6 +481,7 @@ export const COMMANDS = {
     'cert-dir',
   ],
   run: ['csms', 'var', 'timeout', 'bail', 'junit', 'log-dir', 'personas', 'allow-csms'],
+  precert: ['interactive', 'case', 'report-dir', 'junit', 'log-dir', 'allow-csms'],
   csms: [
     'port',
     'host',
@@ -541,6 +570,22 @@ export function parseCommand(argv: readonly string[]): Command {
       );
     }
     if (command === 'adversarial') return parseAdversarial(rest, values);
+    if (command === 'precert') {
+      if (rest.length > 1) return error(`Unexpected argument: ${rest[1]}`);
+      const bad = (values.case ?? []).find((c) => !/^TC_[A-Z]_\d+$/.test(c));
+      if (bad !== undefined)
+        return error(`--case takes a test case id such as TC_B_01, got ${bad}`);
+      return {
+        kind: 'precert',
+        ...(rest[0] !== undefined && { config: rest[0] }),
+        interactive: values.interactive === true,
+        cases: values.case ?? [],
+        ...(values['report-dir'] !== undefined && { reportDir: values['report-dir'] }),
+        ...(values.junit !== undefined && { junit: values.junit }),
+        ...(values['log-dir'] !== undefined && { logDir: values['log-dir'] }),
+        allowCsms: values['allow-csms'] ?? [],
+      };
+    }
     if (command === 'run') return parseRun(rest, values);
     if (command === 'import') return parseImport(rest, values);
     if (command === 'replay') return parseReplay(rest, values);

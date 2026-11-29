@@ -1,0 +1,5 @@
+# The precert pack's 2.0.1 station with the Core profile only, for a CSMS facing a station without smart charging.
+persona: precert-core-only-2.0.1
+extends: precert-2.0.1
+description: The precert pack's 2.0.1 station with the Core profile only, for a CSMS facing a station without smart charging
+features: [Core]

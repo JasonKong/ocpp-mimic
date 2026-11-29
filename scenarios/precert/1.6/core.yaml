@@ -1,0 +1,122 @@
+# OCPP 1.6 pre-certification pack: Core, for a central system.
+# OCA's 1.6 test cases are not public: these follow the operations of the
+# feature profile. ocpp-mimic precert runs them; see scenarios/precert/README.md.
+name: The CSMS starts and stops a session remotely
+station: { id: PRECERT-CS-1, persona: precert-1.6 }
+steps:
+  - plugIn: {}
+  - csmsAction:
+      action: RemoteStartTransaction
+      payload:
+        connectorId: 1
+        idTag: '{{validToken}}'
+  - expect:
+      { received: RemoteStartTransaction, payload: { idTag: '{{validToken}}', connectorId: 1 } }
+  - expect: { sent: StartTransaction, save: { tx: $.answer.transactionId } }
+  - expectConnector: { status: Charging, transactionId: '{{tx}}' }
+  - csmsAction:
+      action: RemoteStopTransaction
+      payload:
+        transactionId: '{{tx}}'
+  - expect: { received: RemoteStopTransaction, payload: { transactionId: '{{tx}}' } }
+  - expect: { sent: StopTransaction, payload: { transactionId: '{{tx}}', reason: Remote } }
+  # The engine recorded it as a remote session, from the CSMS's RemoteStartTransaction to the stop (T91).
+  - http:
+      url: '{{engineUrl}}/api/stations/PRECERT-CS-1/sessions/1'
+      within: 5s
+      expect:
+        json:
+          session:
+            state: finished
+            source: remote
+            idToken: { idToken: '{{validToken}}' }
+            transactionId: '{{tx}}'
+            stopReason: Remote
+            timeline: { $contains: { action: RemoteStartTransaction, direction: csms-to-cp } }
+---
+name: The CSMS changes and reads the configuration
+station: { id: PRECERT-CS-1, persona: precert-1.6 }
+steps:
+  - csmsAction:
+      action: ChangeConfiguration
+      payload:
+        key: MeterValueSampleInterval
+        value: '15'
+  - expect:
+      { received: ChangeConfiguration, payload: { key: MeterValueSampleInterval, value: '15' } }
+  - csmsAction:
+      action: GetConfiguration
+      payload:
+        key:
+          - MeterValueSampleInterval
+  - expect:
+      received: GetConfiguration
+      answer: { configurationKey: [{ key: MeterValueSampleInterval, value: '15' }] }
+---
+name: The CSMS unlocks a connector and changes availability
+station: { id: PRECERT-CS-1, persona: precert-1.6 }
+steps:
+  - presentCard: { idTag: '{{validToken}}', result: authorized }
+  - plugIn: {}
+  - expectConnector: { status: Charging }
+  - csmsAction:
+      action: UnlockConnector
+      payload:
+        connectorId: 1
+  - expect: { received: UnlockConnector, payload: { connectorId: 1 } }
+  - expect: { sent: StopTransaction, payload: { reason: UnlockCommand } }
+  - unplug: {}
+  - csmsAction:
+      action: ChangeAvailability
+      payload:
+        connectorId: 1
+        type: Inoperative
+  - expect: { received: ChangeAvailability, payload: { connectorId: 1, type: Inoperative } }
+  - expect: { sent: StatusNotification, payload: { connectorId: 1, status: Unavailable } }
+  - csmsAction:
+      action: ChangeAvailability
+      payload:
+        connectorId: 1
+        type: Operative
+  - expect: { received: ChangeAvailability, payload: { connectorId: 1, type: Operative } }
+  - expect: { sent: StatusNotification, payload: { connectorId: 1, status: Available } }
+---
+name: The CSMS resets the station
+station: { id: PRECERT-CS-1, persona: precert-1.6 }
+steps:
+  - presentCard: { idTag: '{{validToken}}', result: authorized }
+  - plugIn: {}
+  - expect: { sent: StartTransaction }
+  - csmsAction:
+      action: Reset
+      payload:
+        type: Soft
+  - expect: { received: Reset, payload: { type: Soft } }
+  - expect: { sent: StopTransaction, payload: { reason: SoftReset } }
+  - expect: { sent: BootNotification, within: 15s }
+  - expectStation: { registration: Accepted }
+---
+name: The CSMS authorizes a card, takes meter values and a DataTransfer, and clears the cache
+station:
+  id: PRECERT-CS-1
+  persona: precert-1.6
+  config: { MeterValueSampleInterval: 1 }
+steps:
+  - presentCard: { idTag: '{{validToken}}', result: authorized }
+  - expect: { sent: Authorize, answer: { idTagInfo: { status: Accepted } } }
+  - plugIn: {}
+  - expect: { sent: StartTransaction, answer: { idTagInfo: { status: Accepted } } }
+  - expect: { sent: MeterValues, within: 5s, answer: {} }
+  - presentCard: { idTag: '{{validToken}}', result: stopping }
+  - expect: { sent: StopTransaction, answer: {} }
+  - dataTransfer: { vendorId: org.example.mimic, messageId: hello, data: hi }
+  - expect:
+      {
+        sent: DataTransfer,
+        payload: { vendorId: org.example.mimic },
+        answer: { status: { $exists: true } },
+      }
+  - csmsAction:
+      action: ClearCache
+      payload: {}
+  - expect: { received: ClearCache, answer: { status: Accepted } }

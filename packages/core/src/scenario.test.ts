@@ -27,6 +27,22 @@ describe('scenario validation', () => {
     });
   });
 
+  it('reads csmsAction steps and http expectations with several statuses', () => {
+    const scenario = valid({
+      steps: [
+        { csmsAction: { action: 'Reset', payload: { type: 'Soft' }, within: '2m' } },
+        { csmsAction: { action: 'ClearCache' } },
+        { http: { url: 'http://localhost/x', expect: { status: [200, 502] } } },
+      ],
+    });
+    expect(scenario.steps).toEqual([
+      { kind: 'csmsAction', action: 'Reset', payload: { type: 'Soft' }, withinMs: 120_000 },
+      { kind: 'csmsAction', action: 'ClearCache', payload: {} },
+      { kind: 'http', method: 'GET', url: 'http://localhost/x', expect: { status: [200, 502] } },
+    ]);
+    expect(stepLabel(scenario.steps[0]!)).toBe('csmsAction Reset');
+  });
+
   it('turns every step kind into a typed step', () => {
     const scenario = valid({
       stations: [
@@ -265,7 +281,7 @@ describe('scenario validation', () => {
         ],
       }),
     ).toEqual([
-      'file.yaml#1: $.steps[0].plugin: unknown step (known: plugIn, unplug, evSuspend, evResume, clearFault, presentCard, presentPaymentCard, stopPayment, changeEvNeeds, validateVat, fault, offline, online, stopStation, startStation, csmsDisconnect, setBehaviour, dataTransfer, charge, expect, expectNo, csmsCall, csmsReply, http, clearInjections, wait, inject, replay, expectConnector, expectStation)',
+      'file.yaml#1: $.steps[0].plugin: unknown step (known: plugIn, unplug, evSuspend, evResume, clearFault, presentCard, presentPaymentCard, stopPayment, changeEvNeeds, validateVat, fault, offline, online, stopStation, startStation, csmsDisconnect, setBehaviour, dataTransfer, charge, expect, expectNo, csmsCall, csmsAction, csmsReply, http, clearInjections, wait, inject, replay, expectConnector, expectStation)',
       'file.yaml#1: $.steps[1].plugIn.connector: expected integer, got string',
       'file.yaml#1: $.steps[2].presentCard: needs idTag or idToken (one of them)',
       'file.yaml#1: $.steps[3].expect.sent: "RemoteStartTransaction" is not one of Authorize, BootNotification, DataTransfer, DiagnosticsStatusNotification, FirmwareStatusNotification, Heartbeat, LogStatusNotification, MeterValues, SecurityEventNotification, SignCertificate, SignedFirmwareStatusNotification, StartTransaction, StatusNotification, StopTransaction, ClearedChargingLimit, Get15118EVCertificate, GetCertificateStatus, NotifyChargingLimit, NotifyCustomerInformation, NotifyDisplayMessages, NotifyEVChargingNeeds, NotifyEVChargingSchedule, NotifyEvent, NotifyMonitoringReport, NotifyReport, PublishFirmwareStatusNotification, ReportChargingProfiles, ReservationStatusUpdate, TransactionEvent, BatterySwap, ClosePeriodicEventStream, GetCertificateChainStatus, NotifyDERAlarm, NotifyDERStartStop, NotifyPeriodicEventStream, NotifyPriorityCharging, NotifySettlement, OpenPeriodicEventStream, PullDynamicScheduleUpdate, ReportDERControl, VatNumberValidation',
