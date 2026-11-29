@@ -6,6 +6,7 @@ Every user-visible change to ocpp-mimic is listed here, newest first. The format
 
 ### Added
 
+- **`ocpp-mimic adversarial`**: the adversarial pack, 19 cases of stations that misbehave on purpose (another station's id, two connections with one id, someone else's transaction, impossible readings, replays, downgrades, oversized and malformed frames, injection probes with a marker, floods and slow clients), judged pass, fail, observed or skipped, with Markdown, JSON and JUnit reports. Only for addresses `--allow-csms` admits; the load cases keep to fixed caps. Without `--csms` it tests a built-in CSMS, which CI does on every version.
 - **`serve --cert-dir <dir>`**: a directory the API may name a station's PEM files in, besides `test-pki:<file>`.
 - **`--max-frame <bytes>`** for `serve` and `csms`: the largest OCPP frame a station accepts from its CSMS, or the built-in CSMS from a station.
 - **The Demo page's tariff**: with **Take payments**, **Edit the tariff** opens the session view's tariff form (currency, session fee, per kWh with an off-peak price, per charging minute, idle fee, one tax, minimum and maximum), and **Free under** sets the energy below which a session is not charged. The CSMS prices the site's payments with them from the next build, and the site manager shows the tariff it prices with. The setup remembers the tariff.

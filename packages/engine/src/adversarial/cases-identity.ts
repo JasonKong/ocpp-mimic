@@ -29,6 +29,8 @@ async function station(
   id: string,
   log: string[],
   withPassword = true,
+  /** Retry a refusal: for a connection the case needs, not one it expects refused. */
+  retryRefused = withPassword,
 ): Promise<RawClient | string> {
   const connected = await rawConnect({
     url: context.csmsUrl,
@@ -36,6 +38,7 @@ async function station(
     subprotocols: [subprotocolOf(context.version)],
     ...(withPassword && context.password !== undefined && { password: context.password }),
     timeoutMs: context.timeoutMs,
+    retryRefused,
   });
   if (!connected.ok) {
     log.push(...connected.log);
@@ -209,7 +212,8 @@ export const identityCases: readonly AdversarialCase[] = [
         const first = await open(context, id, log);
         if (typeof first === 'string')
           return skipped(`The first connection did not get going: ${first}.`);
-        const second = await open(context, id, log);
+        // Not retried: refusing it while the first is open is one of the right answers.
+        const second = await open(context, id, log, true, false);
         if (typeof second === 'string') {
           return {
             verdict: 'pass',
@@ -247,8 +251,12 @@ export const identityCases: readonly AdversarialCase[] = [
           subprotocols: [subprotocolOf(context.version)],
           ...(context.password !== undefined && { password: context.password }),
           timeoutMs: context.timeoutMs,
+          retryRefused: true,
         });
-        if (!connected.ok) return skipped(`The CSMS refused the connection: ${connected.error}.`);
+        if (!connected.ok) {
+          log.push(...connected.log);
+          return skipped(`The CSMS refused the connection: ${connected.error}.`);
+        }
         const client = connected.client;
         try {
           const authorize = await client.call(

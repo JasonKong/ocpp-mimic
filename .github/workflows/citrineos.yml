@@ -54,10 +54,25 @@ jobs:
           node packages/cli/dist/main.js run scenarios/citrineos \
             --personas scenarios/personas \
             --junit reports/citrineos.xml | tee reports/citrineos-console.txt
+      # Recorded, not gating: what CitrineOS does with stations that misbehave on purpose.
+      - name: Run the adversarial pack against CitrineOS
+        if: always()
+        continue-on-error: true
+        run: |
+          for version in 2.0.1 2.1; do
+            node packages/cli/dist/main.js adversarial --csms ws://localhost:8081 --ocpp "$version" \
+              --station "ADV-CITRINE-$version-1" --station "ADV-CITRINE-$version-2" --id-token AA0000F0 \
+              --report-dir "reports/adversarial-$version" --junit "reports/adversarial-$version.xml" \
+              | tee -a reports/adversarial-console.txt
+          done
       - name: Add the results to the job summary
         if: always()
         run: |
           {
+            echo '### Adversarial pack against CitrineOS (recorded, not gating)'
+            echo '```'
+            cat reports/adversarial-console.txt 2>/dev/null || echo 'no output'
+            echo '```'
             echo '### Scenarios against CitrineOS v2.1.0'
             echo '```'
             cat reports/citrineos-console.txt 2>/dev/null || echo 'no output'

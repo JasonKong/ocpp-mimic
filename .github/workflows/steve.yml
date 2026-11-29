@@ -37,7 +37,7 @@ jobs:
       - name: Register the scenario charge points and card
         run: |
           ids=$(grep -h -o 'id: REG-[A-Z]*-[A-Z]*' scenarios/regression/charge-point.yaml scenarios/steve/*.yaml | sed 's/id: //' | sort -u)
-          tools/steve/register.sh --charge-points $ids --tags TAG-REG --charging-profile
+          tools/steve/register.sh --charge-points $ids ADV-STEVE-1 ADV-STEVE-2 --tags TAG-REG --charging-profile
       - name: Run the scenarios against SteVe
         env:
           # Matches WEBAPI_VALUE in tools/steve/docker-compose.yml (test only).
@@ -48,10 +48,24 @@ jobs:
             --personas scenarios/personas \
             --csms ws://localhost:8180/steve/websocket/CentralSystemService \
             --junit reports/steve.xml | tee reports-console.txt
+      # Recorded, not gating: what SteVe does with stations that misbehave on purpose.
+      - name: Run the adversarial pack against SteVe
+        if: always()
+        continue-on-error: true
+        run: |
+          node packages/cli/dist/main.js adversarial \
+            --csms ws://localhost:8180/steve/websocket/CentralSystemService --ocpp 1.6 \
+            --station ADV-STEVE-1 --station ADV-STEVE-2 --id-token TAG-REG \
+            --report-dir reports/adversarial-1.6 --junit reports/adversarial-1.6.xml \
+            | tee reports-adversarial-console.txt
       - name: Add the results to the job summary
         if: always()
         run: |
           {
+            echo '### Adversarial pack against SteVe (recorded, not gating)'
+            echo '```'
+            cat reports-adversarial-console.txt 2>/dev/null || echo 'no output'
+            echo '```'
             echo '### Scenarios against SteVe 3.14.1'
             echo '```'
             cat reports-console.txt 2>/dev/null || echo 'no output'
@@ -62,7 +76,7 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: steve-junit
-          path: reports/steve.xml
+          path: reports/
           if-no-files-found: warn
       - name: SteVe logs
         if: failure()

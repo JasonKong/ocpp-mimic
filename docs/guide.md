@@ -740,6 +740,27 @@ Faults make a station misbehave on purpose, to see how the CSMS copes. Start one
 
 Injected frames are marked in the message log and left out of the schema check. Faults of the persona's catalogue (StatusNotification errorCode, info and vendorErrorCode) are raised with **Raise fault** or the `fault` step.
 
+### The adversarial pack: stations that misbehave on purpose
+
+Fault injection tests how a CSMS copes with a network or a station that fails. `ocpp-mimic adversarial` tests what it does with stations that misbehave on purpose: 19 cases, each judged pass (the CSMS did the safe thing), fail, observed (the specification leaves it open: the report says what the CSMS did, for you to judge) or skipped (it does not apply here). Only test a CSMS you run or may test: the address must be one `--allow-csms` admits.
+
+```bash
+ocpp-mimic adversarial --csms ws://my-csms.test:8180/ocpp --allow-csms ws://my-csms.test:8180/ \
+  --ocpp 2.0.1 --station CP-ADV-1 --station CP-ADV-2 --id-token AA0000F0 --report-dir reports
+```
+
+Give it two station ids your CSMS knows, their `--password` if it asks for one, and an `--id-token` it accepts. Without `--csms` it tests a built-in CSMS on loopback, which CI does on every version. It prints a line per case, exits 1 when a case fails, and writes `adversarial.md` (verdicts, then each case's frames as evidence), `adversarial.json` and, with `--junit`, a JUnit report. `--case <id>` runs only some.
+
+| Cases | What they do |
+| --- | --- |
+| `credentials`, `two-connections`, `before-boot`, `downgrade`, `subprotocol` | Another station's id without its credentials, two connections with one id, messages before a boot, plain `ws://` to a `wss://` CSMS, an unknown subprotocol or none |
+| `foreign-transaction`, `transaction-id-reuse`, `impossible-meter`, `timestamps`, `replay` | Ending another station's transaction, one transaction id twice, readings that go down, below zero or jump by 1 GWh, timestamps 6 hours off, a start sent again |
+| `oversized-frame`, `deep-nesting`, `invalid-utf8`, `field-limits`, `wrong-types` | 64 KiB and 8 MiB frames, 20,000 levels of nesting, a text frame that is not UTF-8, fields past their maxLength, fields of the wrong type |
+| `injection-probes` | SQL, HTML, a CSV formula and a log line break in free-text fields, each carrying one marker: search your CSMS's database, pages and exports for it. Plain text is right; markup that renders, a query that breaks, a formula that runs or a forged log line is a finding |
+| `flood`, `many-connections`, `slow-client` | 500 Heartbeats at once, 25 connections under one id, an upgrade request sent one byte at a time for 6 s |
+
+The load cases keep to fixed caps whatever the options (500 calls, 25 connections, frames up to 8 MiB, 6 s), and after each heavy case the CSMS must still boot a new station, or the case fails. Some CSMSs refuse a station id for a moment after its last connection closed, so a connection a case needs is retried for about 2 s when refused; each refusal stays in the evidence.
+
 ## 9. Fleets, load tests and metrics
 
 ### Many stations at once
@@ -1058,6 +1079,7 @@ curl -s $API/stations/SIM-100/sessions
 | `ocpp-mimic import <file>...` | Convert and mask logs |
 | `ocpp-mimic replay <log>` | Replay a log against a CSMS |
 | `ocpp-mimic calibrate <log>...` | Derive a persona from logs |
+| `ocpp-mimic adversarial` | Test a CSMS with stations that misbehave on purpose ([the adversarial pack](#the-adversarial-pack-stations-that-misbehave-on-purpose)); `--csms`, `--ocpp`, `--station` (two), `--password`, `--id-token`, `--case`, `--report-dir`, `--junit`, `--timeout`, `--allow-csms` |
 | `ocpp-mimic samples <dir>` | Copy the samples and templates into a directory to edit |
 | `ocpp-mimic demo` | The built-in CSMS and the engine together, for the Demo page; `--port` (default 7300), `--csms-port` (default 9100), `--host` for the engine (default 127.0.0.1; the CSMS stays on loopback) and `--api-token` (default `OCPP_MIMIC_API_TOKEN`) |
 

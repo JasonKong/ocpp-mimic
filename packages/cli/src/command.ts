@@ -163,7 +163,25 @@ export interface LoadCommand {
   apiToken?: string;
 }
 
+export interface AdversarialCommand {
+  kind: 'adversarial';
+  /** The CSMS to test; without it, a built-in CSMS on loopback. */
+  csms?: string;
+  ocpp: '1.6' | '2.0.1' | '2.1';
+  /** Two station ids the CSMS knows. */
+  stations: [string, string];
+  password?: string;
+  idToken?: string;
+  /** Only these cases. */
+  cases: string[];
+  reportDir?: string;
+  junit?: string;
+  timeoutMs?: number;
+  allowCsms: string[];
+}
+
 export type Command =
+  | AdversarialCommand
   | ServeCommand
   | RunCommand
   | CsmsCommand
@@ -197,6 +215,8 @@ Commands:
                          import mappings and logs into <dir> to edit
   demo                   Start the built-in CSMS and the engine together and
                          open the Web UI's interactive Demo page
+  adversarial            Test a CSMS with stations that misbehave on purpose
+                         and write a report (only a CSMS you may test)
 
 Options for serve:
   --port <number>        Port for the HTTP API (default ${DEFAULT_PORT})
@@ -287,6 +307,19 @@ Options for demo (the CSMS listens on 127.0.0.1 only):
   --cert-dir <dir>       A directory the API may name PEM files in (station
                          security); repeat for more. test-pki:<file> always works
 
+Options for adversarial (exit 1 when a case fails):
+  --csms <url>           The CSMS to test, allowed by --allow-csms (default: a
+                         built-in CSMS on loopback)
+  --ocpp <version>       1.6, 2.0.1 or 2.1 (default 1.6)
+  --station <id>         A station id the CSMS knows; give two (default
+                         ADVERSARIAL-1 and ADVERSARIAL-2)
+  --password <password>  The stations' Basic Auth password
+  --id-token <token>     A token the CSMS accepts (default ADVERSARIAL)
+  --case <id>            Only this case; repeat for more
+  --report-dir <dir>     Write adversarial.md and adversarial.json there
+  --junit <file>         Write a JUnit report
+  --timeout <d>          How long to wait for an answer (default 3s)
+
 Options for csms (stations connect to ws://<host>:<port>/ocpp/<id>):
   --port <number>        Port to listen on (default ${DEFAULT_CSMS_PORT})
   --host <host>          Interface to bind (default 127.0.0.1)
@@ -353,6 +386,9 @@ const OPTIONS = {
   write: { type: 'string' },
   'record-limit': { type: 'string' },
   'max-frame': { type: 'string' },
+  ocpp: { type: 'string' },
+  'id-token': { type: 'string' },
+  case: { type: 'string', multiple: true },
   'cert-dir': { type: 'string', multiple: true },
   'sessions-per-station': { type: 'string' },
   'otlp-endpoint': { type: 'string' },
@@ -376,6 +412,18 @@ type Values = ReturnType<typeof parseArgs<{ options: typeof OPTIONS }>>['values'
 
 /** Each command and the options it takes. */
 export const COMMANDS = {
+  adversarial: [
+    'csms',
+    'ocpp',
+    'station',
+    'password',
+    'id-token',
+    'case',
+    'report-dir',
+    'junit',
+    'timeout',
+    'allow-csms',
+  ],
   serve: [
     'port',
     'host',
@@ -477,6 +525,7 @@ export function parseCommand(argv: readonly string[]): Command {
         `--allow-csms needs a ws:// or wss:// address without user info, got ${badPrefix}`,
       );
     }
+    if (command === 'adversarial') return parseAdversarial(rest, values);
     if (command === 'run') return parseRun(rest, values);
     if (command === 'import') return parseImport(rest, values);
     if (command === 'replay') return parseReplay(rest, values);
@@ -636,6 +685,44 @@ function parseImport(files: string[], values: Values): Command {
     ...(values.salt !== undefined && { salt: values.salt }),
     ...(values['salt-file'] !== undefined && { saltFile: values['salt-file'] }),
     ...(values.out !== undefined && { out: values.out }),
+  };
+}
+
+function parseAdversarial(rest: string[], values: Values): Command {
+  if (rest.length > 0) return error(`Unexpected argument: ${rest[0]}`);
+  if (values.csms !== undefined && !/^wss?:\/\/\S+$/.test(values.csms)) {
+    return error(`--csms must be a ws:// or wss:// URL, got ${values.csms}`);
+  }
+  const ocpp = values.ocpp ?? '1.6';
+  if (ocpp !== '1.6' && ocpp !== '2.0.1' && ocpp !== '2.1') {
+    return error(`--ocpp must be 1.6, 2.0.1 or 2.1, got ${ocpp}`);
+  }
+  const given = values.station ?? [];
+  if (given.length !== 0 && given.length !== 2) {
+    return error('adversarial takes two --station ids the CSMS knows, or none');
+  }
+  const stations: [string, string] =
+    given.length === 2 ? [given[0]!, given[1]!] : ['ADVERSARIAL-1', 'ADVERSARIAL-2'];
+  if (stations[0] === stations[1]) return error('the two --station ids must differ');
+  let timeoutMs: number | undefined;
+  if (values.timeout !== undefined) {
+    timeoutMs = parseDuration(values.timeout);
+    if (timeoutMs === undefined || timeoutMs <= 0) {
+      return error(`--timeout needs a duration such as 3s, got ${values.timeout}`);
+    }
+  }
+  return {
+    kind: 'adversarial',
+    ...(values.csms !== undefined && { csms: values.csms }),
+    ocpp,
+    stations,
+    ...(values.password !== undefined && { password: values.password }),
+    ...(values['id-token'] !== undefined && { idToken: values['id-token'] }),
+    cases: values.case ?? [],
+    ...(values['report-dir'] !== undefined && { reportDir: values['report-dir'] }),
+    ...(values.junit !== undefined && { junit: values.junit }),
+    ...(timeoutMs !== undefined && { timeoutMs }),
+    allowCsms: values['allow-csms'] ?? [],
   };
 }
 

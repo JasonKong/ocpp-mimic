@@ -49,6 +49,7 @@ async function open(context: CaseContext, id: string): Promise<RawClient | strin
     subprotocols: [subprotocolOf(context.version)],
     ...(context.password !== undefined && { password: context.password }),
     timeoutMs: context.timeoutMs,
+    retryRefused: true,
   });
   if (!connected.ok) return `the CSMS refused ${id}: ${connected.error}`;
   const status = await boot(connected.client, context.version);
