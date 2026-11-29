@@ -974,8 +974,8 @@ onUnmounted(() => {
       it with <code>ocpp-mimic csms</code> and use its address.
     </p>
     <p v-else-if="built && anyConnecting" class="warning">
-      Waiting for the CSMS at <code>{{ built.csmsUrl }}</code
-      >. Start ocpp-mimic's with <code>ocpp-mimic csms</code>.
+      Waiting for the CSMS at <code>{{ built.csmsUrl }}</code>. Start ocpp-mimic's with
+      <code>ocpp-mimic csms</code>.
     </p>
 
     <template v-if="built && chargers.length > 0">
