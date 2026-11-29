@@ -116,7 +116,14 @@ export interface CsmsCommand {
   /** Basic Auth password every station must present. */
   password?: string;
   /** PEM file paths for wss://. */
-  tls?: { cert: string; key: string; ca?: string; clientCertificates: ClientCertificateMode };
+  tls?: {
+    cert: string;
+    key: string;
+    ca?: string;
+    clientCertificates: ClientCertificateMode;
+    csoName?: string;
+    stationIdInCommonName?: boolean;
+  };
   /** How often to print a status line, in milliseconds; 0 = never. */
   statusMs: number;
   /** A reference tariff (JSON file) to price 2.0.1 sessions with. */
@@ -335,6 +342,10 @@ Options for csms (stations connect to ws://<host>:<port>/ocpp/<id>):
   --tls-ca <file>        CA (PEM) that client certificates must be signed by
   --client-certificates <none|optional|required>
                          Ask stations for a client certificate (default none)
+  --cso-name <name>      Refuse a client certificate whose subject O does not
+                         contain this CSO name
+  --station-id-in-cn     Refuse a client certificate whose subject CN does not
+                         contain the station id
   --status <duration>    Print a status line this often (default 60s; 0: never)
   --tariff <file>        Price 2.0.1 sessions with this reference tariff (a
                          2.1 TariffType as JSON; energy prices by time of day
@@ -370,6 +381,8 @@ const OPTIONS = {
   'tls-key': { type: 'string' },
   'tls-ca': { type: 'string' },
   'client-certificates': { type: 'string' },
+  'cso-name': { type: 'string' },
+  'station-id-in-cn': { type: 'boolean' },
   tariff: { type: 'string' },
   'install-tariff': { type: 'boolean' },
   status: { type: 'string' },
@@ -451,6 +464,8 @@ export const COMMANDS = {
     'tls-key',
     'tls-ca',
     'client-certificates',
+    'cso-name',
+    'station-id-in-cn',
     'status',
     'tariff',
     'install-tariff',
@@ -888,6 +903,14 @@ function parseCsms(values: Values): Command {
   if (cert === undefined && (values['tls-ca'] !== undefined || mode !== 'none')) {
     return error('--tls-ca and --client-certificates need --tls-cert and --tls-key');
   }
+  if (
+    mode === 'none' &&
+    (values['cso-name'] !== undefined || values['station-id-in-cn'] === true)
+  ) {
+    return error(
+      '--cso-name and --station-id-in-cn need --client-certificates optional or required',
+    );
+  }
   if (values['install-tariff'] === true && values.tariff === undefined) {
     return error('--install-tariff needs --tariff');
   }
@@ -909,6 +932,8 @@ function parseCsms(values: Values): Command {
           key,
           ...(values['tls-ca'] !== undefined && { ca: values['tls-ca'] }),
           clientCertificates: mode,
+          ...(values['cso-name'] !== undefined && { csoName: values['cso-name'] }),
+          ...(values['station-id-in-cn'] === true && { stationIdInCommonName: true }),
         },
       }),
     statusMs,

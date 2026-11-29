@@ -120,12 +120,16 @@ describe('built-in CSMS over TLS', () => {
     csms = undefined;
   });
 
-  function connect(url: string, tls: Parameters<typeof createTransport>[0]['tls']) {
+  function connect(
+    url: string,
+    tls: Parameters<typeof createTransport>[0]['tls'],
+    chargeBoxId = 'CP-TLS',
+  ) {
     const events: TransportEvent[] = [];
     let opened = false;
     const transport = createTransport({
       url,
-      chargeBoxId: 'CP-TLS',
+      chargeBoxId,
       backoff: { initialDelayMs: 50, maxDelayMs: 50, factor: 1, jitter: 0 },
       ...(tls !== undefined && { tls }),
       onText: () => {},
@@ -161,6 +165,46 @@ describe('built-in CSMS over TLS', () => {
       subject: { O: 'ocpp-mimic', CN: 'ocpp-mimic-test-cp' },
       authorized: true,
     });
+  });
+
+  it('refuses a trusted client certificate that names another CSO or station (A00.FR.404, .405)', async () => {
+    const warnings: string[] = [];
+    const start = (csoName: string) =>
+      startBuiltinCsms({
+        onWarning: (message) => warnings.push(message),
+        tls: {
+          cert: testPki('server.crt'),
+          key: testPki('server.key'),
+          ca: testPki('ca.crt'),
+          clientCertificates: 'required',
+          csoName,
+          stationIdInCommonName: true,
+        },
+      });
+    // The test PKI's client certificate: O=ocpp-mimic, CN=ocpp-mimic-test-cp.
+    const client = {
+      ca: testPki('ca.crt'),
+      cert: testPki('client.crt'),
+      key: testPki('client.key'),
+    };
+    const refused = async (station: ReturnType<typeof connect>) => {
+      const deadline = Date.now() + 2000;
+      while (!station.events.some((e) => e.type === 'error') && Date.now() < deadline) {
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+      return station.events.some((e) => e.type === 'error') && !station.opened();
+    };
+    csms = await start('ocpp-mimic');
+    connect(csms.url, client, 'ocpp-mimic-test-cp');
+    await csms.waitForConnection('ocpp-mimic-test-cp');
+    expect(await refused(connect(csms.url, client, 'CP-OTHER'))).toBe(true);
+    expect(warnings.at(-1)).toMatch(
+      /CP-OTHER: client certificate refused: its CN \(ocpp-mimic-test-cp\) does not contain the station id/,
+    );
+    await csms.stop();
+    csms = await start('Another CPO');
+    expect(await refused(connect(csms.url, client, 'ocpp-mimic-test-cp'))).toBe(true);
+    expect(warnings.at(-1)).toMatch(/its O \(ocpp-mimic\) does not name the CSO Another CPO/);
   });
 
   it('refuses an untrusted client certificate when certificates are required', async () => {

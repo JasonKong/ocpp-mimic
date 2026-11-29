@@ -2443,6 +2443,45 @@ describe('a 2.0.1 station: security', () => {
     });
   });
 
+  it('tries the renewed and the old client certificate in turn until one connects (A02.FR.08, .10)', async () => {
+    const reconnects: number[] = [];
+    const { cp, csmsCall, boot, advance } = setup({
+      features: ['Core', 'AdvancedSecurity'],
+      deviceModel: { SecurityCtrlr: { SecurityProfile: 3 } },
+      extra: {
+        certificateTools: fakeTools(),
+        reconnect: () => reconnects.push(1),
+        certificates: {
+          centralSystemRoots: [cert('csms')],
+          chargePoint: { certificate: cert('cs', 'csms', 'old'), privateKey: 'old' },
+        },
+      },
+    });
+    await boot();
+    await csmsCall('TriggerMessage', { requestedMessage: 'SignChargingStationCertificate' });
+    expect(
+      await csmsCall('CertificateSigned', { certificateChain: cert('cs2', 'csms', 'cp-key-1') }),
+    ).toEqual({ status: 'Accepted' });
+    await advance(0);
+    // In use on profile 3: the station reconnects with the renewed certificate.
+    expect(reconnects).toHaveLength(1);
+    cp.disconnected();
+    const key = () => cp.connectionSecurity().chargePointCertificate?.privateKey;
+    const tried = [key()];
+    for (let i = 0; i < 3; i += 1) {
+      cp.connectionFailed();
+      tried.push(key());
+    }
+    // No reconnect of its own: the transport retries after its back-off, with the other one.
+    expect(tried).toEqual(['cp-key-1', 'old', 'cp-key-1', 'old']);
+    expect(reconnects).toHaveLength(1);
+    // The old one connects: the renewed one is gone for good.
+    await boot();
+    cp.disconnected();
+    cp.connectionFailed();
+    expect(key()).toBe('old');
+  });
+
   it('leaves certificate signing to the AdvancedSecurity profile', async () => {
     const { csmsCall, boot } = setup({ extra: { certificateTools: fakeTools() } });
     await boot();

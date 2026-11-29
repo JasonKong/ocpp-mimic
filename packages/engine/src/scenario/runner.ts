@@ -168,6 +168,8 @@ function builtinCsmsOptions(scenario: Scenario): BuiltinCsmsOptions {
         key: testPki('server.key'),
         ca: testPki('ca.crt'),
         clientCertificates: tls.clientCertificates,
+        ...(tls.csoName !== undefined && { csoName: tls.csoName }),
+        ...(tls.stationIdInCommonName === true && { stationIdInCommonName: true }),
       },
     }),
   };

@@ -62,6 +62,8 @@ export async function startCsmsCommand(
             ca: await readBytesLimited(command.tls.ca, CONFIG_FILE_LIMIT),
           }),
           clientCertificates: command.tls.clientCertificates,
+          ...(command.tls.csoName !== undefined && { csoName: command.tls.csoName }),
+          ...(command.tls.stationIdInCommonName === true && { stationIdInCommonName: true }),
         };
   let tariff: ReferenceTariff | undefined;
   if (command.tariff !== undefined) {

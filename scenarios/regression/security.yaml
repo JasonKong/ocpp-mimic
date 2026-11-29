@@ -75,6 +75,36 @@ station:
 steps:
   - expectStation: { registration: Accepted, transport: open }
 ---
+name: 'Profile 3: a client certificate naming this CSO and station connects (A00.FR.404, .405)'
+csmsOptions:
+  tls: { clientCertificates: required, csoName: ocpp-mimic, stationIdInCommonName: true }
+# The test PKI's client certificate has O=ocpp-mimic and CN=ocpp-mimic-test-cp.
+station:
+  id: ocpp-mimic-test-cp
+  persona: regression-1.6
+  security:
+    profile: 3
+    ca: 'test-pki:ca.crt'
+    cert: 'test-pki:client.crt'
+    key: 'test-pki:client.key'
+steps:
+  - expectStation: { registration: Accepted, transport: open }
+---
+name: 'Profile 3: the CSMS refuses a client certificate for another station (A00.FR.405, .407)'
+csmsOptions:
+  tls: { clientCertificates: required, csoName: ocpp-mimic, stationIdInCommonName: true }
+station:
+  id: REG-SEC-3-CN
+  persona: regression-1.6
+  security:
+    profile: 3
+    ca: 'test-pki:ca.crt'
+    cert: 'test-pki:client.crt'
+    key: 'test-pki:client.key'
+  waitForBoot: false
+steps:
+  - expectStation: { connectionError: { $regex: '401' }, registration: Offline }
+---
 name: 'Profile 3: a client certificate from an untrusted CA is refused'
 csmsOptions: { tls: { clientCertificates: required } }
 station:
