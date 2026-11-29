@@ -4,7 +4,7 @@
  * and received as evidence. It is not a station: it does only what a case tells
  * it to, and answers the CSMS's own calls with a CALLERROR.
  */
-import { MESSAGE_SETS, type OcppVersion } from '@ocpp-mimic/core';
+import { MESSAGE_SETS, trimEnd, type OcppVersion } from '@ocpp-mimic/core';
 import WebSocket from 'ws';
 
 export interface RawConnectOptions {
@@ -70,7 +70,7 @@ export async function rawConnect(options: RawConnectOptions): Promise<ConnectOut
 
 function connectOnce(options: RawConnectOptions, log: string[]): Promise<ConnectOutcome> {
   const timeoutMs = options.timeoutMs ?? 5000;
-  const target = `${options.url.replace(/\/+$/, '')}/${encodeURIComponent(options.id)}`;
+  const target = `${trimEnd(options.url, '/')}/${encodeURIComponent(options.id)}`;
   const headers: Record<string, string> = {};
   if (options.password !== undefined) {
     headers.Authorization = `Basic ${Buffer.from(`${options.id}:${options.password}`).toString('base64')}`;

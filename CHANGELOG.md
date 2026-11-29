@@ -19,6 +19,7 @@ Every user-visible change to ocpp-mimic is listed here, newest first. The format
 
 ### Fixed
 
+- A CSMS could stall a 1.6 station with an UpdateFirmware location made of a long run of digits, which the version parser's regular expression took quadratic time over; templates with `{{` and many spaces and long runs of `/` in URLs did the same. Found by CodeQL, with a file read that could change between its size check and the read, and the API's 500 answer carrying the text of whatever was thrown.
 - The built-in CSMS refuses a request that breaks its schema (a field too long or of the wrong type) and a frame nested too deep with a CALLERROR, as OCPP-J asks, instead of answering it or saying nothing; keeps one connection per station id, closing the older one; and compares Basic Auth passwords in constant time. The adversarial pack found the first two.
 - The usage model sent the built-in CSMS's control token to any server on this machine that was the station's CSMS; it now checks that the server is the built-in CSMS first, as the API's remote start does.
 - An invalid WebSocket frame no longer stops the built-in CSMS (from a station, with no password needed) or the engine (from an events client): it closes that connection.

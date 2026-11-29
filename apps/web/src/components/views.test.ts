@@ -28,13 +28,24 @@ import TransactionEvents from './TransactionEvents.vue';
 
 const render = (component: Component, props: Record<string, unknown>) =>
   renderToString(createSSRApp({ render: () => h(component, props) }));
-/** The visible text, whitespace collapsed. */
-const text = (html: string) =>
-  html
-    .replace(/<!--.*?-->/g, '')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+/** The visible text, whitespace collapsed: tags and comments skipped by a scan, not a regex. */
+const text = (html: string) => {
+  let visible = '';
+  for (let i = 0; i < html.length;) {
+    if (html.startsWith('<!--', i)) {
+      const close = html.indexOf('-->', i + 4);
+      i = close === -1 ? html.length : close + 3;
+    } else if (html[i] === '<') {
+      const close = html.indexOf('>', i + 1);
+      i = close === -1 ? html.length : close + 1;
+      visible += ' ';
+    } else {
+      visible += html[i];
+      i += 1;
+    }
+  }
+  return visible.replace(/\s+/g, ' ').trim();
+};
 
 const station201: StationSnapshot = {
   id: 'SIM-201',

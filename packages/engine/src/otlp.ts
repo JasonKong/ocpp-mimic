@@ -4,6 +4,7 @@
  * encoding is written here rather than taken from the official SDK, which
  * would add many packages for a small protocol.
  */
+import { trimEnd } from '@ocpp-mimic/core';
 import type { MetricFamily } from './metrics.js';
 
 export interface OtlpOptions {
@@ -171,7 +172,7 @@ export function startOtlpExporter(
 ): OtlpExporter {
   const url = /\/v1\/metrics\/?$/.test(options.endpoint)
     ? options.endpoint
-    : `${options.endpoint.replace(/\/+$/, '')}/v1/metrics`;
+    : `${trimEnd(options.endpoint, '/')}/v1/metrics`;
   const resource = {
     'service.name': options.serviceName ?? 'ocpp-mimic',
     'service.version': source.version,

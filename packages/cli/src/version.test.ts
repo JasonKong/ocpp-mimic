@@ -25,7 +25,7 @@ describe('version', () => {
     expect(VERSION).toMatch(/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/);
     const changelog = readFileSync(new URL('CHANGELOG.md', ROOT), 'utf8');
     expect(changelog).toMatch(
-      new RegExp(`^## \\[(Unreleased|${VERSION.replace(/\./g, '\\.')})\\]`, 'm'),
+      new RegExp(`^## \\[(Unreleased|${VERSION.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})\\]`, 'm'),
     );
   });
 });

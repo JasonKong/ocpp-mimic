@@ -150,10 +150,10 @@ export function parseWebPaymentUrl(template: string, url: string): ParsedWebPaym
     .join('');
   const match = new RegExp(`^${pattern}$`).exec(path);
   if (match === null) return undefined;
-  const values: Record<string, string> = {};
-  names.forEach((name, i) => {
-    values[name] = decodeURIComponent(match[i + 1] ?? '');
-  });
+  // Own keys only: a placeholder named {__proto__} must not reach the object's prototype.
+  const values: Record<string, string> = Object.fromEntries(
+    names.map((name, i) => [name, decodeURIComponent(match[i + 1] ?? '')]),
+  );
   const limits: WebPaymentLimits = {};
   for (const pair of queryText.split('&')) {
     const [key = '', raw = ''] = pair.split('=', 2);
