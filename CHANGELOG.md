@@ -4,6 +4,10 @@ Every user-visible change to ocpp-mimic is listed here, newest first. The format
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-11-29
+
+Milestone M12: security and robustness. A threat model for every entry point, limits on what ocpp-mimic accepts, fuzzing, pinned CI with CodeQL, Dependabot and Scorecard, web pages kept out of servers without a token, and `ocpp-mimic adversarial`, a pack of stations that misbehave on purpose to test what a CSMS does with them. From this version each GitHub Release carries an attestation for its package.
+
 ### Added
 
 - **An attestation for the release's package**: each GitHub Release attests `ocpp-mimic-<version>.tgz` and attaches its sigstore bundle. SECURITY.md says how to verify the npm package, the release's package and the Docker image, and links to private vulnerability reporting.
