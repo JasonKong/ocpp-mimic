@@ -1,9 +1,17 @@
 /** `ocpp-mimic import`: other logs into ocpp-mimic's log format, masked. */
 import { randomBytes } from 'node:crypto';
-import { readFile, writeFile } from 'node:fs/promises';
+import { writeFile } from 'node:fs/promises';
 import { basename } from 'node:path';
 import { formatLog, type LogLine } from '@ocpp-mimic/core';
-import { importText, maskLines, readMapping, type ImportMapping } from '@ocpp-mimic/engine';
+import {
+  CONFIG_FILE_LIMIT,
+  importText,
+  LOG_FILE_LIMIT,
+  maskLines,
+  readMapping,
+  readTextLimited,
+  type ImportMapping,
+} from '@ocpp-mimic/engine';
 import type { ImportCommand } from './command.js';
 
 export interface ImportIo {
@@ -39,7 +47,7 @@ export async function runImportCommand(
   for (const file of command.files) {
     let text: string;
     try {
-      text = await readFile(file, 'utf8');
+      text = await readTextLimited(file, LOG_FILE_LIMIT);
     } catch (error) {
       io.err(`${file}: ${(error as Error).message}`);
       return 2;
@@ -57,7 +65,8 @@ export async function runImportCommand(
   // A header can say masked: true without being so; an explicit --mask masks anyway.
   if (mask && (!alreadyMasked || command.mask === true)) {
     let salt = command.salt ?? io.env?.OCPP_MIMIC_MASK_SALT;
-    if (command.saltFile !== undefined) salt = (await readFile(command.saltFile, 'utf8')).trim();
+    if (command.saltFile !== undefined)
+      salt = (await readTextLimited(command.saltFile, CONFIG_FILE_LIMIT)).trim();
     if (salt === undefined || salt === '') {
       salt = randomBytes(32).toString('hex');
       io.err('No salt given: a random one is used, so these pseudonyms match no other import.');

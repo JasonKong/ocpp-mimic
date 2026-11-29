@@ -1,9 +1,11 @@
 /** `ocpp-mimic replay <log>`: replays a station's log, or writes it as a scenario. */
-import { readFile, writeFile } from 'node:fs/promises';
+import { writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { parseLog } from '@ocpp-mimic/core';
 import {
   formatScenarioResult,
+  LOG_FILE_LIMIT,
+  readTextLimited,
   replayScenario,
   replayYaml,
   runScenario,
@@ -26,7 +28,7 @@ export async function runReplayCommand(
   const file = resolve(command.log);
   let text: string;
   try {
-    text = await readFile(file, 'utf8');
+    text = await readTextLimited(file, LOG_FILE_LIMIT);
   } catch (error) {
     io.err(`${command.log}: ${(error as Error).message}`);
     return 2;

@@ -47,6 +47,8 @@ steps:
 name: 'malformedJson: the CSMS cannot read the answer and times out'
 station: { id: REG-FI-MALFORMED, persona: regression-1.6 }
 steps:
+  # The injection spoils the station's next message: wait until its boot is done.
+  - expect: { sent: StatusNotification, payload: { connectorId: 1 } }
   - inject: { type: malformedJson }
   - csmsCall: { action: ClearCache, payload: {}, noAnswer: 2s }
   - csmsCall: { action: ClearCache, payload: {}, answer: { status: Accepted } }

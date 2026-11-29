@@ -1,7 +1,7 @@
 /** `ocpp-mimic calibrate`: a persona derived from logs. */
-import { readFile, writeFile } from 'node:fs/promises';
+import { writeFile } from 'node:fs/promises';
 import { calibrate, calibrationReport, parseLog, type LogLine } from '@ocpp-mimic/core';
-import { personaYaml } from '@ocpp-mimic/engine';
+import { LOG_FILE_LIMIT, personaYaml, readTextLimited } from '@ocpp-mimic/engine';
 import type { CalibrateCommand } from './command.js';
 
 export interface CalibrateIo {
@@ -20,7 +20,7 @@ export async function runCalibrateCommand(
   for (const file of command.logs) {
     let text: string;
     try {
-      text = await readFile(file, 'utf8');
+      text = await readTextLimited(file, LOG_FILE_LIMIT);
     } catch (error) {
       io.err(`${file}: ${(error as Error).message}`);
       return 2;

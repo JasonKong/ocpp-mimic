@@ -12,6 +12,7 @@ import type { AddressInfo } from 'node:net';
 import type { TLSSocket } from 'node:tls';
 import type { Duplex } from 'node:stream';
 import { createTokenCheck, UNAUTHORIZED } from '../api-token.js';
+import { DEFAULT_MAX_FRAME_BYTES } from '../transport.js';
 import {
   decodeSegment,
   guardRequest,
@@ -125,6 +126,8 @@ export interface BuiltinCsmsTls {
 }
 
 export interface BuiltinCsmsOptions {
+  /** The largest frame accepted from a station, in bytes. Default 1 MiB (DEFAULT_MAX_FRAME_BYTES). */
+  maxFrameBytes?: number;
   port?: number;
   host?: string;
   /**
@@ -974,6 +977,7 @@ export async function startBuiltinCsms(options: BuiltinCsmsOptions = {}): Promis
   // The first subprotocol the station offers that the CSMS speaks.
   const wss = new WebSocketServer({
     noServer: true,
+    maxPayload: options.maxFrameBytes ?? DEFAULT_MAX_FRAME_BYTES,
     handleProtocols: (protocols) =>
       [...protocols].find((protocol) => messageSetForSubprotocol(protocol) !== undefined) ?? false,
   });
@@ -1533,6 +1537,8 @@ export async function startBuiltinCsms(options: BuiltinCsmsOptions = {}): Promis
       return;
     }
     wss.handleUpgrade(req, socket, head, (ws) => {
+      // An invalid or oversized frame closes this station's connection, never the process.
+      ws.on('error', (error) => warn(`${chargeBoxId}: ${error.message}`));
       const messages = messageSetForSubprotocol(ws.protocol);
       if (messages === undefined) {
         stats.refused += 1;

@@ -4,6 +4,7 @@ export {
   backoffDelay,
   createTransport,
   DEFAULT_BACKOFF,
+  DEFAULT_MAX_FRAME_BYTES,
   type BackoffPolicy,
   type Transport,
   type TransportEvent,
@@ -131,3 +132,10 @@ export {
   tokenProtocol,
   TOKEN_PROTOCOL_PREFIX,
 } from './api-token.js';
+export {
+  CONFIG_FILE_LIMIT,
+  LOG_FILE_LIMIT,
+  readBytesLimited,
+  readTextLimited,
+  readTextLimitedSync,
+} from './read-limited.js';

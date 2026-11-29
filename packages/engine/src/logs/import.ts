@@ -5,7 +5,6 @@
  * expression's named groups. Masking uses HMAC-SHA-256 with a salt.
  */
 import { createHmac } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
 import { parseDocument } from 'yaml';
 import {
   createMasker,
@@ -17,6 +16,7 @@ import {
   type LogLine,
   type MaskRules,
 } from '@ocpp-mimic/core';
+import { CONFIG_FILE_LIMIT, readTextLimited } from '../read-limited.js';
 
 export type TimeFormat = 'iso' | 'epoch-s' | 'epoch-ms';
 
@@ -143,7 +143,7 @@ export async function readMapping(
 ): Promise<{ ok: true; mapping: ImportMapping } | { ok: false; problems: string[] }> {
   let text: string;
   try {
-    text = await readFile(file, 'utf8');
+    text = await readTextLimited(file, CONFIG_FILE_LIMIT);
   } catch (error) {
     return { ok: false, problems: [`${file}: ${(error as Error).message}`] };
   }
