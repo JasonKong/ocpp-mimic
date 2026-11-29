@@ -11,6 +11,7 @@ Every user-visible change to ocpp-mimic is listed here, newest first. The format
 ### Fixed
 
 - A malformed request no longer stops the engine or the built-in CSMS: a request target that cannot be parsed (`GET http://[`), or a path that is not valid percent-encoding (`GET /%`, `/ocpp/%ZZ`), now gets 400, and a handler that fails answers 500. Before, one such request from anyone who could reach the port ended the process, even with an API token.
+- `ocpp-mimic import` masks 2.0.1 and 2.1 logs too: idTokens (with group and additional tokens, so eMAIDs) get the same pseudonyms as 1.6 idTags, and BasicAuthPassword and other password variables, network profile and APN passwords and keys become `***`. Before, they were kept as they were. An explicit `--mask` now masks a log whose header says it is already masked.
 
 ## [0.4.2] - 2026-11-29
 

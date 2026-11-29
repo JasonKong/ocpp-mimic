@@ -904,7 +904,7 @@ ocpp-mimic 的日志是 JSON Lines：可选的头部 `{"format":"ocpp-mimic-log"
 ocpp-mimic import csms-export.csv --map scenarios/import/csv-mapping.yaml --salt-file salt.txt -o masked.jsonl
 ```
 
-对有映射的输入默认开启脱敏（用 `--mask` / `--no-mask` 切换）。它把桩 id、idTag、序列号、ICCID 和 IMSI 替换为稳定的假名（同一个盐下同一个值总得到同一个假名，所以会话仍能对上），并删除 DataTransfer 数据、密码、AuthorizationKey、证书和 CSR。错误信息和厂商错误码会保留。不提供 `--salt` / `--salt-file` / `OCPP_MIMIC_MASK_SALT` 时使用随机盐，两次导入的结果无法关联。
+对有映射的输入默认开启脱敏（用 `--mask` / `--no-mask` 切换）。它把桩 id、idTag 和 2.x 的 idToken（连同 group token 和附加 token，所以也包括 eMAID）、序列号、ICCID 和 IMSI 替换为稳定的假名。同一个盐下同一个值总得到同一个假名，1.6 和 2.x 之间也一样，所以会话仍能对上。它删除 DataTransfer 数据、证书和 CSR，并把密码替换为 `***`：AuthorizationKey、SetVariables 和 GetVariables 里的 BasicAuthPassword 等密码变量、网络配置和 APN 的密码和密钥，以及 URL 里的密码。错误信息和厂商错误码会保留。文件头写明已脱敏的日志按原样读入，除非指定了 `--mask`。不提供 `--salt` / `--salt-file` / `OCPP_MIMIC_MASK_SALT` 时使用随机盐，两次导入的结果无法关联。
 
 不要把真实日志放进仓库：脱敏后存在你自己的数据该放的地方。
 

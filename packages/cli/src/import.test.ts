@@ -88,6 +88,23 @@ describe('ocpp-mimic import', () => {
     expect(parseLog(masked.out).header?.masked).toBe(true);
   });
 
+  it('masks a log that only says it is masked when --mask asks for it', async () => {
+    const header = '{"format":"ocpp-mimic-log","version":1,"masked":true}';
+    const frame =
+      '{"at":"2026-11-15T09:00:00.000Z","station":"SITE-1","direction":"cp-to-csms",' +
+      '"frame":[2,"1","Authorize",{"idToken":{"idToken":"CARD-1","type":"ISO14443"}}]}';
+    const dir = await work({ 'claims.jsonl': `${header}\n${frame}\n` });
+    const file = join(dir, 'claims.jsonl');
+    const token = (out: string) =>
+      (parseLog(out).lines[0]?.frame?.[3] as { idToken: { idToken: string } }).idToken.idToken;
+    // Read as it is by default, since the header says so.
+    expect(token((await run({ files: [file] })).out)).toBe('CARD-1');
+    // An explicit --mask masks anyway.
+    const masked = await run({ files: [file], mask: true, salt: 'x' });
+    expect(token(masked.out)).toMatch(/^T[A-Z2-7]{10}$/);
+    expect(parseLog(masked.out).lines[0]?.station).toMatch(/^CP-/);
+  });
+
   it('exits 1 with the problem lines but writes the rest, and 2 for a bad mapping', async () => {
     const dir = await work({
       'log.csv': `${CSV}\n2026-11-15 09:00:01.000,SITE-1,SIDEWAYS,"[]"`,
