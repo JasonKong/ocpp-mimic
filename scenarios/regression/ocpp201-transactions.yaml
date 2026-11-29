@@ -60,7 +60,7 @@ steps:
           transactionInfo: { stoppedReason: Local },
         }
 ---
-name: TC_E_10_CS and TC_E_05_CS Start at Authorized, end without a cable in time
+name: TC_E_10_CS, TC_E_05_CS and TC_E_39_CS Start at Authorized, end without a cable in time
 station:
   id: REG201-AUTH
   persona: regression-2.0.1
@@ -108,7 +108,7 @@ steps:
         triggerReason: EVCommunicationLost
         transactionInfo: { stoppedReason: EVDisconnected }
 ---
-name: TC_E_29_CS to TC_E_34_CS Check transaction status
+name: TC_E_28_CS to TC_E_34_CS Check transaction status, for a known and an unknown transaction
 station: { id: REG201-STATUSQ, persona: regression-2.0.1 }
 steps:
   - presentCard: { idToken: TAG-1, result: authorized }
@@ -196,3 +196,311 @@ steps:
       payload:
         eventType: Ended
         meterValue: { $contains: { sampledValue: [{ context: Transaction.End }] } }
+---
+name: TC_E_03_CS and TC_E_04_CS Local starts, cable first and idToken first
+station: { id: REG201-TX-ORDER, persona: regression-2.0.1 }
+steps:
+  - plugIn: {}
+  - expectNo: { sent: TransactionEvent, within: 500ms }
+  - presentCard: { idToken: TAG-1, result: authorized }
+  - expect:
+      {
+        sent: TransactionEvent,
+        payload: { eventType: Started, triggerReason: Authorized, evse: { id: 1 } },
+      }
+  - presentCard: { idToken: TAG-2, evse: 2, result: authorized }
+  - expectNo: { sent: TransactionEvent, payload: { evse: { id: 2 } }, within: 500ms }
+  - plugIn: { evse: 2 }
+  - expect:
+      {
+        sent: TransactionEvent,
+        payload: { eventType: Started, triggerReason: CablePluggedIn, evse: { id: 2 } },
+      }
+---
+name: TC_E_38_CS A local start while the EV is not ready to charge
+station: { id: REG201-TX-NOTREADY, persona: regression-2.0.1 }
+steps:
+  - plugIn: {}
+  - evSuspend: {}
+  - presentCard: { idToken: TAG-1, result: authorized }
+  - expect:
+      sent: TransactionEvent
+      payload: { transactionInfo: { chargingState: SuspendedEV } }
+  - expectConnector: { chargingState: SuspendedEV, powerW: 0 }
+---
+name: TC_E_52_CS With DisableRemoteAuthorization an unknown idToken is not sent to the CSMS
+station:
+  id: REG201-TX-NOREMOTE
+  persona: regression-2.0.1
+  deviceModel: { AuthCtrlr: { DisableRemoteAuthorization: true } }
+steps:
+  - presentCard: { idToken: NEVER-SEEN, result: rejected }
+  - expectNo: { sent: Authorize, within: 500ms }
+---
+name: TC_E_13_CS With TxStartPoint Authorized a remote start starts the transaction
+station:
+  id: REG201-TX-REMOTE-AUTH
+  persona: regression-2.0.1
+  deviceModel: { TxCtrlr: { TxStartPoint: Authorized } }
+steps:
+  - csmsCall:
+      action: RequestStartTransaction
+      payload: { idToken: { idToken: REMOTE-13, type: Central }, remoteStartId: 13, evseId: 1 }
+      answer: { status: Accepted }
+  - expect:
+      sent: TransactionEvent
+      payload: { eventType: Started, transactionInfo: { remoteStartId: 13 } }
+---
+name: TC_E_02_CS With TxStartPoint EnergyTransfer the transaction starts when energy flows
+station:
+  id: REG201-TX-ENERGY
+  persona: regression-2.0.1
+  deviceModel: { TxCtrlr: { TxStartPoint: EnergyTransfer } }
+steps:
+  - plugIn: {}
+  - evSuspend: {}
+  - presentCard: { idToken: TAG-1, result: authorized }
+  - expectNo: { sent: TransactionEvent, within: 1s }
+  - evResume: {}
+  - expect:
+      sent: TransactionEvent
+      payload: { eventType: Started, transactionInfo: { chargingState: Charging } }
+---
+name: TC_E_14_CS, TC_E_20_CS and TC_E_54_CS Unplugging ends the transaction, charging or not
+station:
+  id: REG201-TX-UNPLUG
+  persona: regression-2.0.1
+  deviceModel: { TxCtrlr: { TxStopPoint: EVConnected } }
+steps:
+  - presentCard: { idToken: TAG-1, result: authorized }
+  - plugIn: {}
+  - expect: { sent: TransactionEvent, payload: { eventType: Started } }
+  - unplug: {}
+  - expect:
+      {
+        sent: TransactionEvent,
+        payload:
+          {
+            eventType: Ended,
+            triggerReason: EVCommunicationLost,
+            transactionInfo: { stoppedReason: EVDisconnected },
+          },
+      }
+  - presentCard: { idToken: TAG-2, evse: 2, result: authorized }
+  - plugIn: { evse: 2 }
+  - expect: { sent: TransactionEvent, payload: { eventType: Started } }
+  - evSuspend: { evse: 2 }
+  - expectConnector: { connector: 2, chargingState: SuspendedEV }
+  - unplug: { evse: 2 }
+  - expect:
+      {
+        sent: TransactionEvent,
+        payload:
+          {
+            eventType: Ended,
+            triggerReason: EVCommunicationLost,
+            transactionInfo: { stoppedReason: EVDisconnected },
+          },
+      }
+---
+name: TC_E_21_CS With TxStopPoint Authorized a remote stop ends the transaction
+station:
+  id: REG201-TX-STOP-AUTH
+  persona: regression-2.0.1
+  deviceModel: { TxCtrlr: { TxStopPoint: Authorized } }
+steps:
+  - presentCard: { idToken: TAG-1, result: authorized }
+  - plugIn: {}
+  - expect:
+      sent: TransactionEvent
+      payload: { eventType: Started }
+      save: { tx: $.payload.transactionInfo.transactionId }
+  - csmsCall:
+      action: RequestStopTransaction
+      payload: { transactionId: '{{tx}}' }
+      answer: { status: Accepted }
+  - expect:
+      {
+        sent: TransactionEvent,
+        payload:
+          {
+            eventType: Ended,
+            triggerReason: RemoteStop,
+            transactionInfo: { stoppedReason: Remote },
+          },
+      }
+---
+name: TC_E_07_CS, TC_E_35_CS and TC_E_37_CS With TxStopPoint PowerPathClosed a local stop, a remote stop and unplugging end it
+station: { id: REG201-TX-STOP-PPC, persona: regression-2.0.1 }
+steps:
+  - presentCard: { idToken: TAG-1, result: authorized }
+  - plugIn: {}
+  - expect: { sent: TransactionEvent, payload: { eventType: Started } }
+  - presentCard: { idToken: TAG-1, result: stopping }
+  - expect:
+      {
+        sent: TransactionEvent,
+        payload:
+          {
+            eventType: Ended,
+            triggerReason: StopAuthorized,
+            transactionInfo: { stoppedReason: Local },
+          },
+      }
+  - unplug: {}
+  - presentCard: { idToken: TAG-2, result: authorized }
+  - plugIn: {}
+  - expect:
+      sent: TransactionEvent
+      payload: { eventType: Started }
+      save: { tx: $.payload.transactionInfo.transactionId }
+  - csmsCall:
+      action: RequestStopTransaction
+      payload: { transactionId: '{{tx}}' }
+      answer: { status: Accepted }
+  - expect:
+      {
+        sent: TransactionEvent,
+        payload:
+          {
+            eventType: Ended,
+            triggerReason: RemoteStop,
+            transactionInfo: { stoppedReason: Remote },
+          },
+      }
+  - unplug: {}
+  - presentCard: { idToken: TAG-3, result: authorized }
+  - plugIn: {}
+  - expect: { sent: TransactionEvent, payload: { eventType: Started } }
+  - unplug: {}
+  - expect:
+      {
+        sent: TransactionEvent,
+        payload:
+          {
+            eventType: Ended,
+            triggerReason: EVCommunicationLost,
+            transactionInfo: { stoppedReason: EVDisconnected },
+          },
+      }
+---
+name: TC_E_08_CS and TC_E_22_CS With TxStopPoint EnergyTransfer the transaction ends when energy stops
+station:
+  id: REG201-TX-STOP-ENERGY
+  persona: regression-2.0.1
+  deviceModel: { TxCtrlr: { TxStopPoint: EnergyTransfer } }
+steps:
+  - presentCard: { idToken: TAG-1, result: authorized }
+  - plugIn: {}
+  - expect: { sent: TransactionEvent, payload: { eventType: Started } }
+  - presentCard: { idToken: TAG-1, result: stopping }
+  - expect: { sent: TransactionEvent, payload: { eventType: Ended, triggerReason: StopAuthorized } }
+  - unplug: {}
+  - presentCard: { idToken: TAG-2, result: authorized }
+  - plugIn: {}
+  - expect: { sent: TransactionEvent, payload: { eventType: Started } }
+  # The EV suspends: no more energy, the transaction ends.
+  - evSuspend: {}
+  - expect: { sent: TransactionEvent, payload: { eventType: Ended } }
+---
+name: TC_E_26_CS With StopTxOnEVSideDisconnect false unplugging at the EV suspends the transaction until the EV is back
+station:
+  id: REG201-TX-EVSIDE
+  persona: regression-2.0.1
+  deviceModel: { TxCtrlr: { StopTxOnEVSideDisconnect: false, TxStopPoint: Authorized } }
+steps:
+  - presentCard: { idToken: TAG-1, result: authorized }
+  - plugIn: {}
+  - expect: { sent: TransactionEvent, payload: { eventType: Started } }
+  - unplug: {}
+  - expect:
+      sent: TransactionEvent
+      payload:
+        eventType: Updated
+        triggerReason: EVCommunicationLost
+        transactionInfo: { chargingState: Idle }
+  - expectNo: { sent: TransactionEvent, payload: { eventType: Ended }, within: 1s }
+  - plugIn: {}
+  - expect:
+      sent: TransactionEvent
+      payload: { eventType: Updated, transactionInfo: { chargingState: Charging } }
+---
+name: TC_E_41_CS A transaction message never answered is retried up to MessageAttempts
+station:
+  id: REG201-TX-NOANSWER
+  persona: regression-2.0.1
+  deviceModel:
+    OCPPCommCtrlr:
+      {
+        'MessageAttempts:TransactionEvent': 3,
+        'MessageAttemptInterval:TransactionEvent': 1,
+        'MessageTimeout:Default': 1,
+      }
+steps:
+  - csmsReply: { action: TransactionEvent, ignore: true, times: 3 }
+  - presentCard: { idToken: TAG-1, result: authorized }
+  - plugIn: {}
+  - expect: { sent: TransactionEvent, payload: { eventType: Started, seqNo: 0 } }
+  - expect: { sent: TransactionEvent, payload: { eventType: Started, seqNo: 0 }, within: 5s }
+  - expect: { sent: TransactionEvent, payload: { eventType: Started, seqNo: 0 }, within: 5s }
+  # Three attempts, then the message is dropped.
+  - expectNo: { sent: TransactionEvent, payload: { eventType: Started }, within: 4s }
+  - expectStation: { queuedMessages: 0 }
+---
+name: TC_E_50_CS A transaction message answered with CALLERROR is retried up to MessageAttempts
+station:
+  id: REG201-TX-ERRORS
+  persona: regression-2.0.1
+  deviceModel:
+    OCPPCommCtrlr:
+      {
+        'MessageAttempts:TransactionEvent': 3,
+        'MessageAttemptInterval:TransactionEvent': 1,
+        'MessageTimeout:Default': 1,
+      }
+steps:
+  - csmsReply: { action: TransactionEvent, error: InternalError, times: 3 }
+  - presentCard: { idToken: TAG-1, result: authorized }
+  - plugIn: {}
+  - expect: { sent: TransactionEvent, payload: { eventType: Started, seqNo: 0 } }
+  - expect: { sent: TransactionEvent, payload: { eventType: Started, seqNo: 0 }, within: 5s }
+  - expect: { sent: TransactionEvent, payload: { eventType: Started, seqNo: 0 }, within: 5s }
+  - expectNo: { sent: TransactionEvent, payload: { eventType: Started }, within: 3s }
+  - expectStation: { queuedMessages: 0 }
+---
+name: TC_E_51_CS A transaction message answered after CALLERRORs, before MessageAttempts runs out
+station:
+  id: REG201-TX-ERRORS-THEN-OK
+  persona: regression-2.0.1
+  deviceModel:
+    OCPPCommCtrlr:
+      {
+        'MessageAttempts:TransactionEvent': 3,
+        'MessageAttemptInterval:TransactionEvent': 1,
+        'MessageTimeout:Default': 1,
+      }
+steps:
+  - csmsReply: { action: TransactionEvent, error: InternalError, times: 2 }
+  - presentCard: { idToken: TAG-1, result: authorized }
+  - plugIn: {}
+  - expect: { sent: TransactionEvent, payload: { eventType: Started, seqNo: 0 } }
+  - expect: { sent: TransactionEvent, payload: { eventType: Started, seqNo: 0 }, within: 5s }
+  - expect:
+      { sent: TransactionEvent, payload: { eventType: Started, seqNo: 0 }, answer: {}, within: 5s }
+  - expectStation: { queuedMessages: 0 }
+  - presentCard: { idToken: TAG-1, result: stopping }
+  - expect: { sent: TransactionEvent, payload: { eventType: Ended, seqNo: 1 } }
+---
+name: TC_E_45_CS Stopped offline with the idToken that started it
+station: { id: REG201-TX-OFFLINE-STOP, persona: regression-2.0.1 }
+steps:
+  - presentCard: { idToken: TAG-1, result: authorized }
+  - plugIn: {}
+  - expect: { sent: TransactionEvent, payload: { eventType: Started }, answer: {} }
+  - offline: { mode: clean }
+  - presentCard: { idToken: TAG-1, result: stopping }
+  - online: {}
+  - expect:
+      sent: TransactionEvent
+      payload: { eventType: Ended, offline: true, triggerReason: StopAuthorized }
+      within: 15s

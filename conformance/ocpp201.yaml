@@ -266,35 +266,35 @@ cases:
   TC_C_02:
     profile: Core
     summary: A local start with an unknown or invalid idToken does not start
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
     csms: { requirement: M }
   TC_C_06:
     profile: Core
     summary: A local start with a blocked idToken does not start
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
     csms: { requirement: M }
   TC_C_07:
     profile: Core
     summary: A local start with an expired idToken does not start
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
     csms: { requirement: M }
   TC_E_38:
     profile: Core
     summary: An authorized start while the EV is not ready to charge
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
     csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
   TC_C_56:
     profile: Core
     summary: An unknown idToken offered locally gets no energy
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_C_05:
     profile: Core
     summary: 'An invalid idToken: the cable is not locked'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_C_04:
     profile: Core
     summary: A different idToken does not stop the transaction
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_E_06:
     profile: Core
     summary: The same idToken stops the transaction locally
@@ -307,15 +307,15 @@ cases:
   TC_C_45:
     profile: Core
     summary: A Master Pass cannot start a transaction
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_C_42:
     profile: Core
     summary: An idToken of another group does not stop the transaction
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_C_26:
     profile: Core
     summary: 'Offline, an unknown idToken follows OfflineTxForUnknownIdEnabled'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_C_47:
     profile: Core
     summary: 'A Master Pass stops all transactions, chosen on a display'
@@ -329,7 +329,7 @@ cases:
   TC_C_49:
     profile: Core
     summary: 'A Master Pass stops all transactions, no display'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
     csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
   TC_C_32:
     profile: Core
@@ -338,37 +338,37 @@ cases:
   TC_C_33:
     profile: Core
     summary: The cache is updated from an AuthorizeResponse
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_C_34:
     profile: Core
     summary: The cache is updated from a TransactionEventResponse
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_C_36:
     profile: Core
     summary: 'Without LocalPreAuthorize, a cached idToken still waits for the CSMS'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_C_46:
     profile: Core
     summary: Cache entries expire after AuthCacheLifeTime
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_C_37:
     profile: Core
     summary: ClearCache accepted
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
     csms: { requirement: M }
   TC_C_38:
     profile: Core
     summary: ClearCache rejected
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
     csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
   TC_C_41:
     profile: Core
     summary: A group idToken from the cache stops the transaction
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_C_44:
     profile: Core
     summary: A group idToken with a bad status in the cache
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_C_08:
     profile: Core
     summary: A cached Accepted idToken starts at once
@@ -377,19 +377,19 @@ cases:
   TC_C_09:
     profile: Core
     summary: 'A cached idToken no longer valid, refused by the CSMS'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_C_12:
     profile: Core
     summary: 'A cached idToken no longer valid, accepted by the CSMS'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_C_10:
     profile: Core
     summary: A cached idToken that is now blocked
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_C_11:
     profile: Core
     summary: A cached idToken that has expired
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_C_13:
     profile: Core
     summary: A cached Accepted idToken before the cable is connected
@@ -397,19 +397,19 @@ cases:
   TC_C_15:
     profile: Core
     summary: Invalid idToken with StopTxOnInvalidId false and MaxEnergyOnInvalidId above 0
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_C_16:
     profile: Core
     summary: 'Invalid idToken with StopTxOnInvalidId true: the transaction stops'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_C_17:
     profile: Core
     summary: 'Invalid idToken with StopTxOnInvalidId false: charging goes on'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_C_18:
     profile: Core
     summary: Invalid idToken with StopTxOnInvalidId true and a MaxEnergyOnInvalidId
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_C_20:
     profile: Core
     summary: The CSMS answers an invalid idToken in a transaction
@@ -417,16 +417,16 @@ cases:
   TC_C_57:
     profile: Core
     summary: 'AuthCacheDisablePostAuthorize: a cached non-Accepted idToken is not asked again'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_E_03:
     profile: Core
     summary: 'Local start: cable first, then the idToken'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
     csms: { requirement: M }
   TC_E_04:
     profile: Core
     summary: 'Local start: idToken first, then the cable'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
     csms: { requirement: M }
   TC_E_05:
     profile: Core
@@ -435,7 +435,7 @@ cases:
   TC_E_52:
     profile: Core
     summary: 'With DisableRemoteAuthorization, an unknown idToken is not sent to the CSMS'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_E_09:
     profile: Core
     summary: 'TxStartPoint EVConnected: the transaction starts on plug-in'
@@ -449,7 +449,7 @@ cases:
   TC_E_13:
     profile: Core
     summary: 'TxStartPoint Authorized: a remote start starts it'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_E_11:
     profile: Core
     summary: 'TxStartPoint DataSigned: it starts with the signed meter value'
@@ -463,7 +463,7 @@ cases:
   TC_E_02:
     profile: Core
     summary: 'TxStartPoint EnergyTransfer: it starts when energy flows'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
     csms: { requirement: M }
   TC_E_12:
     profile: Core
@@ -473,17 +473,17 @@ cases:
   TC_E_14:
     profile: Core
     summary: 'TxStopPoint EVConnected: unplugging at the station ends it'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
     csms: { requirement: M }
   TC_E_20:
     profile: Core
     summary: 'Unplugging at the EV ends it, for an EV that can charge'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
     csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
   TC_E_54:
     profile: Core
     summary: 'Unplugging at the EV, for an EV that cannot charge'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_E_15:
     profile: Core
     summary: 'TxStopPoint Authorized: a local idToken ends it'
@@ -492,7 +492,7 @@ cases:
   TC_E_21:
     profile: Core
     summary: 'TxStopPoint Authorized: a remote stop ends it'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
     csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
   TC_E_16:
     profile: Core
@@ -507,30 +507,30 @@ cases:
   TC_E_39:
     profile: Core
     summary: 'Deauthorized: no cable within EVConnectionTimeOut ends it'
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
     csms: { requirement: M }
   TC_E_07:
     profile: Core
     summary: 'TxStopPoint PowerPathClosed: a local stop ends it'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
     csms: { requirement: M }
   TC_E_35:
     profile: Core
     summary: 'TxStopPoint PowerPathClosed: a remote stop ends it'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_E_37:
     profile: Core
     summary: 'TxStopPoint PowerPathClosed: unplugging at the EV ends it'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_E_08:
     profile: Core
     summary: 'TxStopPoint EnergyTransfer: energy stops after StopAuthorized'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
     csms: { requirement: M }
   TC_E_22:
     profile: Core
     summary: 'TxStopPoint EnergyTransfer: the EV suspends charging'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
     csms: { requirement: M }
   TC_E_19:
     profile: Core
@@ -548,7 +548,7 @@ cases:
   TC_E_26:
     profile: Core
     summary: 'Unplugged at the EV with StopTxOnEVSideDisconnect false: suspended'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
     csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
   TC_E_27:
     profile: Core
@@ -557,7 +557,7 @@ cases:
   TC_E_41:
     profile: Core
     summary: 'A transaction message never answered: retries stop at the maximum'
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_E_42:
     profile: Core
     summary: A transaction message answered before the retries run out
@@ -565,11 +565,11 @@ cases:
   TC_E_50:
     profile: Core
     summary: A transaction message answered with CALLERROR until the maximum
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_E_51:
     profile: Core
     summary: 'A transaction message answered after CALLERRORs, before the maximum'
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_E_40:
     profile: Core
     summary: The connection drops during a transaction; messages follow later
@@ -585,11 +585,11 @@ cases:
   TC_E_45:
     profile: Core
     summary: Stopped offline with the same idToken that started it
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_E_28:
     profile: Core
     summary: GetTransactionStatus for an unknown transaction
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_E_29:
     profile: Core
     summary: 'GetTransactionStatus: ongoing, messages still queued'
@@ -1147,56 +1147,56 @@ cases:
   TC_C_21:
     profile: Local Authorization List Management
     summary: 'Offline, an Accepted idToken from the local list starts'
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_C_22:
     profile: Local Authorization List Management
     summary: 'Offline, an Invalid idToken from the local list does not start'
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_C_23:
     profile: Local Authorization List Management
     summary: 'Offline, a Blocked idToken from the local list does not start'
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_C_24:
     profile: Local Authorization List Management
     summary: 'Offline, an Expired idToken from the local list does not start'
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_C_25:
     profile: Local Authorization List Management
     summary: The local list takes priority over the cache
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_C_27:
     profile: Local Authorization List Management
     summary: 'Online, an Accepted idToken from the local list starts at once'
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_C_28:
     profile: Local Authorization List Management
     summary: 'Online, a listed invalid idToken, refused by the CSMS'
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_C_31:
     profile: Local Authorization List Management
     summary: 'Online, a listed invalid idToken, accepted by the CSMS'
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_C_29:
     profile: Local Authorization List Management
     summary: 'Online, a Blocked idToken from the local list'
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_C_30:
     profile: Local Authorization List Management
     summary: 'Online, an Expired idToken from the local list'
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
   TC_C_58:
     profile: Local Authorization List Management
     summary: 'LocalAuthListDisablePostAuthorize: a listed non-Accepted idToken is not asked again'
-    cs: { requirement: C, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: C }
   TC_C_40:
     profile: Local Authorization List Management
     summary: A group idToken from the local list stops the transaction
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
     csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
   TC_C_43:
     profile: Local Authorization List Management
     summary: A group idToken with a bad status in the local list
-    cs: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
+    cs: { requirement: M }
     csms: { requirement: M, status: not-covered, why: 'No scenario yet: T155' }
   TC_D_01:
     profile: Local Authorization List Management

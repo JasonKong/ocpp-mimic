@@ -1446,7 +1446,8 @@ export function createChargePoint201(options: ChargePoint201Options): ChargePoin
     if (reading.energyWh >= tx.energyLimitWh) {
       tx.limitReached = true;
       updatePower(connectorId);
-      sendEvent(connectorId, tx, 'Updated', 'EnergyLimitReached');
+      // Energy stops, the transaction goes on: SuspendedEVSE (E05.FR.02).
+      sendEvent(connectorId, tx, 'Updated', 'ChargingStateChanged');
       return;
     }
     if (reading.powerW <= 0) return;
@@ -2530,6 +2531,7 @@ export function createChargePoint201(options: ChargePoint201Options): ChargePoin
       offlineTxForUnknownIdEnabled: dmValue('AuthCtrlr', 'OfflineTxForUnknownIdEnabled') === 'true',
       disableRemoteAuthorization: dmValue('AuthCtrlr', 'DisableRemoteAuthorization') === 'true',
       disablePostAuthorize: dmValue('AuthCacheCtrlr', 'DisablePostAuthorize') === 'true',
+      listDisablePostAuthorize: dmValue('LocalAuthListCtrlr', 'DisablePostAuthorize') === 'true',
     });
     const local = decideToken(idToken, authCache, localList, settings(online()), now());
     if (local.decision !== 'ask') {
@@ -3706,6 +3708,8 @@ export function createChargePoint201(options: ChargePoint201Options): ChargePoin
         ids,
         send: options.send,
         messages: v21 ? OCPP21_MESSAGE_SET : OCPP201_MESSAGE_SET,
+        // An unanswered CALL fails after MessageTimeout (E13, TC_E_41_CS).
+        callTimeoutMs: Math.max(1, dmInt('OCPPCommCtrlr', 'MessageTimeout:Default')) * 1000,
         handlers,
         // Actions of a certification profile the persona does not support answer NotSupported.
         supports: (action) =>

@@ -113,17 +113,17 @@ From OCPP 2.0.1 Edition 3, Part 5 (2024-05-06) and Part 6.
 
 | Profile | Direction | Test cases | Covered | Partial | Not covered | Out of scope |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| Core | `_CS` | 222 | 153 | 0 | 69 | 0 |
+| Core | `_CS` | 222 | 202 | 0 | 20 | 0 |
 | Core | `_CSMS` | 131 | 97 | 0 | 34 | 0 |
 | Advanced Security | `_CS` | 7 | 4 | 0 | 3 | 0 |
 | Advanced Security | `_CSMS` | 4 | 2 | 0 | 2 | 0 |
-| Local Authorization List Management | `_CS` | 22 | 9 | 0 | 13 | 0 |
+| Local Authorization List Management | `_CS` | 22 | 22 | 0 | 0 | 0 |
 | Local Authorization List Management | `_CSMS` | 9 | 6 | 0 | 3 | 0 |
 | Smart Charging | `_CS` | 36 | 36 | 0 | 0 | 0 |
 | Smart Charging | `_CSMS` | 22 | 21 | 0 | 1 | 0 |
 | Reservation | `_CS` | 22 | 22 | 0 | 0 | 0 |
 | Reservation | `_CSMS` | 9 | 9 | 0 | 0 | 0 |
-| **All** | `_CS` | 309 | 224 | 0 | 85 | 0 |
+| **All** | `_CS` | 309 | 286 | 0 | 23 | 0 |
 | **All** | `_CSMS` | 175 | 135 | 0 | 40 | 0 |
 
 ### 2.0.1: Core
@@ -183,80 +183,80 @@ From OCPP 2.0.1 Edition 3, Part 5 (2024-05-06) and Part 6.
 | TC_B_49 | Fallback when a profile for a new CSMS with a new root fails | C · not covered: No scenario yet: T155 |  |
 | TC_B_50 | Switching to a new CSMS with a new root certificate | M · covered: [regression/ocpp201-security.yaml#28](../scenarios/regression/ocpp201-security.yaml) |  |
 | TC_B_57 | Reconnecting with backoff after the connection is lost | M · not covered: No scenario yet: T155 |  |
-| TC_C_02 | A local start with an unknown or invalid idToken does not start | C · not covered: No scenario yet: T155 | M · covered: [citrineos/authorization.yaml#3](../scenarios/citrineos/authorization.yaml) |
-| TC_C_06 | A local start with a blocked idToken does not start | C · not covered: No scenario yet: T155 | M · covered: [citrineos/authorization.yaml#4](../scenarios/citrineos/authorization.yaml) |
-| TC_C_07 | A local start with an expired idToken does not start | C · not covered: No scenario yet: T155 | M · covered: [citrineos/authorization.yaml#4](../scenarios/citrineos/authorization.yaml) |
-| TC_E_38 | An authorized start while the EV is not ready to charge | C · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
-| TC_C_56 | An unknown idToken offered locally gets no energy | C · not covered: No scenario yet: T155 |  |
-| TC_C_05 | An invalid idToken: the cable is not locked | C · not covered: No scenario yet: T155 |  |
-| TC_C_04 | A different idToken does not stop the transaction | C · not covered: No scenario yet: T155 |  |
+| TC_C_02 | A local start with an unknown or invalid idToken does not start | C · covered: [regression/ocpp201-authorization.yaml#7](../scenarios/regression/ocpp201-authorization.yaml) | M · covered: [citrineos/authorization.yaml#3](../scenarios/citrineos/authorization.yaml) |
+| TC_C_06 | A local start with a blocked idToken does not start | C · covered: [regression/ocpp201-authorization.yaml#7](../scenarios/regression/ocpp201-authorization.yaml) | M · covered: [citrineos/authorization.yaml#4](../scenarios/citrineos/authorization.yaml) |
+| TC_C_07 | A local start with an expired idToken does not start | C · covered: [regression/ocpp201-authorization.yaml#7](../scenarios/regression/ocpp201-authorization.yaml) | M · covered: [citrineos/authorization.yaml#4](../scenarios/citrineos/authorization.yaml) |
+| TC_E_38 | An authorized start while the EV is not ready to charge | C · covered: [regression/ocpp201-transactions.yaml#10](../scenarios/regression/ocpp201-transactions.yaml) | M · not covered: No scenario yet: T155 |
+| TC_C_56 | An unknown idToken offered locally gets no energy | C · covered: [regression/ocpp201-authorization.yaml#7](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_C_05 | An invalid idToken: the cable is not locked | C · covered: [regression/ocpp201-authorization.yaml#7](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_C_04 | A different idToken does not stop the transaction | C · covered: [regression/ocpp201-authorization.yaml#8](../scenarios/regression/ocpp201-authorization.yaml) |  |
 | TC_E_06 | The same idToken stops the transaction locally | C · covered: [regression/ocpp201-transactions.yaml#1](../scenarios/regression/ocpp201-transactions.yaml) |  |
 | TC_C_39 | An idToken of the same group stops the transaction | C · covered: [regression/ocpp201-authorization.yaml#4](../scenarios/regression/ocpp201-authorization.yaml) | M · covered: [citrineos/authorization.yaml#3](../scenarios/citrineos/authorization.yaml) |
-| TC_C_45 | A Master Pass cannot start a transaction | C · not covered: No scenario yet: T155 |  |
-| TC_C_42 | An idToken of another group does not stop the transaction | C · not covered: No scenario yet: T155 |  |
-| TC_C_26 | Offline, an unknown idToken follows OfflineTxForUnknownIdEnabled | C · not covered: No scenario yet: T155 |  |
+| TC_C_45 | A Master Pass cannot start a transaction | C · covered: [regression/ocpp201-authorization.yaml#4](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_C_42 | An idToken of another group does not stop the transaction | C · covered: [regression/ocpp201-authorization.yaml#8](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_C_26 | Offline, an unknown idToken follows OfflineTxForUnknownIdEnabled | C · covered: [regression/ocpp201-authorization.yaml#9](../scenarios/regression/ocpp201-authorization.yaml) |  |
 | TC_C_47 | A Master Pass stops all transactions, chosen on a display | C · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
 | TC_C_48 | A Master Pass stops chosen transactions, on a display | C · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
-| TC_C_49 | A Master Pass stops all transactions, no display | C · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
+| TC_C_49 | A Master Pass stops all transactions, no display | C · covered: [regression/ocpp201-authorization.yaml#10](../scenarios/regression/ocpp201-authorization.yaml) | M · not covered: No scenario yet: T155 |
 | TC_C_32 | The authorization cache survives a reboot | C · covered: [regression/ocpp201-authorization.yaml#3](../scenarios/regression/ocpp201-authorization.yaml) |  |
-| TC_C_33 | The cache is updated from an AuthorizeResponse | C · not covered: No scenario yet: T155 |  |
-| TC_C_34 | The cache is updated from a TransactionEventResponse | C · not covered: No scenario yet: T155 |  |
-| TC_C_36 | Without LocalPreAuthorize, a cached idToken still waits for the CSMS | C · not covered: No scenario yet: T155 |  |
-| TC_C_46 | Cache entries expire after AuthCacheLifeTime | C · not covered: No scenario yet: T155 |  |
-| TC_C_37 | ClearCache accepted | C · not covered: No scenario yet: T155 | M · covered: [citrineos/authorization.yaml#1](../scenarios/citrineos/authorization.yaml) |
-| TC_C_38 | ClearCache rejected | C · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
-| TC_C_41 | A group idToken from the cache stops the transaction | C · not covered: No scenario yet: T155 |  |
-| TC_C_44 | A group idToken with a bad status in the cache | C · not covered: No scenario yet: T155 |  |
+| TC_C_33 | The cache is updated from an AuthorizeResponse | C · covered: [regression/ocpp201-authorization.yaml#3](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_C_34 | The cache is updated from a TransactionEventResponse | C · covered: [regression/ocpp201-authorization.yaml#16](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_C_36 | Without LocalPreAuthorize, a cached idToken still waits for the CSMS | C · covered: [regression/ocpp201-authorization.yaml#11](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_C_46 | Cache entries expire after AuthCacheLifeTime | C · covered: [regression/ocpp201-authorization.yaml#12](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_C_37 | ClearCache accepted | C · covered: [regression/ocpp201-authorization.yaml#3](../scenarios/regression/ocpp201-authorization.yaml) | M · covered: [citrineos/authorization.yaml#1](../scenarios/citrineos/authorization.yaml) |
+| TC_C_38 | ClearCache rejected | C · covered: [regression/ocpp201-authorization.yaml#13](../scenarios/regression/ocpp201-authorization.yaml) | M · not covered: No scenario yet: T155 |
+| TC_C_41 | A group idToken from the cache stops the transaction | C · covered: [regression/ocpp201-authorization.yaml#17](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_C_44 | A group idToken with a bad status in the cache | C · covered: [regression/ocpp201-authorization.yaml#17](../scenarios/regression/ocpp201-authorization.yaml) |  |
 | TC_C_08 | A cached Accepted idToken starts at once | C · covered: [regression/ocpp201-authorization.yaml#3](../scenarios/regression/ocpp201-authorization.yaml) | M · not covered: No scenario yet: T155 |
-| TC_C_09 | A cached idToken no longer valid, refused by the CSMS | C · not covered: No scenario yet: T155 |  |
-| TC_C_12 | A cached idToken no longer valid, accepted by the CSMS | C · not covered: No scenario yet: T155 |  |
-| TC_C_10 | A cached idToken that is now blocked | C · not covered: No scenario yet: T155 |  |
-| TC_C_11 | A cached idToken that has expired | C · not covered: No scenario yet: T155 |  |
+| TC_C_09 | A cached idToken no longer valid, refused by the CSMS | C · covered: [regression/ocpp201-authorization.yaml#14](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_C_12 | A cached idToken no longer valid, accepted by the CSMS | C · covered: [regression/ocpp201-authorization.yaml#14](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_C_10 | A cached idToken that is now blocked | C · covered: [regression/ocpp201-authorization.yaml#14](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_C_11 | A cached idToken that has expired | C · covered: [regression/ocpp201-authorization.yaml#14](../scenarios/regression/ocpp201-authorization.yaml) |  |
 | TC_C_13 | A cached Accepted idToken before the cable is connected | C · covered: [regression/ocpp201-authorization.yaml#2](../scenarios/regression/ocpp201-authorization.yaml) |  |
-| TC_C_15 | Invalid idToken with StopTxOnInvalidId false and MaxEnergyOnInvalidId above 0 | C · not covered: No scenario yet: T155 |  |
-| TC_C_16 | Invalid idToken with StopTxOnInvalidId true: the transaction stops | C · not covered: No scenario yet: T155 |  |
-| TC_C_17 | Invalid idToken with StopTxOnInvalidId false: charging goes on | C · not covered: No scenario yet: T155 |  |
-| TC_C_18 | Invalid idToken with StopTxOnInvalidId true and a MaxEnergyOnInvalidId | C · not covered: No scenario yet: T155 |  |
+| TC_C_15 | Invalid idToken with StopTxOnInvalidId false and MaxEnergyOnInvalidId above 0 | C · covered: [regression/ocpp201-authorization.yaml#19](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_C_16 | Invalid idToken with StopTxOnInvalidId true: the transaction stops | C · covered: [regression/ocpp201-authorization.yaml#18](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_C_17 | Invalid idToken with StopTxOnInvalidId false: charging goes on | C · covered: [regression/ocpp201-authorization.yaml#19](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_C_18 | Invalid idToken with StopTxOnInvalidId true and a MaxEnergyOnInvalidId | C · covered: [regression/ocpp201-authorization.yaml#18](../scenarios/regression/ocpp201-authorization.yaml) |  |
 | TC_C_20 | The CSMS answers an invalid idToken in a transaction |  | M · not covered: No scenario yet: T155 |
-| TC_C_57 | AuthCacheDisablePostAuthorize: a cached non-Accepted idToken is not asked again | C · not covered: No scenario yet: T155 |  |
-| TC_E_03 | Local start: cable first, then the idToken | C · not covered: No scenario yet: T155 | M · covered: [citrineos/transactions.yaml#2](../scenarios/citrineos/transactions.yaml) |
-| TC_E_04 | Local start: idToken first, then the cable | C · not covered: No scenario yet: T155 | M · covered: [citrineos/authorization.yaml#3](../scenarios/citrineos/authorization.yaml) |
+| TC_C_57 | AuthCacheDisablePostAuthorize: a cached non-Accepted idToken is not asked again | C · covered: [regression/ocpp201-authorization.yaml#15](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_E_03 | Local start: cable first, then the idToken | C · covered: [regression/ocpp201-transactions.yaml#9](../scenarios/regression/ocpp201-transactions.yaml) | M · covered: [citrineos/transactions.yaml#2](../scenarios/citrineos/transactions.yaml) |
+| TC_E_04 | Local start: idToken first, then the cable | C · covered: [regression/ocpp201-transactions.yaml#9](../scenarios/regression/ocpp201-transactions.yaml) | M · covered: [citrineos/authorization.yaml#3](../scenarios/citrineos/authorization.yaml) |
 | TC_E_05 | Local start: the cable does not come within EVConnectionTimeOut | C · covered: [regression/ocpp201-transactions.yaml#3](../scenarios/regression/ocpp201-transactions.yaml) |  |
-| TC_E_52 | With DisableRemoteAuthorization, an unknown idToken is not sent to the CSMS | C · not covered: No scenario yet: T155 |  |
+| TC_E_52 | With DisableRemoteAuthorization, an unknown idToken is not sent to the CSMS | C · covered: [regression/ocpp201-transactions.yaml#11](../scenarios/regression/ocpp201-transactions.yaml) |  |
 | TC_E_09 | TxStartPoint EVConnected: the transaction starts on plug-in | C · covered: [regression/ocpp201-transactions.yaml#2](../scenarios/regression/ocpp201-transactions.yaml) | M · covered: [citrineos/transactions.yaml#1](../scenarios/citrineos/transactions.yaml) |
 | TC_E_10 | TxStartPoint Authorized: a local idToken starts it | C · covered: [regression/ocpp201-transactions.yaml#3](../scenarios/regression/ocpp201-transactions.yaml) | M · covered: [citrineos/transactions.yaml#4](../scenarios/citrineos/transactions.yaml) |
-| TC_E_13 | TxStartPoint Authorized: a remote start starts it | C · not covered: No scenario yet: T155 |  |
+| TC_E_13 | TxStartPoint Authorized: a remote start starts it | C · covered: [regression/ocpp201-transactions.yaml#12](../scenarios/regression/ocpp201-transactions.yaml) |  |
 | TC_E_11 | TxStartPoint DataSigned: it starts with the signed meter value | C · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
 | TC_E_01 | TxStartPoint PowerPathClosed: it starts once plugged in and authorized | C · covered: [regression/ocpp201-transactions.yaml#1](../scenarios/regression/ocpp201-transactions.yaml) | M · covered: [citrineos/transactions.yaml#2](../scenarios/citrineos/transactions.yaml) |
-| TC_E_02 | TxStartPoint EnergyTransfer: it starts when energy flows | C · not covered: No scenario yet: T155 | M · covered: [citrineos/transactions.yaml#3](../scenarios/citrineos/transactions.yaml) |
+| TC_E_02 | TxStartPoint EnergyTransfer: it starts when energy flows | C · covered: [regression/ocpp201-transactions.yaml#13](../scenarios/regression/ocpp201-transactions.yaml) | M · covered: [citrineos/transactions.yaml#3](../scenarios/citrineos/transactions.yaml) |
 | TC_E_12 | TxStartPoint ParkingBayOccupied: a parked car starts it | C · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
-| TC_E_14 | TxStopPoint EVConnected: unplugging at the station ends it | C · not covered: No scenario yet: T155 | M · covered: [citrineos/transactions.yaml#1](../scenarios/citrineos/transactions.yaml) |
-| TC_E_20 | Unplugging at the EV ends it, for an EV that can charge | C · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
-| TC_E_54 | Unplugging at the EV, for an EV that cannot charge | C · not covered: No scenario yet: T155 |  |
+| TC_E_14 | TxStopPoint EVConnected: unplugging at the station ends it | C · covered: [regression/ocpp201-transactions.yaml#14](../scenarios/regression/ocpp201-transactions.yaml) | M · covered: [citrineos/transactions.yaml#1](../scenarios/citrineos/transactions.yaml) |
+| TC_E_20 | Unplugging at the EV ends it, for an EV that can charge | C · covered: [regression/ocpp201-transactions.yaml#14](../scenarios/regression/ocpp201-transactions.yaml) | M · not covered: No scenario yet: T155 |
+| TC_E_54 | Unplugging at the EV, for an EV that cannot charge | C · covered: [regression/ocpp201-transactions.yaml#14](../scenarios/regression/ocpp201-transactions.yaml) |  |
 | TC_E_15 | TxStopPoint Authorized: a local idToken ends it | C · covered: [regression/ocpp201-transactions.yaml#2](../scenarios/regression/ocpp201-transactions.yaml) | M · covered: [citrineos/transactions.yaml#2](../scenarios/citrineos/transactions.yaml) |
-| TC_E_21 | TxStopPoint Authorized: a remote stop ends it | C · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
+| TC_E_21 | TxStopPoint Authorized: a remote stop ends it | C · covered: [regression/ocpp201-transactions.yaml#15](../scenarios/regression/ocpp201-transactions.yaml) | M · not covered: No scenario yet: T155 |
 | TC_E_16 | Deauthorized: an idToken found invalid ends it | C · covered: [regression/ocpp201-transactions.yaml#4](../scenarios/regression/ocpp201-transactions.yaml) | M · not covered: No scenario yet: T155 |
 | TC_E_17 | Deauthorized: unplugging at the EV ends it | C · covered: [regression/ocpp201-transactions.yaml#4](../scenarios/regression/ocpp201-transactions.yaml) | M · covered: [citrineos/transactions.yaml#5](../scenarios/citrineos/transactions.yaml) |
-| TC_E_39 | Deauthorized: no cable within EVConnectionTimeOut ends it | M · not covered: No scenario yet: T155 | M · covered: [citrineos/transactions.yaml#4](../scenarios/citrineos/transactions.yaml) |
-| TC_E_07 | TxStopPoint PowerPathClosed: a local stop ends it | C · not covered: No scenario yet: T155 | M · covered: [citrineos/transactions.yaml#2](../scenarios/citrineos/transactions.yaml) |
-| TC_E_35 | TxStopPoint PowerPathClosed: a remote stop ends it | C · not covered: No scenario yet: T155 |  |
-| TC_E_37 | TxStopPoint PowerPathClosed: unplugging at the EV ends it | C · not covered: No scenario yet: T155 |  |
-| TC_E_08 | TxStopPoint EnergyTransfer: energy stops after StopAuthorized | C · not covered: No scenario yet: T155 | M · covered: [citrineos/transactions.yaml#3](../scenarios/citrineos/transactions.yaml) |
-| TC_E_22 | TxStopPoint EnergyTransfer: the EV suspends charging | C · not covered: No scenario yet: T155 | M · covered: [citrineos/transactions.yaml#3](../scenarios/citrineos/transactions.yaml) |
+| TC_E_39 | Deauthorized: no cable within EVConnectionTimeOut ends it | M · covered: [regression/ocpp201-transactions.yaml#3](../scenarios/regression/ocpp201-transactions.yaml) | M · covered: [citrineos/transactions.yaml#4](../scenarios/citrineos/transactions.yaml) |
+| TC_E_07 | TxStopPoint PowerPathClosed: a local stop ends it | C · covered: [regression/ocpp201-transactions.yaml#16](../scenarios/regression/ocpp201-transactions.yaml) | M · covered: [citrineos/transactions.yaml#2](../scenarios/citrineos/transactions.yaml) |
+| TC_E_35 | TxStopPoint PowerPathClosed: a remote stop ends it | C · covered: [regression/ocpp201-transactions.yaml#16](../scenarios/regression/ocpp201-transactions.yaml) |  |
+| TC_E_37 | TxStopPoint PowerPathClosed: unplugging at the EV ends it | C · covered: [regression/ocpp201-transactions.yaml#16](../scenarios/regression/ocpp201-transactions.yaml) |  |
+| TC_E_08 | TxStopPoint EnergyTransfer: energy stops after StopAuthorized | C · covered: [regression/ocpp201-transactions.yaml#17](../scenarios/regression/ocpp201-transactions.yaml) | M · covered: [citrineos/transactions.yaml#3](../scenarios/citrineos/transactions.yaml) |
+| TC_E_22 | TxStopPoint EnergyTransfer: the EV suspends charging | C · covered: [regression/ocpp201-transactions.yaml#17](../scenarios/regression/ocpp201-transactions.yaml) | M · covered: [citrineos/transactions.yaml#3](../scenarios/citrineos/transactions.yaml) |
 | TC_E_19 | TxStopPoint ParkingBayOccupied: the car leaves the bay | C · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
 | TC_E_24 | Unplugged at the EV with UnlockOnEVSideDisconnect true | C · not covered: No scenario yet: T155 |  |
 | TC_E_25 | Unplugged at the EV with UnlockOnEVSideDisconnect false | C · not covered: No scenario yet: T155 |  |
-| TC_E_26 | Unplugged at the EV with StopTxOnEVSideDisconnect false: suspended | C · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
+| TC_E_26 | Unplugged at the EV with StopTxOnEVSideDisconnect false: suspended | C · covered: [regression/ocpp201-transactions.yaml#18](../scenarios/regression/ocpp201-transactions.yaml) | M · not covered: No scenario yet: T155 |
 | TC_E_27 | Unplugged at the EV with a fixed cable: suspended | C · not covered: No scenario yet: T155 |  |
-| TC_E_41 | A transaction message never answered: retries stop at the maximum | M · not covered: No scenario yet: T155 |  |
+| TC_E_41 | A transaction message never answered: retries stop at the maximum | M · covered: [regression/ocpp201-transactions.yaml#19](../scenarios/regression/ocpp201-transactions.yaml) |  |
 | TC_E_42 | A transaction message answered before the retries run out | M · covered: [regression/ocpp201-transactions.yaml#7](../scenarios/regression/ocpp201-transactions.yaml) |  |
-| TC_E_50 | A transaction message answered with CALLERROR until the maximum | M · not covered: No scenario yet: T155 |  |
-| TC_E_51 | A transaction message answered after CALLERRORs, before the maximum | M · not covered: No scenario yet: T155 |  |
+| TC_E_50 | A transaction message answered with CALLERROR until the maximum | M · covered: [regression/ocpp201-transactions.yaml#20](../scenarios/regression/ocpp201-transactions.yaml) |  |
+| TC_E_51 | A transaction message answered after CALLERRORs, before the maximum | M · covered: [regression/ocpp201-transactions.yaml#21](../scenarios/regression/ocpp201-transactions.yaml) |  |
 | TC_E_40 | The connection drops during a transaction; messages follow later | M · covered: [regression/ocpp201-faults.yaml#4](../scenarios/regression/ocpp201-faults.yaml) |  |
 | TC_E_43 | A whole transaction while offline, sent after reconnecting | C · covered: [regression/ocpp201-transactions.yaml#6](../scenarios/regression/ocpp201-transactions.yaml) |  |
 | TC_E_44 | A transaction stopped while offline | C · covered: [regression/ocpp201-transactions.yaml#6](../scenarios/regression/ocpp201-transactions.yaml) |  |
-| TC_E_45 | Stopped offline with the same idToken that started it | C · not covered: No scenario yet: T155 |  |
-| TC_E_28 | GetTransactionStatus for an unknown transaction | M · not covered: No scenario yet: T155 |  |
+| TC_E_45 | Stopped offline with the same idToken that started it | C · covered: [regression/ocpp201-transactions.yaml#22](../scenarios/regression/ocpp201-transactions.yaml) |  |
+| TC_E_28 | GetTransactionStatus for an unknown transaction | M · covered: [regression/ocpp201-transactions.yaml#5](../scenarios/regression/ocpp201-transactions.yaml) |  |
 | TC_E_29 | GetTransactionStatus: ongoing, messages still queued | M · covered: [regression/ocpp201-transactions.yaml#5](../scenarios/regression/ocpp201-transactions.yaml) | C · not covered: No scenario yet: T155 |
 | TC_E_30 | GetTransactionStatus: ongoing, nothing queued | M · covered: [regression/ocpp201-transactions.yaml#5](../scenarios/regression/ocpp201-transactions.yaml) | C · covered: [citrineos/transactions.yaml#6](../scenarios/citrineos/transactions.yaml) |
 | TC_E_31 | GetTransactionStatus: ended, messages still queued | C · covered: [regression/ocpp201-transactions.yaml#5](../scenarios/regression/ocpp201-transactions.yaml) | C · not covered: No scenario yet: T155 |
@@ -385,19 +385,19 @@ From OCPP 2.0.1 Edition 3, Part 5 (2024-05-06) and Part 6.
 
 | Test case | Summary | Charging station (`_CS`) | CSMS (`_CSMS`) |
 | --- | --- | --- | --- |
-| TC_C_21 | Offline, an Accepted idToken from the local list starts | M · not covered: No scenario yet: T155 |  |
-| TC_C_22 | Offline, an Invalid idToken from the local list does not start | M · not covered: No scenario yet: T155 |  |
-| TC_C_23 | Offline, a Blocked idToken from the local list does not start | M · not covered: No scenario yet: T155 |  |
-| TC_C_24 | Offline, an Expired idToken from the local list does not start | M · not covered: No scenario yet: T155 |  |
-| TC_C_25 | The local list takes priority over the cache | M · not covered: No scenario yet: T155 |  |
-| TC_C_27 | Online, an Accepted idToken from the local list starts at once | M · not covered: No scenario yet: T155 |  |
-| TC_C_28 | Online, a listed invalid idToken, refused by the CSMS | M · not covered: No scenario yet: T155 |  |
-| TC_C_31 | Online, a listed invalid idToken, accepted by the CSMS | M · not covered: No scenario yet: T155 |  |
-| TC_C_29 | Online, a Blocked idToken from the local list | M · not covered: No scenario yet: T155 |  |
-| TC_C_30 | Online, an Expired idToken from the local list | M · not covered: No scenario yet: T155 |  |
-| TC_C_58 | LocalAuthListDisablePostAuthorize: a listed non-Accepted idToken is not asked again | C · not covered: No scenario yet: T155 |  |
-| TC_C_40 | A group idToken from the local list stops the transaction | M · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
-| TC_C_43 | A group idToken with a bad status in the local list | M · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
+| TC_C_21 | Offline, an Accepted idToken from the local list starts | M · covered: [regression/ocpp201-authorization.yaml#20](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_C_22 | Offline, an Invalid idToken from the local list does not start | M · covered: [regression/ocpp201-authorization.yaml#20](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_C_23 | Offline, a Blocked idToken from the local list does not start | M · covered: [regression/ocpp201-authorization.yaml#20](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_C_24 | Offline, an Expired idToken from the local list does not start | M · covered: [regression/ocpp201-authorization.yaml#20](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_C_25 | The local list takes priority over the cache | M · covered: [regression/ocpp201-authorization.yaml#21](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_C_27 | Online, an Accepted idToken from the local list starts at once | M · covered: [regression/ocpp201-authorization.yaml#22](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_C_28 | Online, a listed invalid idToken, refused by the CSMS | M · covered: [regression/ocpp201-authorization.yaml#22](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_C_31 | Online, a listed invalid idToken, accepted by the CSMS | M · covered: [regression/ocpp201-authorization.yaml#22](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_C_29 | Online, a Blocked idToken from the local list | M · covered: [regression/ocpp201-authorization.yaml#22](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_C_30 | Online, an Expired idToken from the local list | M · covered: [regression/ocpp201-authorization.yaml#22](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_C_58 | LocalAuthListDisablePostAuthorize: a listed non-Accepted idToken is not asked again | C · covered: [regression/ocpp201-authorization.yaml#22](../scenarios/regression/ocpp201-authorization.yaml) |  |
+| TC_C_40 | A group idToken from the local list stops the transaction | M · covered: [regression/ocpp201-authorization.yaml#23](../scenarios/regression/ocpp201-authorization.yaml) | M · not covered: No scenario yet: T155 |
+| TC_C_43 | A group idToken with a bad status in the local list | M · covered: [regression/ocpp201-authorization.yaml#23](../scenarios/regression/ocpp201-authorization.yaml) | M · not covered: No scenario yet: T155 |
 | TC_D_01 | SendLocalList with a full list | M · covered: [regression/ocpp201-authorization.yaml#1](../scenarios/regression/ocpp201-authorization.yaml) | M · covered: [citrineos/authorization.yaml#2](../scenarios/citrineos/authorization.yaml) |
 | TC_D_02 | SendLocalList differential update adds or changes entries | M · covered: [regression/ocpp201-authorization.yaml#5](../scenarios/regression/ocpp201-authorization.yaml) | M · covered: [citrineos/authorization.yaml#2](../scenarios/citrineos/authorization.yaml) |
 | TC_D_03 | SendLocalList differential update removes entries | M · covered: [regression/ocpp201-authorization.yaml#5](../scenarios/regression/ocpp201-authorization.yaml) | M · covered: [citrineos/authorization.yaml#2](../scenarios/citrineos/authorization.yaml) |

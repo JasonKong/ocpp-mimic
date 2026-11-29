@@ -148,6 +148,7 @@ describe('the 2.0.1 local decision', () => {
   it('online: the list starts at once, the cache with LocalPreAuthorize, else Authorize', () => {
     expect(decide('LISTED')).toBe('start');
     expect(decide('LISTED-BLOCKED')).toBe('ask');
+    expect(decide('LISTED-BLOCKED', { listDisablePostAuthorize: true })).toBe('reject');
     expect(decide('CACHED')).toBe('ask');
     expect(decide('CACHED', { localPreAuthorize: true })).toBe('start');
     expect(decide('CACHED-BLOCKED')).toBe('ask');

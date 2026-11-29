@@ -1758,7 +1758,7 @@ describe('a 2.0.1 station: transactions', () => {
     await cap.present(1, 'TAG-1');
     cap.cp.plugIn(1);
     await cap.settle();
-    expect(cap.events()).toEqual(['Started CablePluggedIn', 'Updated EnergyLimitReached']);
+    expect(cap.events()).toEqual(['Started CablePluggedIn', 'Updated ChargingStateChanged']);
     expect(cap.cp.snapshot().connectors[0]).toMatchObject({
       powerW: 0,
       chargingState: 'SuspendedEVSE',

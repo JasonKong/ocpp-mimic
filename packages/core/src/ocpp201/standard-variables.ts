@@ -395,6 +395,8 @@ export function standardVariables(input: StandardVariablesInput): VariableDefini
       variable(list, 'Entries', 'integer', ro(), { maxLimit: LOCAL_LIST_SIZE, ...dynamic }),
       variable(list, 'ItemsPerMessage', 'integer', ro('50', true)),
       variable(list, 'BytesPerMessage', 'integer', ro('8192', true)),
+      // A listed token that is not Accepted is not asked about again (C14.FR.03).
+      variable(list, 'DisablePostAuthorize', 'boolean', rw('false')),
     );
   }
 
