@@ -141,7 +141,7 @@ describe('the conformance check', () => {
     const m = matrix({
       TC_B_01: {
         profile: 'Core',
-        summary: 'Boot | accepted',
+        summary: 'Boot \\ | accepted',
         cs: { requirement: 'M' },
         csms: { requirement: 'M', status: 'not-covered', why: 'later' },
       },
@@ -161,7 +161,7 @@ describe('the conformance check', () => {
     assert.match(md, /\| \*\*All\*\* \| `_CSMS` \| 1 \| 0 \| 0 \| 1 \| 0 \|/);
     assert.match(
       md,
-      /\| TC_B_01 \| Boot \\\| accepted \| M · covered: \[regression\/a\.yaml#1\]\(\.\.\/scenarios\/regression\/a\.yaml\) \| M · not covered: later \|/,
+      /\| TC_B_01 \| Boot \\\\ \\\| accepted \| M · covered: \[regression\/a\.yaml#1\]\(\.\.\/scenarios\/regression\/a\.yaml\) \| M · not covered: later \|/,
     );
     assert.match(
       md,

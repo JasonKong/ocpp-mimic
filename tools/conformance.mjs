@@ -148,7 +148,8 @@ export function checkMatrix(matrix, version, cases) {
   return { problems, rows };
 }
 
-const cell = (text) => String(text).replace(/\|/g, '\\|');
+/** Text for a table cell: backslashes, then pipes, escaped. */
+const cell = (text) => String(text).replace(/\\/g, '\\\\').replace(/\|/g, '\\|');
 
 function directionCell(direction) {
   if (direction === undefined) return '';
