@@ -13,6 +13,13 @@ import type { TLSSocket } from 'node:tls';
 import type { Duplex } from 'node:stream';
 import { createTokenCheck, UNAUTHORIZED } from '../api-token.js';
 import {
+  decodeSegment,
+  guardRequest,
+  guardUpgrade,
+  refuseUpgrade,
+  requestUrl,
+} from '../http-guard.js';
+import {
   MessageTypeId,
   messageSetForSubprotocol,
   OCPP16_SUBPROTOCOL,
@@ -1314,12 +1321,24 @@ export async function startBuiltinCsms(options: BuiltinCsmsOptions = {}): Promis
     }
   }
   const controlAuthorized = createTokenCheck(options.apiToken);
+  // Nothing a client sends may end the process: a failing handler answers 500.
+  const warn = (message: string) => console.warn(message);
   const control: RequestListener = (req, res) => {
     const json = (status: number, body: unknown) => {
       res.writeHead(status, { 'content-type': 'application/json; charset=utf-8' });
       res.end(JSON.stringify(body));
     };
-    const url = new URL(req.url ?? '/', 'http://localhost');
+    /** A handler that failed after the request was read: 500, never the process. */
+    const failed = (error: unknown) => {
+      warn(`control API request failed: ${error instanceof Error ? error.message : String(error)}`);
+      if (res.headersSent) res.destroy();
+      else json(500, { error: 'internal error' });
+    };
+    const url = requestUrl(req);
+    if (url === undefined) {
+      json(400, { error: 'bad request: the path cannot be parsed' });
+      return;
+    }
     if (options.controlApi === false || !url.pathname.startsWith('/api/')) {
       res.writeHead(404).end();
       return;
@@ -1340,7 +1359,11 @@ export async function startBuiltinCsms(options: BuiltinCsmsOptions = {}): Promis
     const sitePayments = /^\/api\/sites\/([^/]+)\/payments$/.exec(url.pathname);
     const account = /^\/api\/accounts\/([^/]+)$/.exec(url.pathname);
     if (sitePayments !== null || account !== null) {
-      const id = decodeURIComponent((sitePayments ?? account)?.[1] ?? '');
+      const id = decodeSegment((sitePayments ?? account)?.[1] ?? '');
+      if (id === undefined) {
+        json(400, { error: 'bad request: the path cannot be parsed' });
+        return;
+      }
       if (req.method === 'GET') {
         const found = sitePayments !== null ? payments.site(id) : payments.account(id);
         json(
@@ -1351,18 +1374,20 @@ export async function startBuiltinCsms(options: BuiltinCsmsOptions = {}): Promis
         const deleted = payments.deleteSite(id);
         json(deleted ? 200 : 404, deleted ? { deleted: id } : { error: `no site ${id}` });
       } else if (req.method === 'PUT') {
-        void readBody(req).then((body) => {
-          if (body === undefined) return json(400, { error: 'the body must be a JSON object' });
-          if (sitePayments !== null) {
-            const parsed = parsePaymentSettings(body);
-            if (typeof parsed === 'string') return json(400, { error: parsed });
-            json(200, payments.setSite(id, parsed.stations, parsed.settings));
-          } else {
-            const parsed = parseAccount(id, body);
-            if (typeof parsed === 'string') return json(400, { error: parsed });
-            json(200, payments.setAccount(parsed));
-          }
-        });
+        void readBody(req)
+          .then((body) => {
+            if (body === undefined) return json(400, { error: 'the body must be a JSON object' });
+            if (sitePayments !== null) {
+              const parsed = parsePaymentSettings(body);
+              if (typeof parsed === 'string') return json(400, { error: parsed });
+              json(200, payments.setSite(id, parsed.stations, parsed.settings));
+            } else {
+              const parsed = parseAccount(id, body);
+              if (typeof parsed === 'string') return json(400, { error: parsed });
+              json(200, payments.setAccount(parsed));
+            }
+          })
+          .catch(failed);
       } else {
         json(404, { error: 'not found' });
       }
@@ -1371,7 +1396,11 @@ export async function startBuiltinCsms(options: BuiltinCsmsOptions = {}): Promis
     // Sites: PUT creates or replaces one, GET shows its allocation, DELETE removes it.
     const site = /^\/api\/sites\/([^/]+)$/.exec(url.pathname);
     if (site !== null) {
-      const siteId = decodeURIComponent(site[1] ?? '');
+      const siteId = decodeSegment(site[1] ?? '');
+      if (siteId === undefined) {
+        json(400, { error: 'bad request: the path cannot be parsed' });
+        return;
+      }
       if (req.method === 'GET') {
         const state = siteLoad.site(siteId);
         json(state === undefined ? 404 : 200, state ?? { error: `no site ${siteId}` });
@@ -1379,12 +1408,14 @@ export async function startBuiltinCsms(options: BuiltinCsmsOptions = {}): Promis
         const deleted = siteLoad.deleteSite(siteId);
         json(deleted ? 200 : 404, deleted ? { deleted: siteId } : { error: `no site ${siteId}` });
       } else if (req.method === 'PUT') {
-        void readBody(req).then((body) => {
-          if (body === undefined) return json(400, { error: 'the body must be a JSON object' });
-          const parsed = parseSite(body);
-          if (typeof parsed === 'string') return json(400, { error: parsed });
-          json(200, siteLoad.setSite(siteId, parsed));
-        });
+        void readBody(req)
+          .then((body) => {
+            if (body === undefined) return json(400, { error: 'the body must be a JSON object' });
+            const parsed = parseSite(body);
+            if (typeof parsed === 'string') return json(400, { error: parsed });
+            json(200, siteLoad.setSite(siteId, parsed));
+          })
+          .catch(failed);
       } else {
         json(404, { error: 'not found' });
       }
@@ -1397,30 +1428,36 @@ export async function startBuiltinCsms(options: BuiltinCsmsOptions = {}): Promis
       json(404, { error: 'not found' });
       return;
     }
-    const chargeBoxId = decodeURIComponent(match[1] ?? '');
-    void readBody(req).then(async (body) => {
-      if (body === undefined) {
-        json(400, { error: 'the body must be a JSON object' });
-        return;
-      }
-      if (setting !== undefined) {
-        json(...setting(chargeBoxId, body));
-        return;
-      }
-      const connection = connections.get(chargeBoxId);
-      if (connection === undefined || command === undefined) {
-        json(404, { error: `${chargeBoxId} is not connected` });
-        return;
-      }
-      const [status, answer] = await command(connection, body);
-      json(status, answer);
-    });
+    const chargeBoxId = decodeSegment(match[1] ?? '');
+    if (chargeBoxId === undefined) {
+      json(400, { error: 'bad request: the path cannot be parsed' });
+      return;
+    }
+    void readBody(req)
+      .then(async (body) => {
+        if (body === undefined) {
+          json(400, { error: 'the body must be a JSON object' });
+          return;
+        }
+        if (setting !== undefined) {
+          json(...setting(chargeBoxId, body));
+          return;
+        }
+        const connection = connections.get(chargeBoxId);
+        if (connection === undefined || command === undefined) {
+          json(404, { error: `${chargeBoxId} is not connected` });
+          return;
+        }
+        const [status, answer] = await command(connection, body);
+        json(status, answer);
+      })
+      .catch(failed);
   };
   const tls = options.tls;
   const clientCertificates = tls?.clientCertificates ?? 'none';
   const server =
     tls === undefined
-      ? createServer(control)
+      ? createServer(guardRequest(control, warn))
       : createHttpsServer(
           {
             cert: tls.cert,
@@ -1430,7 +1467,7 @@ export async function startBuiltinCsms(options: BuiltinCsmsOptions = {}): Promis
             requestCert: clientCertificates !== 'none',
             rejectUnauthorized: clientCertificates === 'required',
           },
-          control,
+          guardRequest(control, warn),
         );
   const passwords: Record<string, string> = { ...options.passwords };
   const delay = options.responseDelay;
@@ -1469,14 +1506,20 @@ export async function startBuiltinCsms(options: BuiltinCsmsOptions = {}): Promis
     return { subject, authorized: socket.authorized };
   };
 
-  server.on('upgrade', (req: IncomingMessage, socket: Duplex, head: Buffer) => {
-    const match = /^\/ocpp\/([^/?]+)$/.exec(new URL(req.url ?? '/', 'http://x').pathname);
+  const upgrade = (req: IncomingMessage, socket: Duplex, head: Buffer) => {
+    const url = requestUrl(req);
+    const match = url === undefined ? null : /^\/ocpp\/([^/?]+)$/.exec(url.pathname);
     if (match?.[1] === undefined) {
       stats.refused += 1;
       socket.end('HTTP/1.1 404 Not Found\r\n\r\n');
       return;
     }
-    const chargeBoxId = decodeURIComponent(match[1]);
+    const chargeBoxId = decodeSegment(match[1]);
+    if (chargeBoxId === undefined) {
+      stats.refused += 1;
+      refuseUpgrade(socket, '400 Bad Request');
+      return;
+    }
     const clientCertificate = clientCertificateOf(req);
     // A trusted client certificate authenticates the station instead of a password (profile 3).
     const certified = clientCertificate?.authorized === true;
@@ -1514,7 +1557,8 @@ export async function startBuiltinCsms(options: BuiltinCsmsOptions = {}): Promis
       });
       listeners.forEach((listener) => listener());
     });
-  });
+  };
+  server.on('upgrade', guardUpgrade(upgrade, warn));
 
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject);

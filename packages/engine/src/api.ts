@@ -30,6 +30,7 @@ import {
 } from '@ocpp-mimic/core';
 import { controlVia, probeCsms, requestVia, siteVia } from './csms/probe.js';
 import { resolveEv } from './evs.js';
+import { badRequest, decodeSegment, requestUrl } from './http-guard.js';
 import { exportLog } from './logs/export.js';
 import type { Fleet, StationSnapshot, VirtualStation } from './fleet.js';
 import type { Metrics } from './metrics.js';
@@ -1181,7 +1182,11 @@ export async function handleApi(
   res: ServerResponse,
   context: Context,
 ): Promise<boolean> {
-  const url = new URL(req.url ?? '/', 'http://localhost');
+  const url = requestUrl(req);
+  if (url === undefined) {
+    badRequest(res);
+    return true;
+  }
   if (!url.pathname.startsWith('/api/') && url.pathname !== '/api') return false;
   const method = req.method ?? 'GET';
   const matches = routes.filter((r) => r.pattern.test(url.pathname));
@@ -1192,7 +1197,11 @@ export async function handleApi(
         ? new HttpError(405, `${method} is not allowed here`)
         : new HttpError(404, 'Not found');
     }
-    const params = (found.pattern.exec(url.pathname) ?? []).slice(1).map(decodeURIComponent);
+    const params = (found.pattern.exec(url.pathname) ?? []).slice(1).map((part) => {
+      const decoded = decodeSegment(part);
+      if (decoded === undefined) throw new HttpError(400, 'bad request: the path cannot be parsed');
+      return decoded;
+    });
     let body: Promise<Record<string, unknown>> | undefined;
     const result = await found.handler(
       { method, params, query: url.searchParams, body: () => (body ??= readBody(req)) },
