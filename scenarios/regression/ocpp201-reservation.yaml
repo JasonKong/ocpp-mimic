@@ -211,3 +211,90 @@ steps:
   - presentCard: { idToken: TAG-X, evse: 2, result: rejected }
   - presentCard: { idToken: TAG-2, evse: 2, result: authorized }
   - expectStation: { reservations: [{ reservationId: 1, connectorId: 0 }] }
+---
+name: TC_H_10_CS and TC_H_12_CS ReserveNow without an EVSE when every EVSE is in use or unavailable
+station: { id: REG201-RES-FULL, persona: regression-2.0.1 }
+steps:
+  - plugIn: { evse: 1 }
+  - plugIn: { evse: 2 }
+  - csmsCall:
+      action: ReserveNow
+      payload:
+        { id: 11, expiryDateTime: '{{now+30m}}', idToken: { idToken: RES-FULL, type: ISO14443 } }
+      answer: { status: Occupied }
+  - unplug: { evse: 1 }
+  - unplug: { evse: 2 }
+  - csmsCall:
+      {
+        action: ChangeAvailability,
+        payload: { operationalStatus: Inoperative },
+        answer: { status: Accepted },
+      }
+  - expect: { sent: StatusNotification, payload: { evseId: 2, connectorStatus: Unavailable } }
+  - csmsCall:
+      action: ReserveNow
+      payload:
+        { id: 12, expiryDateTime: '{{now+30m}}', idToken: { idToken: RES-FULL, type: ISO14443 } }
+      answer: { status: Unavailable }
+---
+name: TC_H_15_CS, TC_H_16_CS and TC_H_18_CS Reservations for a connector type, and cancelling an unknown one
+station: { id: REG201-RES-TYPE, persona: regression-2.0.1 }
+steps:
+  - csmsCall:
+      action: ReserveNow
+      payload:
+        {
+          id: 21,
+          expiryDateTime: '{{now+30m}}',
+          idToken: { idToken: TYPE-1, type: ISO14443 },
+          connectorType: cType2,
+        }
+      answer: { status: Accepted }
+  - csmsCall:
+      action: ReserveNow
+      payload:
+        {
+          id: 22,
+          expiryDateTime: '{{now+30m}}',
+          idToken: { idToken: TYPE-2, type: ISO14443 },
+          connectorType: cType2,
+        }
+      answer: { status: Accepted }
+  # Two connectors of the type, two reservations: no room for a third.
+  - csmsCall:
+      action: ReserveNow
+      payload:
+        {
+          id: 23,
+          expiryDateTime: '{{now+30m}}',
+          idToken: { idToken: TYPE-3, type: ISO14443 },
+          connectorType: cType2,
+        }
+      answer: { status: Occupied }
+  - csmsCall:
+      { action: CancelReservation, payload: { reservationId: 99 }, answer: { status: Rejected } }
+---
+name: TC_H_21_CS The station cancels a reservation when its EVSE becomes unavailable
+station: { id: REG201-RES-UNAV, persona: regression-2.0.1 }
+steps:
+  - csmsCall:
+      action: ReserveNow
+      payload:
+        {
+          id: 31,
+          expiryDateTime: '{{now+30m}}',
+          idToken: { idToken: RES-UNAV, type: ISO14443 },
+          evseId: 1,
+        }
+      answer: { status: Accepted }
+  - csmsCall:
+      {
+        action: ChangeAvailability,
+        payload: { operationalStatus: Inoperative, evse: { id: 1 } },
+        answer: { status: Accepted },
+      }
+  - expect:
+      {
+        sent: ReservationStatusUpdate,
+        payload: { reservationId: 31, reservationUpdateStatus: Removed },
+      }

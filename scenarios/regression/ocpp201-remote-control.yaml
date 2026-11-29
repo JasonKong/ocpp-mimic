@@ -166,3 +166,234 @@ steps:
       action: CustomerInformation
       payload: { requestId: 4, report: true, clear: false }
       answer: { status: Invalid }
+---
+name: TC_F_03_CS Remote start first, with AuthorizeRemoteStart false
+station:
+  id: REG201-RSTART-NOAUTH
+  persona: regression-2.0.1
+  deviceModel: { AuthCtrlr: { AuthorizeRemoteStart: false } }
+steps:
+  - csmsCall:
+      action: RequestStartTransaction
+      payload: { idToken: { idToken: RSTART-NOAUTH, type: ISO14443 }, remoteStartId: 31, evseId: 1 }
+      answer: { status: Accepted }
+  - plugIn: {}
+  - expect:
+      {
+        sent: TransactionEvent,
+        payload: { eventType: Started, transactionInfo: { remoteStartId: 31 } },
+      }
+  - expectNo: { sent: Authorize, within: 1s }
+---
+name: TC_F_04_CS Remote start first, then no cable within EVConnectionTimeOut
+station:
+  id: REG201-RSTART-TIMEOUT
+  persona: regression-2.0.1
+  deviceModel: { TxCtrlr: { EVConnectionTimeOut: 2 } }
+steps:
+  - csmsCall:
+      action: RequestStartTransaction
+      payload:
+        { idToken: { idToken: RSTART-TIMEOUT, type: ISO14443 }, remoteStartId: 32, evseId: 1 }
+      answer: { status: Accepted }
+  - wait: 4s
+  # The authorization has expired: the cable alone starts nothing.
+  - plugIn: {}
+  - expectNo: { sent: TransactionEvent, payload: { eventType: Started }, within: 2s }
+---
+name: TC_F_09_CS RequestStopTransaction for an unknown transaction is Rejected
+station: { id: REG201-RSTOP-UNKNOWN, persona: regression-2.0.1 }
+steps:
+  - csmsCall:
+      {
+        action: RequestStopTransaction,
+        payload: { transactionId: no-such-tx },
+        answer: { status: Rejected },
+      }
+---
+name: TC_F_07_CS UnlockConnector with no transaction and no cable
+station: { id: REG201-UNLOCK-EMPTY, persona: regression-2.0.1 }
+steps:
+  - csmsCall:
+      {
+        action: UnlockConnector,
+        payload: { evseId: 1, connectorId: 1 },
+        answer: { status: Unlocked },
+      }
+---
+name: TC_F_12_CS, TC_F_23_CS and TC_F_15_CS TriggerMessage for meter values of every EVSE, a status and the log status
+station: { id: REG201-TRIGGER-MORE, persona: regression-2.0.1 }
+steps:
+  - csmsCall:
+      {
+        action: TriggerMessage,
+        payload: { requestedMessage: MeterValues },
+        answer: { status: Accepted },
+      }
+  - expect: { sent: MeterValues, payload: { evseId: 1 } }
+  - expect: { sent: MeterValues, payload: { evseId: 2 }, from: step }
+  - csmsCall:
+      action: TriggerMessage
+      payload: { requestedMessage: StatusNotification, evse: { id: 1, connectorId: 1 } }
+      answer: { status: Accepted }
+  - expect: { sent: StatusNotification, payload: { evseId: 1, connectorStatus: Available } }
+  - csmsCall:
+      {
+        action: TriggerMessage,
+        payload: { requestedMessage: LogStatusNotification },
+        answer: { status: Accepted },
+      }
+  - expect: { sent: LogStatusNotification, payload: { status: Idle } }
+---
+name: TC_F_13_CS and TC_F_14_CS TriggerMessage for a TransactionEvent of one EVSE and of all
+station: { id: REG201-TRIGGER-TX, persona: regression-2.0.1 }
+steps:
+  - presentCard: { idToken: TRIGGER-TX, result: authorized }
+  - plugIn: {}
+  - expect: { sent: TransactionEvent, payload: { eventType: Started } }
+  - csmsCall:
+      action: TriggerMessage
+      payload: { requestedMessage: TransactionEvent, evse: { id: 1 } }
+      answer: { status: Accepted }
+  - expect: { sent: TransactionEvent, payload: { eventType: Updated, triggerReason: Trigger } }
+  - csmsCall:
+      {
+        action: TriggerMessage,
+        payload: { requestedMessage: TransactionEvent },
+        answer: { status: Accepted },
+      }
+  - expect: { sent: TransactionEvent, payload: { eventType: Updated, triggerReason: Trigger } }
+---
+name: TC_F_17_CS and TC_F_18_CS TriggerMessage FirmwareStatusNotification while idle, with or without an EVSE
+station: { id: REG201-TRIGGER-FW, persona: regression-2.0.1 }
+steps:
+  - csmsCall:
+      action: TriggerMessage
+      payload: { requestedMessage: FirmwareStatusNotification }
+      answer: { status: Accepted }
+  - expect: { sent: FirmwareStatusNotification, payload: { status: Idle } }
+  - csmsCall:
+      action: TriggerMessage
+      payload: { requestedMessage: FirmwareStatusNotification, evse: { id: 1 } }
+      answer: { status: Accepted }
+  - expect: { sent: FirmwareStatusNotification, payload: { status: Idle } }
+---
+name: TC_F_19_CS TriggerMessage FirmwareStatusNotification while firmware downloads
+station:
+  id: REG201-TRIGGER-BUSY
+  persona: regression-2.0.1
+steps:
+  - csmsCall:
+      action: UpdateFirmware
+      payload:
+        requestId: 41
+        firmware:
+          {
+            location: 'ftp://fw.example.com/fw-9.1.0.bin',
+            retrieveDateTime: '2020-01-01T00:00:00Z',
+          }
+      answer: { status: Accepted }
+  - expect: { sent: FirmwareStatusNotification, payload: { status: Downloading } }
+  - csmsCall:
+      action: TriggerMessage
+      payload: { requestedMessage: FirmwareStatusNotification }
+      answer: { status: Accepted }
+  - expect: { sent: FirmwareStatusNotification, payload: { status: Downloading, requestId: 41 } }
+  - expect: { sent: BootNotification, within: 15s }
+---
+name: TC_F_16_CS TriggerMessage LogStatusNotification while a log uploads
+# generic-2.0.1 takes 5 s to upload, so the trigger comes in while it does.
+station: { id: REG201-TRIGGER-LOG, persona: generic-2.0.1 }
+steps:
+  - csmsCall:
+      action: GetLog
+      payload:
+        {
+          logType: DiagnosticsLog,
+          requestId: 42,
+          log: { remoteLocation: 'ftp://logs.example.com/' },
+        }
+      answer: { status: Accepted }
+  - csmsCall:
+      {
+        action: TriggerMessage,
+        payload: { requestedMessage: LogStatusNotification },
+        answer: { status: Accepted },
+      }
+  - expect:
+      { sent: LogStatusNotification, payload: { status: Uploading, requestId: 42 }, from: step }
+---
+name: TC_N_35_CS and TC_N_36_CS GetLog of the security log, and a second request cancels the first
+station: { id: REG201-GETLOG-MORE, persona: generic-2.0.1 }
+steps:
+  - csmsCall:
+      action: GetLog
+      payload:
+        { logType: SecurityLog, requestId: 51, log: { remoteLocation: 'ftp://logs.example.com/' } }
+      answer: { status: Accepted }
+  - expect: { sent: LogStatusNotification, payload: { status: Uploading, requestId: 51 } }
+  - csmsCall:
+      action: GetLog
+      payload:
+        { logType: SecurityLog, requestId: 52, log: { remoteLocation: 'ftp://logs.example.com/' } }
+      answer: { status: AcceptedCanceled }
+  - expect:
+      { sent: LogStatusNotification, payload: { status: Uploaded, requestId: 52 }, within: 15s }
+---
+name: TC_N_26_CS GetLog whose upload fails
+station: { id: REG201-GETLOG-FAIL, persona: firmware-fails-2.0.1 }
+steps:
+  - csmsCall:
+      action: GetLog
+      payload:
+        {
+          logType: DiagnosticsLog,
+          requestId: 53,
+          log: { remoteLocation: 'ftp://logs.example.com/' },
+        }
+      answer: { status: Accepted }
+  - expect:
+      {
+        sent: LogStatusNotification,
+        payload: { status: UploadFailure, requestId: 53 },
+        within: 15s,
+      }
+---
+name: TC_N_31_CS, TC_N_32_CS and TC_N_62_CS CustomerInformation clears, with and without a report, by customer id
+station: { id: REG201-CUSTOMER-MORE, persona: regression-2.0.1 }
+steps:
+  - csmsCall:
+      action: CustomerInformation
+      payload:
+        { requestId: 61, report: true, clear: true, idToken: { idToken: NOBODY, type: ISO14443 } }
+      answer: { status: Accepted }
+  - expect: { sent: NotifyCustomerInformation, payload: { requestId: 61 } }
+  - csmsCall:
+      action: CustomerInformation
+      payload:
+        { requestId: 62, report: false, clear: true, idToken: { idToken: NOBODY, type: ISO14443 } }
+      answer: { status: Accepted }
+  - csmsCall:
+      action: CustomerInformation
+      payload: { requestId: 63, report: true, clear: true, customerIdentifier: customer-63 }
+      answer: { status: Accepted }
+  - expect: { sent: NotifyCustomerInformation, payload: { requestId: 63 } }
+---
+name: TC_P_01_CS and TC_P_03_CS DataTransfer for an unknown vendor, and customData taken and ignored
+station: { id: REG201-DATA, persona: regression-2.0.1 }
+steps:
+  - csmsCall:
+      {
+        action: DataTransfer,
+        payload: { vendorId: no.such.vendor, messageId: x },
+        answer: { status: UnknownVendorId },
+      }
+  - csmsCall:
+      action: GetVariables
+      payload:
+        customData: { vendorId: example.vendor, note: ignored }
+        getVariableData:
+          - component: { name: OCPPCommCtrlr }
+            variable: { name: HeartbeatInterval }
+            customData: { vendorId: example.vendor }
+      answer: { getVariableResult: [{ attributeStatus: Accepted }] }

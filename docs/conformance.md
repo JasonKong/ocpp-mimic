@@ -113,18 +113,18 @@ From OCPP 2.0.1 Edition 3, Part 5 (2024-05-06) and Part 6.
 
 | Profile | Direction | Test cases | Covered | Partial | Not covered | Out of scope |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| Core | `_CS` | 222 | 64 | 0 | 158 | 0 |
-| Core | `_CSMS` | 131 | 89 | 0 | 42 | 0 |
+| Core | `_CS` | 222 | 111 | 0 | 111 | 0 |
+| Core | `_CSMS` | 131 | 97 | 0 | 34 | 0 |
 | Advanced Security | `_CS` | 7 | 2 | 0 | 5 | 0 |
 | Advanced Security | `_CSMS` | 4 | 2 | 0 | 2 | 0 |
 | Local Authorization List Management | `_CS` | 22 | 1 | 0 | 21 | 0 |
-| Local Authorization List Management | `_CSMS` | 9 | 5 | 0 | 4 | 0 |
-| Smart Charging | `_CS` | 36 | 14 | 0 | 22 | 0 |
-| Smart Charging | `_CSMS` | 22 | 16 | 0 | 6 | 0 |
+| Local Authorization List Management | `_CSMS` | 9 | 6 | 0 | 3 | 0 |
+| Smart Charging | `_CS` | 36 | 16 | 0 | 20 | 0 |
+| Smart Charging | `_CSMS` | 22 | 21 | 0 | 1 | 0 |
 | Reservation | `_CS` | 22 | 13 | 0 | 9 | 0 |
 | Reservation | `_CSMS` | 9 | 9 | 0 | 0 | 0 |
-| **All** | `_CS` | 309 | 94 | 0 | 215 | 0 |
-| **All** | `_CSMS` | 175 | 121 | 0 | 54 | 0 |
+| **All** | `_CS` | 309 | 143 | 0 | 166 | 0 |
+| **All** | `_CSMS` | 175 | 135 | 0 | 40 | 0 |
 
 ### 2.0.1: Core
 
@@ -143,34 +143,34 @@ From OCPP 2.0.1 Edition 3, Part 5 (2024-05-06) and Part 6.
 | TC_A_22 | A move down to a lower security profile is refused | M · covered: [regression/ocpp201-security.yaml#5](../scenarios/regression/ocpp201-security.yaml) |  |
 | TC_B_01 | Cold boot: BootNotification Accepted, then status and heartbeats | M · covered: [regression/ocpp201-provisioning.yaml#1](../scenarios/regression/ocpp201-provisioning.yaml) | M · covered: [citrineos/provisioning.yaml#1](../scenarios/citrineos/provisioning.yaml) |
 | TC_B_02 | Cold boot answered Pending: the station waits and boots again | M · covered: [regression/ocpp201-provisioning.yaml#2](../scenarios/regression/ocpp201-provisioning.yaml) | C · not covered: No scenario yet: T155 |
-| TC_B_03 | Cold boot answered Rejected: the station retries after the interval | M · not covered: No scenario yet: T155 |  |
+| TC_B_03 | Cold boot answered Rejected: the station retries after the interval | M · covered: [regression/ocpp201-provisioning.yaml#9](../scenarios/regression/ocpp201-provisioning.yaml) |  |
 | TC_B_30 | While Pending or Rejected, other messages get SecurityError | M · not covered: No scenario yet: T155 | C · not covered: No scenario yet: T155 |
 | TC_B_31 | While Pending or Rejected, the CSMS can still trigger a boot |  | C · not covered: No scenario yet: T155 |
-| TC_B_51 | Statuses changed while offline longer than the threshold are reported | M · not covered: No scenario yet: T155 |  |
-| TC_B_52 | Statuses changed while offline shorter than the threshold are reported | M · not covered: No scenario yet: T155 |  |
+| TC_B_51 | Statuses changed while offline longer than the threshold are reported | M · covered: [regression/ocpp201-provisioning.yaml#10](../scenarios/regression/ocpp201-provisioning.yaml) |  |
+| TC_B_52 | Statuses changed while offline shorter than the threshold are reported | M · covered: [regression/ocpp201-provisioning.yaml#10](../scenarios/regression/ocpp201-provisioning.yaml) |  |
 | TC_B_06 | GetVariables for one variable | M · covered: [regression/ocpp201-provisioning.yaml#3](../scenarios/regression/ocpp201-provisioning.yaml) | M · covered: [citrineos/provisioning.yaml#6](../scenarios/citrineos/provisioning.yaml) |
 | TC_B_07 | GetVariables for several variables at once | M · covered: [regression/ocpp201-provisioning.yaml#3](../scenarios/regression/ocpp201-provisioning.yaml) | C · covered: [citrineos/provisioning.yaml#3](../scenarios/citrineos/provisioning.yaml) |
-| TC_B_32 | GetVariables for a component the station does not have | M · not covered: No scenario yet: T155 |  |
-| TC_B_33 | GetVariables for a variable the station does not have | M · not covered: No scenario yet: T155 |  |
-| TC_B_34 | GetVariables for an attribute type the variable lacks | M · not covered: No scenario yet: T155 |  |
+| TC_B_32 | GetVariables for a component the station does not have | M · covered: [regression/ocpp201-provisioning.yaml#7](../scenarios/regression/ocpp201-provisioning.yaml) |  |
+| TC_B_33 | GetVariables for a variable the station does not have | M · covered: [regression/ocpp201-provisioning.yaml#7](../scenarios/regression/ocpp201-provisioning.yaml) |  |
+| TC_B_34 | GetVariables for an attribute type the variable lacks | M · covered: [regression/ocpp201-provisioning.yaml#7](../scenarios/regression/ocpp201-provisioning.yaml) |  |
 | TC_B_09 | SetVariables for one variable | M · covered: [regression/ocpp201-provisioning.yaml#4](../scenarios/regression/ocpp201-provisioning.yaml) | M · covered: [citrineos/provisioning.yaml#6](../scenarios/citrineos/provisioning.yaml) |
 | TC_B_10 | SetVariables for several variables at once | M · covered: [regression/ocpp201-provisioning.yaml#4](../scenarios/regression/ocpp201-provisioning.yaml) | C · covered: [citrineos/provisioning.yaml#3](../scenarios/citrineos/provisioning.yaml) |
-| TC_B_35 | SetVariables on an unknown component | M · not covered: No scenario yet: T155 |  |
-| TC_B_36 | SetVariables on an unknown variable | M · not covered: No scenario yet: T155 |  |
-| TC_B_37 | SetVariables on an attribute type the variable lacks | M · not covered: No scenario yet: T155 |  |
-| TC_B_11 | SetVariables with a value in the wrong format | M · not covered: No scenario yet: T155 |  |
-| TC_B_39 | SetVariables on a read-only variable | M · not covered: No scenario yet: T155 |  |
+| TC_B_35 | SetVariables on an unknown component | M · covered: [regression/ocpp201-provisioning.yaml#8](../scenarios/regression/ocpp201-provisioning.yaml) |  |
+| TC_B_36 | SetVariables on an unknown variable | M · covered: [regression/ocpp201-provisioning.yaml#8](../scenarios/regression/ocpp201-provisioning.yaml) |  |
+| TC_B_37 | SetVariables on an attribute type the variable lacks | M · covered: [regression/ocpp201-provisioning.yaml#8](../scenarios/regression/ocpp201-provisioning.yaml) |  |
+| TC_B_11 | SetVariables with a value in the wrong format | M · covered: [regression/ocpp201-provisioning.yaml#8](../scenarios/regression/ocpp201-provisioning.yaml) |  |
+| TC_B_39 | SetVariables on a read-only variable | M · covered: [regression/ocpp201-provisioning.yaml#8](../scenarios/regression/ocpp201-provisioning.yaml) |  |
 | TC_B_12 | GetBaseReport ConfigurationInventory, sent as NotifyReport | M · covered: [regression/ocpp201-provisioning.yaml#5](../scenarios/regression/ocpp201-provisioning.yaml) | C · covered: [citrineos/provisioning.yaml#6](../scenarios/citrineos/provisioning.yaml) |
-| TC_B_13 | GetBaseReport FullInventory, sent as NotifyReport | M · not covered: No scenario yet: T155 | C · covered: [citrineos/provisioning.yaml#2](../scenarios/citrineos/provisioning.yaml) |
+| TC_B_13 | GetBaseReport FullInventory, sent as NotifyReport | M · covered: [regression/ocpp201-provisioning.yaml#5](../scenarios/regression/ocpp201-provisioning.yaml) | C · covered: [citrineos/provisioning.yaml#2](../scenarios/citrineos/provisioning.yaml) |
 | TC_B_15 | A base report the station does not support | C · not covered: No scenario yet: T155 |  |
 | TC_B_53 | The full inventory holds every mandatory Device Model variable | M · not covered: No scenario yet: T155 |  |
 | TC_B_20 | Reset OnIdle with no transaction: the station reboots | M · covered: [regression/ocpp201-remote-control.yaml#5](../scenarios/regression/ocpp201-remote-control.yaml) | M · covered: [citrineos/remote-control.yaml#3](../scenarios/citrineos/remote-control.yaml) |
 | TC_B_21 | Reset OnIdle waits for the running transaction to end | M · covered: [regression/ocpp201-remote-control.yaml#5](../scenarios/regression/ocpp201-remote-control.yaml) | M · covered: [citrineos/remote-control.yaml#8](../scenarios/citrineos/remote-control.yaml) |
-| TC_B_22 | Reset Immediate ends the running transaction first | M · not covered: No scenario yet: T155 | M · covered: [citrineos/remote-control.yaml#8](../scenarios/citrineos/remote-control.yaml) |
-| TC_B_23 | An Unavailable station stays Unavailable after a reset | M · not covered: No scenario yet: T155 |  |
-| TC_B_41 | Reset OnIdle waits for several transactions to end | C · not covered: No scenario yet: T155 |  |
+| TC_B_22 | Reset Immediate ends the running transaction first | M · covered: [regression/ocpp201-provisioning.yaml#11](../scenarios/regression/ocpp201-provisioning.yaml) | M · covered: [citrineos/remote-control.yaml#8](../scenarios/citrineos/remote-control.yaml) |
+| TC_B_23 | An Unavailable station stays Unavailable after a reset | M · covered: [regression/ocpp201-provisioning.yaml#12](../scenarios/regression/ocpp201-provisioning.yaml) |  |
+| TC_B_41 | Reset OnIdle waits for several transactions to end | C · covered: [regression/ocpp201-provisioning.yaml#13](../scenarios/regression/ocpp201-provisioning.yaml) |  |
 | TC_B_25 | Reset of one EVSE with no transaction | C · covered: [regression/ocpp201-remote-control.yaml#6](../scenarios/regression/ocpp201-remote-control.yaml) | C · covered: [citrineos/remote-control.yaml#9](../scenarios/citrineos/remote-control.yaml) |
-| TC_B_26 | Reset OnIdle of one EVSE waits for its transaction | C · not covered: No scenario yet: T155 | C · not covered: No scenario yet: T155 |
+| TC_B_26 | Reset OnIdle of one EVSE waits for its transaction | C · covered: [regression/ocpp201-provisioning.yaml#14](../scenarios/regression/ocpp201-provisioning.yaml) | C · covered: [citrineos/remote-control.yaml#9](../scenarios/citrineos/remote-control.yaml) |
 | TC_B_27 | Reset Immediate of one EVSE ends its transaction | C · covered: [regression/ocpp201-remote-control.yaml#6](../scenarios/regression/ocpp201-remote-control.yaml) | C · covered: [citrineos/remote-control.yaml#9](../scenarios/citrineos/remote-control.yaml) |
 | TC_B_28 | Reset of an EVSE the station cannot reset alone | C · not covered: No scenario yet: T155 |  |
 | TC_B_29 | EVSE reset not supported while a transaction runs | C · not covered: No scenario yet: T155 |  |
@@ -258,33 +258,33 @@ From OCPP 2.0.1 Edition 3, Part 5 (2024-05-06) and Part 6.
 | TC_E_45 | Stopped offline with the same idToken that started it | C · not covered: No scenario yet: T155 |  |
 | TC_E_28 | GetTransactionStatus for an unknown transaction | M · not covered: No scenario yet: T155 |  |
 | TC_E_29 | GetTransactionStatus: ongoing, messages still queued | M · covered: [regression/ocpp201-transactions.yaml#5](../scenarios/regression/ocpp201-transactions.yaml) | C · not covered: No scenario yet: T155 |
-| TC_E_30 | GetTransactionStatus: ongoing, nothing queued | M · not covered: No scenario yet: T155 | C · covered: [citrineos/transactions.yaml#6](../scenarios/citrineos/transactions.yaml) |
-| TC_E_31 | GetTransactionStatus: ended, messages still queued | C · not covered: No scenario yet: T155 | C · not covered: No scenario yet: T155 |
-| TC_E_32 | GetTransactionStatus: ended, nothing queued | M · not covered: No scenario yet: T155 |  |
-| TC_E_33 | GetTransactionStatus without an id, messages queued | M · not covered: No scenario yet: T155 | C · not covered: No scenario yet: T155 |
+| TC_E_30 | GetTransactionStatus: ongoing, nothing queued | M · covered: [regression/ocpp201-transactions.yaml#5](../scenarios/regression/ocpp201-transactions.yaml) | C · covered: [citrineos/transactions.yaml#6](../scenarios/citrineos/transactions.yaml) |
+| TC_E_31 | GetTransactionStatus: ended, messages still queued | C · covered: [regression/ocpp201-transactions.yaml#5](../scenarios/regression/ocpp201-transactions.yaml) | C · not covered: No scenario yet: T155 |
+| TC_E_32 | GetTransactionStatus: ended, nothing queued | M · covered: [regression/ocpp201-transactions.yaml#5](../scenarios/regression/ocpp201-transactions.yaml) |  |
+| TC_E_33 | GetTransactionStatus without an id, messages queued | M · covered: [regression/ocpp201-transactions.yaml#5](../scenarios/regression/ocpp201-transactions.yaml) | C · not covered: No scenario yet: T155 |
 | TC_E_34 | GetTransactionStatus without an id, nothing queued | M · covered: [regression/ocpp201-transactions.yaml#5](../scenarios/regression/ocpp201-transactions.yaml) | C · covered: [citrineos/transactions.yaml#6](../scenarios/citrineos/transactions.yaml) |
 | TC_E_53 | The CSMS accepts seqNo 0 at the start of each transaction |  | M · covered: [citrineos/transactions.yaml#2](../scenarios/citrineos/transactions.yaml) |
 | TC_F_01 | Remote start after the cable is plugged in | C · covered: [regression/ocpp201-remote-control.yaml#2](../scenarios/regression/ocpp201-remote-control.yaml) | M · covered: [citrineos/remote-control.yaml#5](../scenarios/citrineos/remote-control.yaml) |
 | TC_F_02 | Remote start first, with AuthorizeRemoteStart true | C · covered: [regression/ocpp201-remote-control.yaml#1](../scenarios/regression/ocpp201-remote-control.yaml) | M · covered: [citrineos/remote-control.yaml#1](../scenarios/citrineos/remote-control.yaml) |
-| TC_F_03 | Remote start first, with AuthorizeRemoteStart false | C · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
-| TC_F_04 | Remote start first, then no cable within the timeout | M · not covered: No scenario yet: T155 | M · covered: [citrineos/remote-control.yaml#6](../scenarios/citrineos/remote-control.yaml) |
+| TC_F_03 | Remote start first, with AuthorizeRemoteStart false | C · covered: [regression/ocpp201-remote-control.yaml#8](../scenarios/regression/ocpp201-remote-control.yaml) | M · not covered: No scenario yet: T155 |
+| TC_F_04 | Remote start first, then no cable within the timeout | M · covered: [regression/ocpp201-remote-control.yaml#9](../scenarios/regression/ocpp201-remote-control.yaml) | M · covered: [citrineos/remote-control.yaml#6](../scenarios/citrineos/remote-control.yaml) |
 | TC_F_08 | Remote stop accepted | M · covered: [regression/ocpp201-remote-control.yaml#1](../scenarios/regression/ocpp201-remote-control.yaml) |  |
-| TC_F_09 | Remote stop of an unknown transaction rejected | M · not covered: No scenario yet: T155 |  |
+| TC_F_09 | Remote stop of an unknown transaction rejected | M · covered: [regression/ocpp201-remote-control.yaml#10](../scenarios/regression/ocpp201-remote-control.yaml) |  |
 | TC_F_05 | UnlockConnector during a transaction | C · covered: [regression/ocpp201-remote-control.yaml#3](../scenarios/regression/ocpp201-remote-control.yaml) |  |
 | TC_F_06 | UnlockConnector with no transaction: unlocked (Part 5 gives the condition, a detachable cable, without M or C) | C · covered: [regression/ocpp201-remote-control.yaml#3](../scenarios/regression/ocpp201-remote-control.yaml) | C · covered: [citrineos/remote-control.yaml#2](../scenarios/citrineos/remote-control.yaml) |
-| TC_F_07 | UnlockConnector with no transaction and no cable | C · not covered: No scenario yet: T155 |  |
+| TC_F_07 | UnlockConnector with no transaction and no cable | C · covered: [regression/ocpp201-remote-control.yaml#11](../scenarios/regression/ocpp201-remote-control.yaml) |  |
 | TC_F_10 | UnlockConnector with no transaction: unknown connector | C · covered: [regression/ocpp201-remote-control.yaml#3](../scenarios/regression/ocpp201-remote-control.yaml) |  |
 | TC_F_11 | TriggerMessage MeterValues for one EVSE | C · covered: [regression/ocpp201-remote-control.yaml#4](../scenarios/regression/ocpp201-remote-control.yaml) | C · covered: [citrineos/remote-control.yaml#7](../scenarios/citrineos/remote-control.yaml) |
-| TC_F_12 | TriggerMessage MeterValues for all EVSEs | C · not covered: No scenario yet: T155 | C · not covered: No scenario yet: T155 |
-| TC_F_13 | TriggerMessage TransactionEvent for one EVSE | C · not covered: No scenario yet: T155 | C · not covered: No scenario yet: T155 |
-| TC_F_14 | TriggerMessage TransactionEvent for all EVSEs | C · not covered: No scenario yet: T155 | C · not covered: No scenario yet: T155 |
-| TC_F_15 | TriggerMessage LogStatusNotification while idle | C · not covered: No scenario yet: T155 | C · covered: [citrineos/remote-control.yaml#7](../scenarios/citrineos/remote-control.yaml) |
-| TC_F_16 | TriggerMessage LogStatusNotification while uploading | C · not covered: No scenario yet: T155 |  |
-| TC_F_17 | TriggerMessage FirmwareStatusNotification with an EVSE given | C · not covered: No scenario yet: T155 |  |
-| TC_F_18 | TriggerMessage FirmwareStatusNotification while idle | C · not covered: No scenario yet: T155 | C · covered: [citrineos/remote-control.yaml#7](../scenarios/citrineos/remote-control.yaml) |
-| TC_F_19 | TriggerMessage FirmwareStatusNotification while downloading | C · not covered: No scenario yet: T155 |  |
+| TC_F_12 | TriggerMessage MeterValues for all EVSEs | C · covered: [regression/ocpp201-remote-control.yaml#12](../scenarios/regression/ocpp201-remote-control.yaml) | C · covered: [citrineos/remote-control.yaml#7](../scenarios/citrineos/remote-control.yaml) |
+| TC_F_13 | TriggerMessage TransactionEvent for one EVSE | C · covered: [regression/ocpp201-remote-control.yaml#13](../scenarios/regression/ocpp201-remote-control.yaml) | C · covered: [citrineos/remote-control.yaml#7](../scenarios/citrineos/remote-control.yaml) |
+| TC_F_14 | TriggerMessage TransactionEvent for all EVSEs | C · covered: [regression/ocpp201-remote-control.yaml#13](../scenarios/regression/ocpp201-remote-control.yaml) | C · covered: [citrineos/remote-control.yaml#7](../scenarios/citrineos/remote-control.yaml) |
+| TC_F_15 | TriggerMessage LogStatusNotification while idle | C · covered: [regression/ocpp201-remote-control.yaml#12](../scenarios/regression/ocpp201-remote-control.yaml) | C · covered: [citrineos/remote-control.yaml#7](../scenarios/citrineos/remote-control.yaml) |
+| TC_F_16 | TriggerMessage LogStatusNotification while uploading | C · covered: [regression/ocpp201-remote-control.yaml#16](../scenarios/regression/ocpp201-remote-control.yaml) |  |
+| TC_F_17 | TriggerMessage FirmwareStatusNotification with an EVSE given | C · covered: [regression/ocpp201-remote-control.yaml#14](../scenarios/regression/ocpp201-remote-control.yaml) |  |
+| TC_F_18 | TriggerMessage FirmwareStatusNotification while idle | C · covered: [regression/ocpp201-remote-control.yaml#14](../scenarios/regression/ocpp201-remote-control.yaml) | C · covered: [citrineos/remote-control.yaml#7](../scenarios/citrineos/remote-control.yaml) |
+| TC_F_19 | TriggerMessage FirmwareStatusNotification while downloading | C · covered: [regression/ocpp201-remote-control.yaml#15](../scenarios/regression/ocpp201-remote-control.yaml) |  |
 | TC_F_20 | TriggerMessage Heartbeat | M · covered: [regression/ocpp201-remote-control.yaml#4](../scenarios/regression/ocpp201-remote-control.yaml) | M · covered: [citrineos/remote-control.yaml#2](../scenarios/citrineos/remote-control.yaml) |
-| TC_F_23 | TriggerMessage StatusNotification for an Available connector | C · not covered: No scenario yet: T155 | C · covered: [citrineos/remote-control.yaml#7](../scenarios/citrineos/remote-control.yaml) |
+| TC_F_23 | TriggerMessage StatusNotification for an Available connector | C · covered: [regression/ocpp201-remote-control.yaml#12](../scenarios/regression/ocpp201-remote-control.yaml) | C · covered: [citrineos/remote-control.yaml#7](../scenarios/citrineos/remote-control.yaml) |
 | TC_F_24 | TriggerMessage StatusNotification for an Occupied connector | C · covered: [regression/ocpp201-remote-control.yaml#4](../scenarios/regression/ocpp201-remote-control.yaml) | C · covered: [citrineos/remote-control.yaml#2](../scenarios/citrineos/remote-control.yaml) |
 | TC_F_26 | TriggerMessage BootNotification after it was accepted: rejected | C · covered: [regression/ocpp201-remote-control.yaml#4](../scenarios/regression/ocpp201-remote-control.yaml) |  |
 | TC_F_27 | TriggerMessage for a message the station does not implement | C · covered: [regression/ocpp201-remote-control.yaml#4](../scenarios/regression/ocpp201-remote-control.yaml) | M · covered: [citrineos/remote-control.yaml#7](../scenarios/citrineos/remote-control.yaml) |
@@ -292,23 +292,23 @@ From OCPP 2.0.1 Edition 3, Part 5 (2024-05-06) and Part 6.
 | TC_G_02 | A connector goes from Occupied to Available | M · covered: [regression/ocpp201-faults.yaml#1](../scenarios/regression/ocpp201-faults.yaml) |  |
 | TC_G_20 | A connector that cannot lock its cable | - · covered: [regression/station-failures.yaml#2](../scenarios/regression/station-failures.yaml) | M · covered: [citrineos/failures.yaml#2](../scenarios/citrineos/failures.yaml) |
 | TC_G_03 | ChangeAvailability of an EVSE: Operative to Inoperative | M · covered: [regression/ocpp201-availability.yaml#2](../scenarios/regression/ocpp201-availability.yaml) | M · covered: [citrineos/provisioning.yaml#4](../scenarios/citrineos/provisioning.yaml) |
-| TC_G_09 | ChangeAvailability of an EVSE: already Operative | M · not covered: No scenario yet: T155 |  |
+| TC_G_09 | ChangeAvailability of an EVSE: already Operative | M · covered: [regression/ocpp201-availability.yaml#5](../scenarios/regression/ocpp201-availability.yaml) |  |
 | TC_G_04 | ChangeAvailability of an EVSE: Inoperative to Operative | M · covered: [regression/ocpp201-availability.yaml#2](../scenarios/regression/ocpp201-availability.yaml) | M · covered: [citrineos/provisioning.yaml#4](../scenarios/citrineos/provisioning.yaml) |
-| TC_G_10 | ChangeAvailability of an EVSE: already Inoperative | M · not covered: No scenario yet: T155 |  |
-| TC_G_11 | ChangeAvailability of an EVSE during a transaction: Scheduled | M · not covered: No scenario yet: T155 | M · covered: [citrineos/provisioning.yaml#8](../scenarios/citrineos/provisioning.yaml) |
-| TC_G_18 | An EVSE set Inoperative stays so after a reboot | M · not covered: No scenario yet: T155 |  |
+| TC_G_10 | ChangeAvailability of an EVSE: already Inoperative | M · covered: [regression/ocpp201-availability.yaml#5](../scenarios/regression/ocpp201-availability.yaml) |  |
+| TC_G_11 | ChangeAvailability of an EVSE during a transaction: Scheduled | M · covered: [regression/ocpp201-availability.yaml#7](../scenarios/regression/ocpp201-availability.yaml) | M · covered: [citrineos/provisioning.yaml#8](../scenarios/citrineos/provisioning.yaml) |
+| TC_G_18 | An EVSE set Inoperative stays so after a reboot | M · covered: [regression/ocpp201-availability.yaml#8](../scenarios/regression/ocpp201-availability.yaml) |  |
 | TC_G_05 | ChangeAvailability of the station: Operative to Inoperative | M · covered: [regression/ocpp201-availability.yaml#3](../scenarios/regression/ocpp201-availability.yaml) | M · covered: [citrineos/provisioning.yaml#5](../scenarios/citrineos/provisioning.yaml) |
-| TC_G_12 | ChangeAvailability of the station: already Operative | M · not covered: No scenario yet: T155 |  |
-| TC_G_06 | ChangeAvailability of the station: Inoperative to Operative | M · not covered: No scenario yet: T155 | M · covered: [citrineos/provisioning.yaml#5](../scenarios/citrineos/provisioning.yaml) |
-| TC_G_13 | ChangeAvailability of the station: already Inoperative | M · not covered: No scenario yet: T155 |  |
-| TC_G_21 | A station set Inoperative stays so after a reboot | M · not covered: No scenario yet: T155 |  |
-| TC_G_14 | ChangeAvailability of the station during a transaction: Scheduled | M · not covered: No scenario yet: T155 | M · covered: [citrineos/provisioning.yaml#8](../scenarios/citrineos/provisioning.yaml) |
+| TC_G_12 | ChangeAvailability of the station: already Operative | M · covered: [regression/ocpp201-availability.yaml#5](../scenarios/regression/ocpp201-availability.yaml) |  |
+| TC_G_06 | ChangeAvailability of the station: Inoperative to Operative | M · covered: [regression/ocpp201-availability.yaml#6](../scenarios/regression/ocpp201-availability.yaml) | M · covered: [citrineos/provisioning.yaml#5](../scenarios/citrineos/provisioning.yaml) |
+| TC_G_13 | ChangeAvailability of the station: already Inoperative | M · covered: [regression/ocpp201-availability.yaml#5](../scenarios/regression/ocpp201-availability.yaml) |  |
+| TC_G_21 | A station set Inoperative stays so after a reboot | M · covered: [regression/ocpp201-availability.yaml#8](../scenarios/regression/ocpp201-availability.yaml) |  |
+| TC_G_14 | ChangeAvailability of the station during a transaction: Scheduled | M · covered: [regression/ocpp201-availability.yaml#7](../scenarios/regression/ocpp201-availability.yaml) | M · covered: [citrineos/provisioning.yaml#8](../scenarios/citrineos/provisioning.yaml) |
 | TC_G_07 | ChangeAvailability of a connector: Operative to Inoperative | M · covered: [regression/ocpp201-availability.yaml#4](../scenarios/regression/ocpp201-availability.yaml) | M · covered: [citrineos/provisioning.yaml#7](../scenarios/citrineos/provisioning.yaml) |
-| TC_G_15 | ChangeAvailability of a connector: already Operative | M · not covered: No scenario yet: T155 |  |
-| TC_G_08 | ChangeAvailability of a connector: Inoperative to Operative | M · not covered: No scenario yet: T155 | M · covered: [citrineos/provisioning.yaml#7](../scenarios/citrineos/provisioning.yaml) |
-| TC_G_16 | ChangeAvailability of a connector: already Inoperative | M · not covered: No scenario yet: T155 |  |
-| TC_G_17 | ChangeAvailability of a connector during a transaction: Scheduled | M · not covered: No scenario yet: T155 | M · covered: [citrineos/provisioning.yaml#8](../scenarios/citrineos/provisioning.yaml) |
-| TC_G_19 | A connector set Inoperative stays so after a reboot | M · not covered: No scenario yet: T155 |  |
+| TC_G_15 | ChangeAvailability of a connector: already Operative | M · covered: [regression/ocpp201-availability.yaml#5](../scenarios/regression/ocpp201-availability.yaml) |  |
+| TC_G_08 | ChangeAvailability of a connector: Inoperative to Operative | M · covered: [regression/ocpp201-availability.yaml#6](../scenarios/regression/ocpp201-availability.yaml) | M · covered: [citrineos/provisioning.yaml#7](../scenarios/citrineos/provisioning.yaml) |
+| TC_G_16 | ChangeAvailability of a connector: already Inoperative | M · covered: [regression/ocpp201-availability.yaml#5](../scenarios/regression/ocpp201-availability.yaml) |  |
+| TC_G_17 | ChangeAvailability of a connector during a transaction: Scheduled | M · covered: [regression/ocpp201-availability.yaml#7](../scenarios/regression/ocpp201-availability.yaml) | M · covered: [citrineos/provisioning.yaml#8](../scenarios/citrineos/provisioning.yaml) |
+| TC_G_19 | A connector set Inoperative stays so after a reboot | M · covered: [regression/ocpp201-availability.yaml#8](../scenarios/regression/ocpp201-availability.yaml) |  |
 | TC_J_01 | Clock-aligned meter values with no transaction | M · not covered: No scenario yet: T155 | M · covered: [citrineos/transactions.yaml#7](../scenarios/citrineos/transactions.yaml) |
 | TC_J_02 | Clock-aligned meter values during a transaction | M · not covered: No scenario yet: T155 | M · covered: [citrineos/transactions.yaml#7](../scenarios/citrineos/transactions.yaml) |
 | TC_J_03 | Clock-aligned meter values in the Ended event | M · not covered: No scenario yet: T155 | M · covered: [citrineos/transactions.yaml#7](../scenarios/citrineos/transactions.yaml) |
@@ -340,7 +340,7 @@ From OCPP 2.0.1 Edition 3, Part 5 (2024-05-06) and Part 6.
 | TC_M_12 | GetInstalledCertificateIds for CSMS root certificates | M · covered: [regression/ocpp201-security.yaml#7](../scenarios/regression/ocpp201-security.yaml) | - · covered: [citrineos/security.yaml#9](../scenarios/citrineos/security.yaml) |
 | TC_M_13 | GetInstalledCertificateIds for manufacturer root certificates | M · not covered: No scenario yet: T155 | M · covered: [citrineos/security.yaml#1](../scenarios/citrineos/security.yaml) |
 | TC_M_17 | GetInstalledCertificateIds for CSMS and manufacturer roots | M · not covered: No scenario yet: T155 |  |
-| TC_M_18 | GetInstalledCertificateIds for every certificate type | M · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
+| TC_M_18 | GetInstalledCertificateIds for every certificate type | M · not covered: No scenario yet: T155 | M · covered: [citrineos/security.yaml#9](../scenarios/citrineos/security.yaml) |
 | TC_M_19 | GetInstalledCertificateIds when nothing matches | M · not covered: No scenario yet: T155 | M · covered: [citrineos/security.yaml#9](../scenarios/citrineos/security.yaml) |
 | TC_M_20 | DeleteCertificate accepted | M · covered: [regression/ocpp201-security.yaml#7](../scenarios/regression/ocpp201-security.yaml) | M · covered: [citrineos/security.yaml#1](../scenarios/citrineos/security.yaml) |
 | TC_M_21 | The CSMS handles a failed DeleteCertificate |  | M · covered: [citrineos/failures.yaml#5](../scenarios/citrineos/failures.yaml) |
@@ -359,9 +359,9 @@ From OCPP 2.0.1 Edition 3, Part 5 (2024-05-06) and Part 6.
 | TC_N_36 | A second GetLog cancels the first | C · not covered: No scenario yet: T155 | M · covered: [citrineos/security.yaml#10](../scenarios/citrineos/security.yaml) |
 | TC_N_27 | CustomerInformation report with data | C · covered: [regression/ocpp201-remote-control.yaml#7](../scenarios/regression/ocpp201-remote-control.yaml) | M · covered: [citrineos/remote-control.yaml#4](../scenarios/citrineos/remote-control.yaml) |
 | TC_N_28 | CustomerInformation report with no data | C · covered: [regression/ocpp201-remote-control.yaml#7](../scenarios/regression/ocpp201-remote-control.yaml) | M · covered: [citrineos/remote-control.yaml#10](../scenarios/citrineos/remote-control.yaml) |
-| TC_N_29 | The CSMS handles a rejected CustomerInformation |  | M · not covered: No scenario yet: T155 |
-| TC_N_30 | CustomerInformation clears and reports, with data | C · covered: [regression/ocpp201-remote-control.yaml#7](../scenarios/regression/ocpp201-remote-control.yaml) | M · not covered: No scenario yet: T155 |
-| TC_N_31 | CustomerInformation clears and reports, with no data | C · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
+| TC_N_29 | The CSMS handles a rejected CustomerInformation |  | M · covered: [citrineos/remote-control.yaml#10](../scenarios/citrineos/remote-control.yaml) |
+| TC_N_30 | CustomerInformation clears and reports, with data | C · covered: [regression/ocpp201-remote-control.yaml#7](../scenarios/regression/ocpp201-remote-control.yaml) | M · covered: [citrineos/remote-control.yaml#10](../scenarios/citrineos/remote-control.yaml) |
+| TC_N_31 | CustomerInformation clears and reports, with no data | C · not covered: No scenario yet: T155 | M · covered: [citrineos/remote-control.yaml#10](../scenarios/citrineos/remote-control.yaml) |
 | TC_N_32 | CustomerInformation clears without a report | M · not covered: No scenario yet: T155 | M · covered: [citrineos/remote-control.yaml#10](../scenarios/citrineos/remote-control.yaml) |
 | TC_N_62 | CustomerInformation by customerIdentifier clears and reports | C · not covered: No scenario yet: T155 | C · not covered: No scenario yet: T155 |
 | TC_P_01 | DataTransfer to the station: unknown vendor or message | M · not covered: No scenario yet: T155 |  |
@@ -399,7 +399,7 @@ From OCPP 2.0.1 Edition 3, Part 5 (2024-05-06) and Part 6.
 | TC_C_40 | A group idToken from the local list stops the transaction | M · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
 | TC_C_43 | A group idToken with a bad status in the local list | M · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
 | TC_D_01 | SendLocalList with a full list | M · covered: [regression/ocpp201-authorization.yaml#1](../scenarios/regression/ocpp201-authorization.yaml) | M · covered: [citrineos/authorization.yaml#2](../scenarios/citrineos/authorization.yaml) |
-| TC_D_02 | SendLocalList differential update adds or changes entries | M · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
+| TC_D_02 | SendLocalList differential update adds or changes entries | M · not covered: No scenario yet: T155 | M · covered: [citrineos/authorization.yaml#2](../scenarios/citrineos/authorization.yaml) |
 | TC_D_03 | SendLocalList differential update removes entries | M · not covered: No scenario yet: T155 | M · covered: [citrineos/authorization.yaml#2](../scenarios/citrineos/authorization.yaml) |
 | TC_D_04 | SendLocalList full with an empty list clears it | M · not covered: No scenario yet: T155 | M · covered: [citrineos/authorization.yaml#5](../scenarios/citrineos/authorization.yaml) |
 | TC_D_05 | SendLocalList differential with no entries | M · not covered: No scenario yet: T155 |  |
@@ -441,12 +441,12 @@ From OCPP 2.0.1 Edition 3, Part 5 (2024-05-06) and Part 6.
 | TC_K_44 | The CSMS asks for the composite schedule of the station |  | M · covered: [citrineos/smart-charging.yaml#4](../scenarios/citrineos/smart-charging.yaml) |
 | TC_K_47 | GetCompositeSchedule for an unknown EVSE | M · not covered: No scenario yet: T155 |  |
 | TC_K_29 | GetChargingProfiles for EVSE 0 | M · covered: [regression/ocpp201-smart-charging.yaml#4](../scenarios/regression/ocpp201-smart-charging.yaml) | M · covered: [citrineos/smart-charging.yaml#1](../scenarios/citrineos/smart-charging.yaml) |
-| TC_K_30 | GetChargingProfiles for one EVSE | M · not covered: No scenario yet: T155 | M · covered: [citrineos/smart-charging.yaml#5](../scenarios/citrineos/smart-charging.yaml) |
-| TC_K_31 | GetChargingProfiles without an EVSE | M · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
-| TC_K_32 | GetChargingProfiles by profile id | M · covered: [regression/ocpp201-smart-charging.yaml#4](../scenarios/regression/ocpp201-smart-charging.yaml) | M · not covered: No scenario yet: T155 |
-| TC_K_33 | GetChargingProfiles by EVSE and stackLevel | M · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
-| TC_K_34 | GetChargingProfiles by EVSE and limit source | M · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
-| TC_K_35 | GetChargingProfiles by EVSE and purpose | M · not covered: No scenario yet: T155 | M · not covered: No scenario yet: T155 |
+| TC_K_30 | GetChargingProfiles for one EVSE | M · covered: [regression/ocpp201-smart-charging.yaml#4](../scenarios/regression/ocpp201-smart-charging.yaml) | M · covered: [citrineos/smart-charging.yaml#5](../scenarios/citrineos/smart-charging.yaml) |
+| TC_K_31 | GetChargingProfiles without an EVSE | M · covered: [regression/ocpp201-smart-charging.yaml#4](../scenarios/regression/ocpp201-smart-charging.yaml) | M · covered: [citrineos/smart-charging.yaml#5](../scenarios/citrineos/smart-charging.yaml) |
+| TC_K_32 | GetChargingProfiles by profile id | M · covered: [regression/ocpp201-smart-charging.yaml#4](../scenarios/regression/ocpp201-smart-charging.yaml) | M · covered: [citrineos/smart-charging.yaml#5](../scenarios/citrineos/smart-charging.yaml) |
+| TC_K_33 | GetChargingProfiles by EVSE and stackLevel | M · not covered: No scenario yet: T155 | M · covered: [citrineos/smart-charging.yaml#5](../scenarios/citrineos/smart-charging.yaml) |
+| TC_K_34 | GetChargingProfiles by EVSE and limit source | M · not covered: No scenario yet: T155 | M · covered: [citrineos/smart-charging.yaml#5](../scenarios/citrineos/smart-charging.yaml) |
+| TC_K_35 | GetChargingProfiles by EVSE and purpose | M · not covered: No scenario yet: T155 | M · covered: [citrineos/smart-charging.yaml#5](../scenarios/citrineos/smart-charging.yaml) |
 | TC_K_36 | GetChargingProfiles by EVSE, purpose and stackLevel | M · not covered: No scenario yet: T155 | M · covered: [citrineos/smart-charging.yaml#5](../scenarios/citrineos/smart-charging.yaml) |
 | TC_K_05 | ClearChargingProfile by profile id | M · covered: [regression/ocpp201-smart-charging.yaml#1](../scenarios/regression/ocpp201-smart-charging.yaml) | M · covered: [citrineos/smart-charging.yaml#1](../scenarios/citrineos/smart-charging.yaml) |
 | TC_K_06 | ClearChargingProfile by stackLevel and purpose, one match | M · covered: [regression/ocpp201-smart-charging.yaml#4](../scenarios/regression/ocpp201-smart-charging.yaml) | M · covered: [citrineos/smart-charging.yaml#5](../scenarios/citrineos/smart-charging.yaml) |

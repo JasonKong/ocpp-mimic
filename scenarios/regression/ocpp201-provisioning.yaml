@@ -131,3 +131,147 @@ steps:
       action: GetReport
       payload: { requestId: 5, componentCriteria: [Problem] }
       answer: { status: EmptyResultSet }
+---
+name: TC_B_32_CS to TC_B_34_CS GetVariables for an unknown component, an unknown variable and a missing attribute type
+station: { id: REG201-GETVAR-ERR, persona: regression-2.0.1 }
+steps:
+  - csmsCall:
+      action: GetVariables
+      payload:
+        getVariableData:
+          - { component: { name: NoSuchCtrlr }, variable: { name: HeartbeatInterval } }
+          - { component: { name: OCPPCommCtrlr }, variable: { name: NoSuchVariable } }
+          - component: { name: OCPPCommCtrlr }
+            variable: { name: HeartbeatInterval }
+            attributeType: MaxSet
+      answer:
+        getVariableResult:
+          - { attributeStatus: UnknownComponent }
+          - { attributeStatus: UnknownVariable }
+          - { attributeStatus: NotSupportedAttributeType }
+---
+name: TC_B_35_CS to TC_B_37_CS, TC_B_11_CS and TC_B_39_CS SetVariables that the station refuses
+station: { id: REG201-SETVAR-ERR, persona: regression-2.0.1 }
+steps:
+  - csmsCall:
+      action: SetVariables
+      payload:
+        setVariableData:
+          - {
+              component: { name: NoSuchCtrlr },
+              variable: { name: HeartbeatInterval },
+              attributeValue: '60',
+            }
+          - {
+              component: { name: OCPPCommCtrlr },
+              variable: { name: NoSuchVariable },
+              attributeValue: '60',
+            }
+          - component: { name: OCPPCommCtrlr }
+            variable: { name: HeartbeatInterval }
+            attributeType: MaxSet
+            attributeValue: '60'
+      answer:
+        setVariableResult:
+          - { attributeStatus: UnknownComponent }
+          - { attributeStatus: UnknownVariable }
+          - { attributeStatus: NotSupportedAttributeType }
+  # A value that does not fit the variable's type, and a read-only variable.
+  - csmsCall:
+      action: SetVariables
+      payload:
+        setVariableData:
+          - {
+              component: { name: OCPPCommCtrlr },
+              variable: { name: HeartbeatInterval },
+              attributeValue: often,
+            }
+          - {
+              component: { name: ChargingStation },
+              variable: { name: SupplyPhases },
+              attributeValue: '1',
+            }
+      answer:
+        setVariableResult: [{ attributeStatus: Rejected }, { attributeStatus: Rejected }]
+---
+name: TC_B_03_CS Cold boot, Rejected, then retried after the interval
+station: { id: REG201-REJECTED, persona: regression-2.0.1 }
+steps:
+  - stopStation: {}
+  - csmsReply:
+      action: BootNotification
+      payload: { status: Rejected, currentTime: '2026-01-01T00:00:00Z', interval: 2 }
+      times: 1
+  - startStation: {}
+  - expect: { sent: BootNotification, answer: { status: Rejected } }
+  # Nothing but the next BootNotification, after the interval (B03.FR.02).
+  - expectNo: { sent: StatusNotification, within: 1s }
+  - expect: { sent: BootNotification, answer: { status: Accepted }, within: 10s }
+  - expectStation: { registration: Accepted }
+---
+name: TC_B_51_CS and TC_B_52_CS Statuses that changed while offline are reported after the reconnect
+station:
+  id: REG201-OFFLINE-STATUS
+  persona: regression-2.0.1
+  deviceModel: { OCPPCommCtrlr: { OfflineThreshold: 1 } }
+steps:
+  - offline: { mode: clean }
+  - plugIn: { evse: 1 }
+  - wait: 2s
+  - online: {}
+  - expect:
+      { sent: StatusNotification, payload: { evseId: 1, connectorStatus: Occupied }, within: 10s }
+---
+name: TC_B_22_CS Reset Immediate ends the running transaction, then reboots
+station: { id: REG201-RESET-IMM, persona: regression-2.0.1 }
+steps:
+  - presentCard: { idToken: RESET-IMM, result: authorized }
+  - plugIn: {}
+  - expect: { sent: TransactionEvent, payload: { eventType: Started } }
+  - csmsCall: { action: Reset, payload: { type: Immediate }, answer: { status: Accepted } }
+  - expect:
+      sent: TransactionEvent
+      payload:
+        eventType: Ended
+        triggerReason: ResetCommand
+        transactionInfo: { stoppedReason: ImmediateReset }
+  - expect: { sent: BootNotification, payload: { reason: RemoteReset }, within: 15s }
+---
+name: TC_B_23_CS An Unavailable station stays Unavailable after a reset
+station: { id: REG201-RESET-UNAV, persona: regression-2.0.1 }
+steps:
+  - csmsCall:
+      action: ChangeAvailability
+      payload: { operationalStatus: Inoperative }
+      answer: { status: Accepted }
+  - expect: { sent: StatusNotification, payload: { evseId: 1, connectorStatus: Unavailable } }
+  - csmsCall: { action: Reset, payload: { type: Immediate }, answer: { status: Accepted } }
+  - expect: { sent: BootNotification, within: 15s }
+  - expect: { sent: StatusNotification, payload: { evseId: 1, connectorStatus: Unavailable } }
+---
+name: TC_B_41_CS Reset OnIdle waits for both transactions to end
+station: { id: REG201-RESET-TWO, persona: regression-2.0.1 }
+steps:
+  - presentCard: { idToken: RESET-ONE, result: authorized, evse: 1 }
+  - plugIn: { evse: 1 }
+  - expect: { sent: TransactionEvent, payload: { eventType: Started, evse: { id: 1 } } }
+  - presentCard: { idToken: RESET-TWO, result: authorized, evse: 2 }
+  - plugIn: { evse: 2 }
+  - expect: { sent: TransactionEvent, payload: { eventType: Started, evse: { id: 2 } } }
+  - csmsCall: { action: Reset, payload: { type: OnIdle }, answer: { status: Scheduled } }
+  - unplug: { evse: 1 }
+  - expect: { sent: TransactionEvent, payload: { eventType: Ended } }
+  - expectNo: { sent: BootNotification, within: 2s }
+  - unplug: { evse: 2 }
+  - expect: { sent: TransactionEvent, payload: { eventType: Ended } }
+  - expect: { sent: BootNotification, within: 15s }
+---
+name: TC_B_26_CS Reset OnIdle of an EVSE waits for its transaction
+station: { id: REG201-RESET-EVSE, persona: regression-2.0.1 }
+steps:
+  - presentCard: { idToken: RESET-EVSE, result: authorized }
+  - plugIn: {}
+  - expect: { sent: TransactionEvent, payload: { eventType: Started } }
+  - csmsCall: { action: Reset, payload: { type: OnIdle, evseId: 1 }, answer: { status: Scheduled } }
+  - unplug: {}
+  - expect: { sent: TransactionEvent, payload: { eventType: Ended } }

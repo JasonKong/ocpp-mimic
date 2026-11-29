@@ -90,3 +90,69 @@ steps:
       action: Authorize
       payload: { idTokenInfo: { status: Accepted, groupIdToken: { idToken: MP, type: Central } } }
   - presentCard: { idToken: MASTER, evse: 2, result: rejected }
+---
+name: TC_D_02_CS to TC_D_08_CS SendLocalList full, differential and empty, its version, and after a reboot
+station: { id: REG201-LIST-MORE, persona: regression-2.0.1 }
+steps:
+  - csmsCall:
+      action: SendLocalList
+      payload:
+        versionNumber: 1
+        updateType: Full
+        localAuthorizationList:
+          [{ idToken: { idToken: LIST-A, type: ISO14443 }, idTokenInfo: { status: Accepted } }]
+      answer: { status: Accepted }
+  # Differential: added and changed (D02) ...
+  - csmsCall:
+      action: SendLocalList
+      payload:
+        versionNumber: 2
+        updateType: Differential
+        localAuthorizationList:
+          - { idToken: { idToken: LIST-B, type: ISO14443 }, idTokenInfo: { status: Accepted } }
+          - { idToken: { idToken: LIST-A, type: ISO14443 }, idTokenInfo: { status: Blocked } }
+      answer: { status: Accepted }
+  - expectStation: { localList: { version: 2, size: 2 } }
+  # ... and removed (D03).
+  - csmsCall:
+      action: SendLocalList
+      payload:
+        versionNumber: 3
+        updateType: Differential
+        localAuthorizationList: [{ idToken: { idToken: LIST-A, type: ISO14443 } }]
+      answer: { status: Accepted }
+  - expectStation: { localList: { version: 3, size: 1 } }
+  # Differential with no entries (D05), then a version that does not follow (D06).
+  - csmsCall:
+      {
+        action: SendLocalList,
+        payload: { versionNumber: 4, updateType: Differential },
+        answer: { status: Accepted },
+      }
+  - csmsCall:
+      {
+        action: SendLocalList,
+        payload: { versionNumber: 4, updateType: Differential },
+        answer: { status: VersionMismatch },
+      }
+  - csmsCall: { action: GetLocalListVersion, payload: {}, answer: { versionNumber: 4 } }
+  # Kept across a reboot (D07).
+  - csmsCall: { action: Reset, payload: { type: Immediate }, answer: { status: Accepted } }
+  - expect: { sent: BootNotification, within: 15s }
+  - csmsCall: { action: GetLocalListVersion, payload: {}, answer: { versionNumber: 4 } }
+  # Full with an empty list clears it (D04).
+  - csmsCall:
+      {
+        action: SendLocalList,
+        payload: { versionNumber: 5, updateType: Full },
+        answer: { status: Accepted },
+      }
+  - expectStation: { localList: { version: 5, size: 0 } }
+---
+name: TC_D_10_CS GetLocalListVersion while the local list is disabled
+station:
+  id: REG201-LIST-OFF
+  persona: regression-2.0.1
+  deviceModel: { LocalAuthListCtrlr: { Enabled: false } }
+steps:
+  - csmsCall: { action: GetLocalListVersion, payload: {}, answer: { versionNumber: 0 } }
