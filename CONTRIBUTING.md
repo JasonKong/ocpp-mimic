@@ -29,7 +29,7 @@ Fuzz tests (`*.fuzz.test.ts`) feed random input to the OCPP-J parser and the RPC
 ## Supply chain
 
 - Every GitHub Action is pinned to a commit SHA, with its version in a comment, and every workflow starts read-only (`permissions: contents: read`); a job asks for more only when it needs it. Workflow inputs reach scripts through `env`, never pasted into them. `tools/workflows.test.mjs` checks all three in CI.
-- The image's base is pinned by digest. Dependabot (`.github/dependabot.yml`) proposes updates to npm packages, actions and the base image each week, grouped, and only for versions at least 7 days old, as pnpm's `minimumReleaseAge` asks of installs.
+- The image's base is pinned by digest. Dependabot (`.github/dependabot.yml`) proposes updates to npm packages, actions and the base image each week, only for versions at least 7 days old, as pnpm's `minimumReleaseAge` asks of installs. Minor and patch updates come grouped; a major update comes in a pull request of its own, so a breaking change holds up nothing else. Node.js stays on 24, an LTS release (the image and `@types/node`), and TypeScript on 6.0 (typescript-eslint and vue-tsc need it): Dependabot does not propose those.
 - CodeQL (`codeql.yml`) scans every pull request and main, and OpenSSF Scorecard (`scorecard.yml`) scores the repository each week; both report to the repository's code scanning alerts.
 
 Some of what Scorecard checks are repository settings, which the workflows do not change. The owner sets them:
