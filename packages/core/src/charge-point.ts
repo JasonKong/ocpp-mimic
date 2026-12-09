@@ -68,7 +68,8 @@ import {
 } from './firmware.js';
 import { createCsrFlow } from './csr-flow.js';
 import { createLogUpload, withRetries as retryTransfer } from './transfer-flows.js';
-import { planInstall } from './trust-store.js';
+import { planDelete, planInstall } from './trust-store.js';
+import { runFirmwarePipeline } from './firmware-flow.js';
 import {
   sameCertificate,
   type CertificateTools,
@@ -727,35 +728,42 @@ export function createChargePoint(options: ChargePointOptions): ChargePoint16 {
   }
 
   async function runFirmwareUpdate(request: RequestOf<'UpdateFirmware'>): Promise<void> {
-    await delay(Math.max(0, Date.parse(request.retrieveDate) - now()));
-    reportFirmware('Downloading');
-    const downloaded = await withRetries(
-      async () => {
-        if (options.transfer !== undefined && isHttpLocation(request.location)) {
-          return (await options.transfer.download(request.location)) !== undefined;
+    const result = await runFirmwarePipeline({
+      delay,
+      now,
+      settings: firmwareSettings,
+      transfer: options.transfer,
+      location: request.location,
+      retries: request.retries,
+      retryInterval: request.retryInterval,
+      retrieveDateTime: request.retrieveDate,
+      delayWhenDue: true,
+      noTransactions,
+      on(event) {
+        switch (event) {
+          case 'downloading':
+            return reportFirmware('Downloading');
+          case 'downloadFailed':
+            reportFirmware('DownloadFailed');
+            firmwareStatus = 'Idle';
+            return;
+          case 'downloaded':
+            return reportFirmware('Downloaded');
+          case 'waitingForTransactions':
+            return holdForFirmware();
+          case 'installing':
+            return reportFirmware('Installing');
+          case 'installationFailed':
+            releaseFirmwareHold();
+            reportFirmware('InstallationFailed');
+            firmwareStatus = 'Idle';
+            return;
+          default:
+            return;
         }
-        await delay(firmwareSettings.downloadMs);
-        return firmwareSettings.download === 'succeed';
       },
-      request.retries,
-      request.retryInterval,
-    );
-    if (!downloaded) {
-      reportFirmware('DownloadFailed');
-      firmwareStatus = 'Idle';
-      return;
-    }
-    reportFirmware('Downloaded');
-    holdForFirmware();
-    await noTransactions();
-    reportFirmware('Installing');
-    await delay(firmwareSettings.installMs);
-    if (firmwareSettings.install === 'fail') {
-      releaseFirmwareHold();
-      reportFirmware('InstallationFailed');
-      firmwareStatus = 'Idle';
-      return;
-    }
+    });
+    if (result !== 'installed') return;
     firmwareVersion = firmwareVersionFrom(request.location, firmwareVersion);
     installedPendingReport = true;
     log(`firmware ${firmwareVersion} installed`);
@@ -1081,19 +1089,19 @@ export function createChargePoint(options: ChargePointOptions): ChargePoint16 {
     hashData: RequestOf<'DeleteCertificate'>['certificateHashData'],
   ): ResponseOf<'DeleteCertificate'>['status'] {
     if (tools === undefined) return 'Failed';
-    const own =
-      chargePointCertificate === undefined ? undefined : hashOf(chargePointCertificate.certificate);
-    // The station's own certificate cannot be deleted this way (M04.FR.05).
-    if (own !== undefined && sameCertificate(own, hashData)) return 'Failed';
-    const found = installed.find((c) => {
-      const hash = hashOf(c.certificate);
-      return hash !== undefined && sameCertificate(hash, hashData);
+    const plan = planDelete({
+      installed,
+      matches: (certificate) => {
+        const hash = hashOf(certificate);
+        return hash !== undefined && sameCertificate(hash, hashData);
+      },
+      own: chargePointCertificate?.certificate,
+      // A CentralSystemRootCertificate cannot be deleted (M04.FR.06).
+      keeps: (found) => found.certificateType === 'CentralSystemRootCertificate',
     });
-    if (found === undefined) return 'NotFound';
-    // Nor can a CentralSystemRootCertificate (M04.FR.06).
-    if (found.certificateType === 'CentralSystemRootCertificate') return 'Failed';
-    installed = installed.filter((c) => c !== found);
-    log(`${found.certificateType} deleted`);
+    if (plan.status !== 'Accepted') return plan.status;
+    installed = plan.installed;
+    log(`${plan.deleted.certificateType} deleted`);
     changed();
     return 'Accepted';
   }
@@ -1123,58 +1131,59 @@ export function createChargePoint(options: ChargePointOptions): ChargePoint16 {
       signedFirmwareStatus = 'Idle';
       if (signedUpdate === update) signedUpdate = undefined;
     };
-    const waitUntil = async (at: string | undefined, scheduled: SignedFirmwareStatus) => {
-      const ms = at === undefined ? 0 : Date.parse(at) - now();
-      if (ms > 0) {
-        reportSigned(scheduled, requestId);
-        await delay(ms);
-      }
-    };
-    await waitUntil(firmware.retrieveDateTime, 'DownloadScheduled');
-    if (update.cancelled) return;
-    reportSigned('Downloading', requestId);
-    let image: Uint8Array | undefined;
-    const downloaded = await withRetries(
-      async () => {
-        if (update.cancelled) return true;
-        if (options.transfer !== undefined && isHttpLocation(firmware.location)) {
-          image = await options.transfer.download(firmware.location);
-          return image !== undefined;
-        }
-        await delay(firmwareSettings.downloadMs);
-        return firmwareSettings.download === 'succeed';
-      },
-      request.retries,
-      request.retryInterval,
-    );
-    if (update.cancelled) return;
-    if (!downloaded) return done('DownloadFailed');
-    reportSigned('Downloaded', requestId);
-    // A real image is checked against the signature; a simulated one per the persona.
-    const verified =
-      image !== undefined && tools !== undefined
-        ? tools.verifySignature(image, firmware.signature, firmware.signingCertificate)
-        : firmwareSettings.signature === 'succeed';
-    if (!verified) {
-      securityEvent('InvalidFirmwareSignature', firmware.location.slice(0, 200));
-      return done('InvalidSignature');
-    }
-    reportSigned('SignatureVerified', requestId);
-    await waitUntil(firmware.installDateTime, 'InstallScheduled');
-    holdForFirmware();
-    await noTransactions();
-    // Canceled or failed from here on: the connectors are free again.
+    // Canceled or failed once the install waits: the connectors are free again.
     const abandon = (status?: SignedFirmwareStatus) => {
       releaseFirmwareHold();
       done(status);
     };
-    if (update.cancelled) return abandon();
-    reportSigned('Installing', requestId);
-    await delay(firmwareSettings.installMs);
-    if (update.cancelled) return abandon();
-    if (firmwareSettings.install === 'fail') return abandon('InstallationFailed');
-    if (firmwareSettings.installVerification === 'fail')
-      return abandon('InstallVerificationFailed');
+    const result = await runFirmwarePipeline({
+      delay,
+      now,
+      settings: firmwareSettings,
+      transfer: options.transfer,
+      location: firmware.location,
+      retries: request.retries,
+      retryInterval: request.retryInterval,
+      retrieveDateTime: firmware.retrieveDateTime,
+      installDateTime: firmware.installDateTime,
+      // A real image is checked against the signature; a simulated one per the persona.
+      verifySignature: (image) =>
+        image !== undefined && tools !== undefined
+          ? tools.verifySignature(image, firmware.signature, firmware.signingCertificate)
+          : firmwareSettings.signature === 'succeed',
+      checkInstallVerification: true,
+      noTransactions,
+      cancelled: () => update.cancelled,
+      onCancelledWhileWaiting: () => abandon(),
+      on(event) {
+        switch (event) {
+          case 'downloadScheduled':
+            return reportSigned('DownloadScheduled', requestId);
+          case 'downloading':
+            return reportSigned('Downloading', requestId);
+          case 'downloadFailed':
+            return done('DownloadFailed');
+          case 'downloaded':
+            return reportSigned('Downloaded', requestId);
+          case 'invalidSignature':
+            securityEvent('InvalidFirmwareSignature', firmware.location.slice(0, 200));
+            return done('InvalidSignature');
+          case 'signatureVerified':
+            return reportSigned('SignatureVerified', requestId);
+          case 'installScheduled':
+            return reportSigned('InstallScheduled', requestId);
+          case 'waitingForTransactions':
+            return holdForFirmware();
+          case 'installing':
+            return reportSigned('Installing', requestId);
+          case 'installationFailed':
+            return abandon('InstallationFailed');
+          case 'installVerificationFailed':
+            return abandon('InstallVerificationFailed');
+        }
+      },
+    });
+    if (result !== 'installed') return;
     firmwareVersion = firmwareVersionFrom(firmware.location, firmwareVersion);
     signedInstalledPendingReport = requestId;
     reportSigned('InstallRebooting', requestId);

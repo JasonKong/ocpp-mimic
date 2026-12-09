@@ -2,7 +2,9 @@
  * The install rules of the trust store (Security Whitepaper M05, OCPP 2.0.1 M05),
  * the same in both versions: a certificate already installed is replaced, a new root
  * replaces the old one only when the old one signed it (AdditionalRootCertificateCheck),
- * and the store has a size limit. The versions supply their type names and limits (#176).
+ * and the store has a size limit. Deleting has its rules too: not the station's own
+ * certificate, nothing that is not there, and what the version keeps. The versions supply
+ * their type names and limits (#176).
  */
 import type { CertificateHashData } from './ocpp16-messages.js';
 
@@ -76,4 +78,32 @@ export function planInstall<Entry extends StoredCertificate>(
   }
   if (input.full) return { status: 'Rejected' };
   return { status: 'Accepted', installed: [...installed, entry] };
+}
+
+export interface DeleteInput<Entry extends StoredCertificate> {
+  installed: readonly Entry[];
+  /** Whether a certificate (PEM) has the hash data of the request. */
+  matches(certificate: string): boolean;
+  /** The station's own certificate (PEM): it cannot be deleted with OCPP (M04.FR.05, M04.FR.06). */
+  own: string | undefined;
+  /** Whether the version refuses to delete this one (a CSMS root it still needs). */
+  keeps(found: Entry): boolean;
+}
+
+export type DeletePlan<Entry> =
+  { status: 'Failed' | 'NotFound' } | { status: 'Accepted'; installed: Entry[]; deleted: Entry };
+
+/** What deleting a certificate does to the store, or why it does not. */
+export function planDelete<Entry extends StoredCertificate>(
+  input: DeleteInput<Entry>,
+): DeletePlan<Entry> {
+  if (input.own !== undefined && input.matches(input.own)) return { status: 'Failed' };
+  const found = input.installed.find((c) => input.matches(c.certificate));
+  if (found === undefined) return { status: 'NotFound' };
+  if (input.keeps(found)) return { status: 'Failed' };
+  return {
+    status: 'Accepted',
+    installed: input.installed.filter((c) => c !== found),
+    deleted: found,
+  };
 }

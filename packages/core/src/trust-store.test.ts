@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CertificateHashData } from './ocpp16-messages.js';
-import { planInstall, type StoredCertificate } from './trust-store.js';
+import { planDelete, planInstall, type StoredCertificate } from './trust-store.js';
 
 const hash = (serial: string): CertificateHashData => ({
   hashAlgorithm: 'SHA256',
@@ -80,5 +80,37 @@ describe('planInstall', () => {
       status: 'Accepted',
       installed: [root('A')],
     });
+  });
+});
+
+describe('planDelete', () => {
+  const store = [root('R1'), other('O1'), other('O2')];
+  const base = {
+    installed: store,
+    own: 'OWN',
+    keeps: (found: Entry) => found.certificateType === 'Root',
+  };
+  const only = (pem: string) => (certificate: string) => certificate === pem;
+
+  it('removes the certificate that has the hash data, and says which', () => {
+    const plan = planDelete({ ...base, matches: only('O1') });
+    expect(plan).toEqual({
+      status: 'Accepted',
+      installed: [store[0], store[2]],
+      deleted: store[1],
+    });
+  });
+
+  it('is NotFound for a certificate that is not there', () => {
+    expect(planDelete({ ...base, matches: only('X') })).toEqual({ status: 'NotFound' });
+  });
+
+  it("fails for the station's own certificate, even when it is not in the store", () => {
+    expect(planDelete({ ...base, matches: only('OWN') })).toEqual({ status: 'Failed' });
+  });
+
+  it('fails for what the version keeps, and keeps the store as it was', () => {
+    expect(planDelete({ ...base, matches: only('R1') })).toEqual({ status: 'Failed' });
+    expect(store).toHaveLength(3);
   });
 });

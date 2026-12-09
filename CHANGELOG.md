@@ -4,6 +4,10 @@ Every user-visible change to ocpp-mimic is listed here, newest first. The format
 
 ## [Unreleased]
 
+### Changed
+
+- The 1.6 and 2.x firmware updates (UpdateFirmware and SignedUpdateFirmware) share one download, verify and install pipeline, and both versions share the delete rules of the certificate store. Nothing changes for a station or its CSMS; a fix to the pipeline is made once.
+
 ## [0.6.1] - 2026-12-10
 
 ### Added
