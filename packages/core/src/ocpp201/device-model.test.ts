@@ -9,7 +9,7 @@ import {
   variableKey,
   type VariableDefinition,
 } from './device-model.js';
-import { standardVariables } from './standard-variables.js';
+import { sharedDefinitions, standardVariables } from './standard-variables.js';
 
 const standard = standardVariables({ connectors: 2, features: ['Core'], offeredW: 11_000 });
 const model = (
@@ -177,6 +177,58 @@ describe('GetVariables and SetVariables', () => {
     expect(second.get('OCPPCommCtrlr', 'WebSocketPingInterval')).toBe('30');
     // Constants are not restored.
     expect(second.get('DeviceDataCtrlr', 'ItemsPerMessage:GetReport')).toBe('20');
+  });
+});
+
+describe('shared definitions and saved values (#180)', () => {
+  const input = { connectors: 2, features: ['Core'], offeredW: 11_000 } as const;
+
+  it('gives stations of one configuration the same definitions, and others their own', () => {
+    const a = sharedDefinitions(input, undefined);
+    const b = sharedDefinitions({ ...input, features: ['Core'] }, undefined);
+    const other = sharedDefinitions(input, { OCPPCommCtrlr: { HeartbeatInterval: 45 } });
+    if (!a.ok || !b.ok || !other.ok) throw new Error('definitions did not apply');
+    expect(b.definitions).toBe(a.definitions);
+    expect(other.definitions).not.toBe(a.definitions);
+    const value = (definitions: typeof a.definitions) =>
+      createDeviceModel({ definitions }).get('OCPPCommCtrlr', 'HeartbeatInterval');
+    expect(value(a.definitions)).toBe('300');
+    expect(value(other.definitions)).toBe('45');
+    // A station changing a value does not change what the others see.
+    const mine = createDeviceModel({ definitions: a.definitions });
+    mine.setVariables([
+      { component: comm, variable: { name: 'HeartbeatInterval' }, attributeValue: '99' },
+    ]);
+    expect(value(a.definitions)).toBe('300');
+  });
+
+  it('does not keep a failed set of overrides', () => {
+    const bad = { OCPPCommCtrlr: { HeartbeatInterval: 'soon' } };
+    expect(sharedDefinitions(input, bad).ok).toBe(false);
+    expect(sharedDefinitions(input, bad).ok).toBe(false);
+  });
+
+  it('saves only the values that differ from their defaults', () => {
+    const dm = model();
+    expect(dm.persistentValues()).toEqual({});
+    dm.setVariables([
+      { component: comm, variable: { name: 'HeartbeatInterval' }, attributeValue: '45' },
+    ]);
+    expect(dm.persistentValues()).toEqual({ 'OCPPCommCtrlr/HeartbeatInterval/Actual': '45' });
+    // Back at the default, nothing is saved, and a restart still finds the default.
+    dm.setVariables([
+      { component: comm, variable: { name: 'HeartbeatInterval' }, attributeValue: '300' },
+    ]);
+    expect(dm.persistentValues()).toEqual({});
+  });
+
+  it('still saves a value a persona set, so a restart keeps it (saved values win)', () => {
+    const dm = model({ OCPPCommCtrlr: { WebSocketPingInterval: 45 } });
+    expect(dm.persistentValues()).toEqual({ 'OCPPCommCtrlr/WebSocketPingInterval/Actual': '45' });
+    dm.setVariables([
+      { component: comm, variable: { name: 'WebSocketPingInterval' }, attributeValue: '30' },
+    ]);
+    expect(dm.persistentValues()).toEqual({ 'OCPPCommCtrlr/WebSocketPingInterval/Actual': '30' });
   });
 });
 

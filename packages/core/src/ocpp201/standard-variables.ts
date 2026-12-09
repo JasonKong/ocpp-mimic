@@ -9,7 +9,13 @@ import { SUPPORTED_MEASURANDS } from '../meter.js';
 import { OCPP21_ID_TOKEN_TYPES } from '../ocpp21/constants.js';
 import { PAYMENT_DETAILS, TOTP_VERSIONS, WEB_PAYMENT_PARAMETERS } from '../ocpp21/payment.js';
 import { VEHICLE_MEASURANDS } from '../ocpp21/iso15118-20.js';
-import type { AttributeDefinition, VariableDataType, VariableDefinition } from './device-model.js';
+import {
+  applyOverrides,
+  type AttributeDefinition,
+  type DeviceModelOverrides,
+  type VariableDataType,
+  type VariableDefinition,
+} from './device-model.js';
 import type { ComponentType } from './messages.js';
 
 export interface StandardVariablesInput {
@@ -499,4 +505,31 @@ export function standardVariables(input: StandardVariablesInput): VariableDefini
     }
   }
   return out;
+}
+
+/**
+ * The definitions of a station, shared by the stations of one persona: a Device Model
+ * keeps only its values per station, so a thousand stations of a persona hold one set of
+ * about a hundred definitions rather than a thousand (#180). The set is never changed once
+ * built. A few sets are kept; a process with many different configurations drops the oldest.
+ */
+const SHARED_DEFINITIONS_MAX = 64;
+const sharedSets = new Map<string, ReturnType<typeof applyOverrides>>();
+
+export function sharedDefinitions(
+  input: StandardVariablesInput,
+  overrides: DeviceModelOverrides | undefined,
+): ReturnType<typeof applyOverrides> {
+  const key = JSON.stringify([input, overrides ?? null]);
+  const known = sharedSets.get(key);
+  if (known !== undefined) return known;
+  const built = applyOverrides(standardVariables(input), overrides);
+  if (built.ok) {
+    if (sharedSets.size >= SHARED_DEFINITIONS_MAX) {
+      const oldest = sharedSets.keys().next();
+      if (oldest.done !== true) sharedSets.delete(oldest.value);
+    }
+    sharedSets.set(key, built);
+  }
+  return built;
 }

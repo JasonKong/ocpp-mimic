@@ -11,6 +11,7 @@ Every user-visible change to ocpp-mimic is listed here, newest first. The format
 ### Changed
 
 - An ISO 15118-20 EV in scheduled control now waits for the CSMS's charging profile: after NotifyEVChargingNeeds is answered with Accepted or Processing, the station holds the EV back until a TxProfile for the transaction arrives, or ISO15118Ctrlr.NotificationMaxDelay has passed and it charges with the limits in force (K18.FR.03, .05, .08). The built-in CSMS sends that profile, at the EV's maximum power; a CSMS under test that answers Accepted and sends none now delays the charge by NotificationMaxDelay.
+- 2.x stations of one persona share one set of Device Model definitions, and a Device Model value still at its standard default is no longer saved to `--store` (a value a persona set still is). On 1,000 stations of `load-ac-2.0.1` this lowered the heap floor from 141 MB to 109 MB and made the state database 45 % smaller. Existing saved states load as before.
 
 ## [0.6.0] - 2026-11-30
 

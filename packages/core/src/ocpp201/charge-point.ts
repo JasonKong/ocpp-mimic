@@ -96,7 +96,6 @@ import { chargingNeeds } from './charging-needs.js';
 import { chargingNeeds21, vehicleReadings } from '../ocpp21/iso15118-20.js';
 import { speaksIso15118, type EvProfile } from '../ev.js';
 import {
-  applyOverrides,
   componentKey,
   createDeviceModel,
   parseComponentKey,
@@ -145,7 +144,7 @@ import {
   CERTIFICATE_ENTRIES_MAX,
   CHARGING_PROFILES_MAX,
   LOCAL_LIST_SIZE,
-  standardVariables,
+  sharedDefinitions,
 } from './standard-variables.js';
 import { chargingState, parseTxPoints, startPoint, stopPoint } from './transaction.js';
 import { connectorStatus201, stationStatus201, type ConnectorStatus201 } from './status.js';
@@ -587,13 +586,13 @@ export function createChargePoint201(options: ChargePoint201Options): ChargePoin
 
   // ---- Device Model ---------------------------------------------------------
 
-  const applied = applyOverrides(
-    standardVariables({
+  const applied = sharedDefinitions(
+    {
       connectors: options.connectors,
       features: options.features ?? ['Core'],
       offeredW,
       ocpp,
-    }),
+    },
     options.deviceModel,
   );
   if (!applied.ok) throw new Error(`deviceModel: ${applied.problems.join('; ')}`);
