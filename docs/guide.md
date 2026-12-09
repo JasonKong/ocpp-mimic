@@ -896,6 +896,8 @@ thresholds:
   sessions: { min: 0.8 }
 ```
 
+`memory.heapGrowth` compares the heap floor of the last 5 minutes with the floor of an earlier 5-minute window. That window starts after minute 10 and only once the number of charging connectors has stopped rising (changed by less than 5 % over the window), so a fleet that is still filling up does not count as a leak; if occupancy never settles in time, minutes 10 to 15 are used. The result and the report say which window was used.
+
 Groups can mix OCPP versions; 2.x groups take `deviceModel` as 1.6 groups take `config`. Write groups in block form as above: the braces of the id's counter break a one-line `{ ... }` map. While it runs, `load` prints a progress line every 10 s. At the end it prints each threshold with its measured value and exits with 1 if any failed.
 
 | Threshold | Meaning |
