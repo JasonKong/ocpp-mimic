@@ -15,14 +15,14 @@ import { sameCertificate } from '../certificates.js';
 import {
   DEFAULT_FIRMWARE_SETTINGS,
   firmwareVersionFrom,
-  isHttpLocation,
   type FileTransfer,
   type FirmwareSettings,
 } from '../firmware.js';
 import type { RpcOutcome } from '../rpc.js';
 import { createCsrFlow } from '../csr-flow.js';
-import { createLogUpload, withRetries as retryTransfer } from '../transfer-flows.js';
-import { planInstall } from '../trust-store.js';
+import { createLogUpload } from '../transfer-flows.js';
+import { planDelete, planInstall } from '../trust-store.js';
+import { runFirmwarePipeline } from '../firmware-flow.js';
 import {
   SECURITY_LOG_LENGTH,
   securityLogContent,
@@ -422,12 +422,6 @@ export function createSecurity201(options: Security201Options): Security201 {
     return sent ?? Promise.resolve(undefined);
   }
 
-  const withRetries = (
-    attempt: () => Promise<boolean>,
-    retries: number | undefined,
-    intervalS: number | undefined,
-  ) => retryTransfer(delay, attempt, retries, intervalS);
-
   async function runFirmwareUpdate(request: Ocpp21RequestOf<'UpdateFirmware'>): Promise<void> {
     const current = { requestId: request.requestId, cancelled: false };
     update = current;
@@ -438,58 +432,63 @@ export function createSecurity201(options: Security201Options): Security201 {
       firmwareStatus = 'Idle';
       if (update === current) update = undefined;
     };
-    const waitUntil = async (at: string | undefined, scheduled: FirmwareStatusEnumType) => {
-      const ms = at === undefined ? 0 : Date.parse(at) - now();
-      if (ms > 0) {
-        void reportFirmware(scheduled, requestId);
-        await delay(ms);
-      }
-    };
-    await waitUntil(firmware.retrieveDateTime, 'DownloadScheduled');
-    if (current.cancelled) return;
-    void reportFirmware('Downloading', requestId);
-    let image: Uint8Array | undefined;
-    const downloaded = await withRetries(
-      async () => {
-        if (current.cancelled) return true;
-        if (options.transfer !== undefined && isHttpLocation(firmware.location)) {
-          image = await options.transfer.download(firmware.location);
-          return image !== undefined;
-        }
-        await delay(settings.downloadMs);
-        return settings.download === 'succeed';
-      },
-      request.retries,
-      request.retryInterval,
-    );
-    if (current.cancelled) return;
-    if (!downloaded) return finish('DownloadFailed');
-    void reportFirmware('Downloaded', requestId);
     // Signed firmware is checked against its signature (L01.FR.04); unsigned firmware is L02.
-    if (firmware.signature !== undefined && firmware.signingCertificate !== undefined) {
-      const verified =
-        image !== undefined && tools !== undefined
-          ? tools.verifySignature(image, firmware.signature, firmware.signingCertificate)
-          : settings.signature === 'succeed';
-      if (!verified) {
-        finish('InvalidSignature');
-        securityEvent('InvalidFirmwareSignature', firmware.location.slice(0, 200));
-        return;
-      }
-      void reportFirmware('SignatureVerified', requestId);
-    }
-    await waitUntil(firmware.installDateTime, 'InstallScheduled');
-    // Installing waits for the transactions to end (L01.FR.06), scheduled meanwhile (TC_L_15_CS).
-    if (firmwareStatus !== 'InstallScheduled' && options.transactionsRunning?.() === true) {
-      void reportFirmware('InstallScheduled', requestId);
-    }
-    await options.noTransactions();
-    if (current.cancelled) return;
-    void reportFirmware('Installing', requestId);
-    await delay(settings.installMs);
-    if (current.cancelled) return;
-    if (settings.install === 'fail') return finish('InstallationFailed');
-    if (settings.installVerification === 'fail') return finish('InstallVerificationFailed');
+    const { signature, signingCertificate } = firmware;
+    const signed = signature !== undefined && signingCertificate !== undefined;
+    const result = await runFirmwarePipeline({
+      delay,
+      now,
+      settings,
+      transfer: options.transfer,
+      location: firmware.location,
+      retries: request.retries,
+      retryInterval: request.retryInterval,
+      retrieveDateTime: firmware.retrieveDateTime,
+      installDateTime: firmware.installDateTime,
+      ...(signed && {
+        verifySignature: (image: Uint8Array | undefined) =>
+          image !== undefined && tools !== undefined
+            ? tools.verifySignature(image, signature, signingCertificate)
+            : settings.signature === 'succeed',
+      }),
+      checkInstallVerification: true,
+      noTransactions: options.noTransactions,
+      cancelled: () => current.cancelled,
+      on(event) {
+        switch (event) {
+          case 'downloadScheduled':
+            return void reportFirmware('DownloadScheduled', requestId);
+          case 'downloading':
+            return void reportFirmware('Downloading', requestId);
+          case 'downloadFailed':
+            return finish('DownloadFailed');
+          case 'downloaded':
+            return void reportFirmware('Downloaded', requestId);
+          case 'invalidSignature':
+            finish('InvalidSignature');
+            securityEvent('InvalidFirmwareSignature', firmware.location.slice(0, 200));
+            return;
+          case 'signatureVerified':
+            return void reportFirmware('SignatureVerified', requestId);
+          case 'installScheduled':
+            return void reportFirmware('InstallScheduled', requestId);
+          case 'waitingForTransactions':
+            // Installing waits for the transactions to end (L01.FR.06), scheduled meanwhile
+            // (TC_L_15_CS).
+            if (firmwareStatus !== 'InstallScheduled' && options.transactionsRunning?.() === true) {
+              void reportFirmware('InstallScheduled', requestId);
+            }
+            return;
+          case 'installing':
+            return void reportFirmware('Installing', requestId);
+          case 'installationFailed':
+            return finish('InstallationFailed');
+          case 'installVerificationFailed':
+            return finish('InstallVerificationFailed');
+        }
+      },
+    });
+    if (result !== 'installed') return;
     firmwareVersion = firmwareVersionFrom(firmware.location, firmwareVersion);
     // The new firmware reports Installed after the reboot (L01.FR.32 a).
     installedPendingReport = requestId;
@@ -583,20 +582,20 @@ export function createSecurity201(options: Security201Options): Security201 {
       if (tools === undefined || options.behaviour?.().failCertificates === true) {
         return { status: 'Failed' };
       }
-      const matches = sameAs(request.certificateHashData);
-      // The station's own certificate cannot be deleted with OCPP (M04.FR.06).
-      if (own !== undefined && matches(own.certificate)) return { status: 'Failed' };
-      const found = installed.find((c) => matches(c.certificate));
-      if (found === undefined) return { status: 'NotFound' };
-      // The last CSMS root stays while the profile in use needs it (M04.FR.03 allows refusing).
-      if (
-        found.certificateType === 'CSMSRootCertificate' &&
-        rootsOf('CSMSRootCertificate').length === 1 &&
-        slotOf(currentSlot()).securityProfile >= 2
-      ) {
-        return { status: 'Failed' };
-      }
-      installed = installed.filter((c) => c !== found);
+      const plan = planDelete({
+        installed,
+        matches: sameAs(request.certificateHashData),
+        // The station's own certificate cannot be deleted with OCPP (M04.FR.06).
+        own: own?.certificate,
+        // The last CSMS root stays while the profile in use needs it (M04.FR.03 allows refusing).
+        keeps: (found) =>
+          found.certificateType === 'CSMSRootCertificate' &&
+          rootsOf('CSMSRootCertificate').length === 1 &&
+          slotOf(currentSlot()).securityProfile >= 2,
+      });
+      if (plan.status !== 'Accepted') return { status: plan.status };
+      const found = plan.deleted;
+      installed = plan.installed;
       if (found.certificateType === 'CSMSRootCertificate' && found.certificate === fallbackRoot) {
         fallbackRoot = undefined;
         usingFallbackRoot = false;
