@@ -33,7 +33,7 @@ Or with Docker, for linux/amd64 and linux/arm64:
 
 ```bash
 export OCPP_MIMIC_API_TOKEN="$(openssl rand -hex 24)"
-docker run --rm -p 127.0.0.1:7300:7300 -e OCPP_MIMIC_API_TOKEN ghcr.io/jasonkong/ocpp-mimic:0.6.0
+docker run --rm -p 127.0.0.1:7300:7300 -e OCPP_MIMIC_API_TOKEN ghcr.io/jasonkong/ocpp-mimic:0.6.1
 ```
 
 The [user guide](docs/guide.md) starts from there. The rest of this page is for working on ocpp-mimic itself.
