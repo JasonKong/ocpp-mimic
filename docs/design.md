@@ -493,7 +493,7 @@ It passes when all of these hold:
 | Back online after each fleet event | every station within 120 s |
 | Scheduled work late (heartbeats, meter samples, usage events, retries) | p99 under 1 s, never over 5 s |
 | Engine event-loop delay | p99 under 100 ms |
-| Engine memory | RSS under 2 GB; the heap floor of the last 5 minutes at most 10 % above the floor of minutes 10 to 15 |
+| Engine memory | RSS under 2 GB; the heap floor of the last 5 minutes at most 10 % above the floor of a 5-minute window that starts after minute 10, once the charging connectors have stopped rising (#133) |
 | CALL timeouts, CALLERRORs and schema violations, either side | none |
 | Sessions | at least 80 % of the expected number; every started transaction stopped or still running at the end |
 
@@ -796,7 +796,7 @@ M4's exit criterion is met. The second run of the soak workflow on main ([436559
 - RSS at most 243 MB, heap growth 9.0 %
 - 1,501 sessions against 1,383 expected
 
-The heap growth follows the number of active sessions while the fleet fills up; #133 makes that check start once occupancy is steady.
+The heap growth follows the number of active sessions while the fleet fills up. Done (T165, #133): a run samples the charging connectors with the memory every 5 s, and the first heap window starts at the first sample from minute 10 (or a quarter of a shorter run) on where the number changed by less than 5 % over one window, so a fleet still filling up is not compared. If no such start leaves room before the last window, the fixed window (minutes 10 to 15) is used. The threshold result and the report say which window was used and why (`engine.heapWindow` in the report: the window in seconds and its basis, `steady` or `fixed`). The logic is `heapWindows` in `engine/src/load/heap-window.ts`.
 
 **Where the files go**
 

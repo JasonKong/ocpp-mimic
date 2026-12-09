@@ -25,6 +25,13 @@ import type { FleetEvent } from '../fleet.js';
 import type { MetricsSummary } from '../metrics.js';
 import type { OtlpOptions } from '../otlp.js';
 import type { StationDefinition } from '../state-store.js';
+import {
+  describeWindow,
+  heapFloor,
+  heapWindows,
+  type HeapSample,
+  type HeapWindows,
+} from './heap-window.js';
 
 export interface LoadRunOptions {
   plan: LoadPlan;
@@ -88,6 +95,8 @@ export interface LoadReport {
     cpuMeanPercent: number;
     rssMaxMb: number;
     heapFloorMb: { warm: number; end: number };
+    /** The windows the heap floors came from (seconds since the start), and how the first was chosen. */
+    heapWindow: { warm: [number, number]; end: number; basis: 'steady' | 'fixed' };
     eventLoopDelayMs: { p99: number; max: number };
   };
   metrics: MetricsSummary;
@@ -213,11 +222,18 @@ export async function runLoadPlan(options: LoadRunOptions): Promise<LoadReport> 
     const rampEnd =
       started + (plan.rampUp === false ? 0 : (definitions.length / plan.rampUp.rate) * 1000);
 
-    // Memory samples every 5 s, for the RSS peak and heap floors.
-    const memory: { at: number; rss: number; heap: number }[] = [];
+    // Memory samples every 5 s, for the RSS peak and heap floors, with the connectors
+    // charging then: the heap is compared once occupancy has stopped rising (#133).
+    const memory: (HeapSample & { rss: number })[] = [];
     const sampleMemory = () => {
       const { rss, heapUsed } = process.memoryUsage();
-      memory.push({ at: Date.now() - started, rss, heap: heapUsed });
+      const m = engine?.metrics.summary();
+      memory.push({
+        at: Date.now() - started,
+        rss,
+        heap: heapUsed,
+        charging: m === undefined ? 0 : chargingConnectors(m),
+      });
     };
     sampleMemory();
     const memoryTimer = setInterval(sampleMemory, 5000);
@@ -268,11 +284,7 @@ export async function runLoadPlan(options: LoadRunOptions): Promise<LoadReport> 
           if (m === undefined) return;
           const elapsed = Math.round((Date.now() - started) / 1000);
           const sessions = [...perGroup.values()].reduce((sum, g) => sum + g.sessions, 0);
-          // 1.6 Charging and SuspendedEV; a 2.0.1 connector in use reports Occupied.
-          const charging =
-            (m.connectors.Charging ?? 0) +
-            (m.connectors.SuspendedEV ?? 0) +
-            (m.connectors.Occupied ?? 0);
+          const charging = chargingConnectors(m);
           progress(
             `[${String(Math.floor(elapsed / 60)).padStart(2, '0')}:${String(elapsed % 60).padStart(2, '0')}] ` +
               `${m.stations.connected ?? 0}/${definitions.length} online, ${charging} charging, ` +
@@ -323,12 +335,9 @@ export async function runLoadPlan(options: LoadRunOptions): Promise<LoadReport> 
       };
     });
 
-    const warmEnd = Math.min(600_000, durationMs / 4);
-    const window = Math.min(300_000, durationMs / 8);
-    const floor = (from: number, to: number) =>
-      Math.min(...memory.filter((s) => s.at >= from && s.at <= to).map((s) => s.heap), Infinity);
-    const heapWarm = floor(warmEnd, warmEnd + window);
-    const heapEnd = floor(durationMs - window, Infinity);
+    const heapWindow = heapWindows(memory, durationMs);
+    const heapWarm = heapFloor(memory, heapWindow.warm);
+    const heapEnd = heapFloor(memory, heapWindow.end);
     const loopP99 = round(Math.max(0, loop.percentile(99) / 1e6 - LOOP_RESOLUTION_MS));
     const loopMax = round(Math.max(0, loop.max / 1e6 - LOOP_RESOLUTION_MS));
     const rssMax = Math.max(...memory.map((s) => s.rss));
@@ -343,6 +352,7 @@ export async function runLoadPlan(options: LoadRunOptions): Promise<LoadReport> 
       rssMax,
       heapWarm,
       heapEnd,
+      heapWindow,
       groups,
     });
     return {
@@ -359,6 +369,11 @@ export async function runLoadPlan(options: LoadRunOptions): Promise<LoadReport> 
         cpuMeanPercent: round(((cpu.user + cpu.system) / 1e6 / elapsedS) * 100),
         rssMaxMb: mb(rssMax),
         heapFloorMb: { warm: mb(heapWarm), end: mb(heapEnd) },
+        heapWindow: {
+          warm: [round(heapWindow.warm.from / 1000), round(heapWindow.warm.to / 1000)],
+          end: round(heapWindow.end.from / 1000),
+          basis: heapWindow.basis,
+        },
         eventLoopDelayMs: { p99: loopP99, max: loopMax },
       },
       metrics,
@@ -381,10 +396,15 @@ interface Measured {
   rssMax: number;
   heapWarm: number;
   heapEnd: number;
+  heapWindow: HeapWindows;
   groups: { sessions: number; expectedSessions: number }[];
 }
 
 const seconds = (ms: number) => `${round(ms / 1000)} s`;
+
+/** Connectors in use: 1.6 Charging and SuspendedEV; a 2.x connector in use reports Occupied. */
+const chargingConnectors = (m: MetricsSummary) =>
+  (m.connectors.Charging ?? 0) + (m.connectors.SuspendedEV ?? 0) + (m.connectors.Occupied ?? 0);
 
 /** Each threshold the plan sets, with what was measured. */
 export function judge(plan: LoadPlan, m: Measured): ThresholdResult[] {
@@ -469,7 +489,11 @@ export function judge(plan: LoadPlan, m: Measured): ThresholdResult[] {
     add(
       'memory heapGrowth',
       `heap floor at the end <= ${round(t.memory.heapGrowth * 100)} % above the floor after warm-up`,
-      `${mb(m.heapWarm)} -> ${mb(m.heapEnd)} MB (${round(growth * 100)} %)`,
+      `${mb(m.heapWarm)} -> ${mb(m.heapEnd)} MB (${round(growth * 100)} %); ` +
+        `first window ${describeWindow(m.heapWindow.warm)}, ` +
+        (m.heapWindow.basis === 'steady'
+          ? 'once the charging connectors had stopped rising'
+          : 'fixed: the charging connectors never settled early enough'),
       growth <= t.memory.heapGrowth,
     );
   }

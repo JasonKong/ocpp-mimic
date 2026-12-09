@@ -77,7 +77,7 @@ export function reportMarkdown(report: LoadReport): string {
     '',
     '## Engine',
     '',
-    `CPU ${report.engine.cpuMeanPercent} % of a core on average; RSS up to ${report.engine.rssMaxMb} MB; heap floor ${report.engine.heapFloorMb.warm} MB after warm-up, ${report.engine.heapFloorMb.end} MB at the end; event-loop delay p99 ${report.engine.eventLoopDelayMs.p99} ms, max ${report.engine.eventLoopDelayMs.max} ms; late work p99 ${m.lateWork.p99} ms, max ${m.lateWork.max} ms.`,
+    `CPU ${report.engine.cpuMeanPercent} % of a core on average; RSS up to ${report.engine.rssMaxMb} MB; heap floor ${report.engine.heapFloorMb.warm} MB after warm-up (from ${report.engine.heapWindow.warm[0]} s, ${report.engine.heapWindow.basis === 'steady' ? 'once the charging connectors had stopped rising' : 'fixed window'}), ${report.engine.heapFloorMb.end} MB at the end; event-loop delay p99 ${report.engine.eventLoopDelayMs.p99} ms, max ${report.engine.eventLoopDelayMs.max} ms; late work p99 ${m.lateWork.p99} ms, max ${m.lateWork.max} ms.`,
     '',
     `Frames: ${m.frames.sent} sent, ${m.frames.received} received. Connections: ${m.connections.opened} opened, ${m.connections.failed} failed. Disconnects: ${
       Object.entries(m.disconnects)
