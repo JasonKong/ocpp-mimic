@@ -1020,7 +1020,7 @@ M5's exit criterion is met: the CitrineOS workflow passed the full 2.0.1 suite o
   - A 2.0.1 station can be added, charged and inspected from the Web UI.
 
 Follow-ups, outside any milestone:
-- #176: shared modules for both versions' certificate, firmware and log flows.
+- #176: shared modules for both versions' certificate, firmware and log flows. Done in part (T164): the retry loop of a transfer and the log upload with its cancel (`transfer-flows.ts`), the CSR and its back-off resending (`csr-flow.ts`) and the install rules of the trust store (`trust-store.ts`) are shared by the 1.6 charge point and the 2.x security part, each of which keeps its message shapes, statuses and settings. Behaviour is unchanged; where the two differ on purpose they still do (a rejected CertificateSigned keeps the CSR on 1.6 and drops it on 2.x, and 1.6 never deletes a CentralSystemRootCertificate). Left: the download, verify and install pipeline of firmware updates and the delete rules of the store, which are woven into each version's states.
 - #177: Unavailable EVSEs while a 2.0.1 installation waits, and refusing unsigned updates.
 - #178: the security-profile test cases against CitrineOS.
 - #179: behaviour switches for the failures some CSMS tests need.
