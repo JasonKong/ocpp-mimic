@@ -768,7 +768,7 @@ thresholds:
 **已实现：校准（T53）**
 
 - `core/src/calibrate.ts` 从一个或多个桩的日志推导：出现最多的 BootNotification 字段（厂商、型号、固件、电表类型；不含序列号）；连接器数量；最近一次 GetConfiguration 回答中的配置（模拟器认识的键、可接受的值，不含 AuthorizationKey）；HeartbeatInterval 和 MeterValueSampleInterval（间隔中位数，电表值只取交易中的周期采样；超过中位数三倍的间隔，例如断线，排除在外）；采样的测量项；`power.offeredW`（Power.Offered 的 p95，没有时用 Power.Active.Import）；`timing.commandDelays` 和 `timing.actionDelay`（从 TriggerMessage、RemoteStopTransaction、ChangeAvailability 到它们要求的消息，persona 的延迟作用在这里而不是回答上）；`timing.startTransactionDelay`（从 Authorize 回答到 StartTransaction）；重置停机时间（从 Reset 到下一次 BootNotification）；故障目录；以及使用模型的到达频率（每个空闲连接器小时的充电次数）、停留时长（p10 到 p90）、结束方式和被拒卡的比例。
-- 每个值都列出样本数和 p10 到 p90 的范围；少于 3 个样本时不推导，并在报告中说明原因。EV 参数暂不推导：日志很少包含 SoC，persona 的 EV 保持不变。
+- 每个值都列出样本数和 p10 到 p90 的范围；少于 3 个样本时不推导，并在报告中说明原因。EV 配置从至少有两个 SoC 样本的会话推导（T166，#127；`core/src/calibrate-evs.ts`）。每个会话推导：初始 SoC（第一个样本，所以会比真实值高出大约一个采样间隔的变化）；容量（取第一个和最后一个同时带 SoC 和电能读数的样本，用这段时间的电量除以 SoC 变化，SoC 变化至少 2 个百分点；SoC 样本是整数百分比，所以容量只能准到几个百分点）；Power.Active.Import 的最大值；相数（有相别的电流里用到 L2 或 L3 就是三相，只有 L1 就是单相，电流不带相别时用 功率÷电压÷电流 来估算）。然后聚类：先按相数分，再按容量（相差超过 15% 就另起一类），同一容量里再按最大功率（相差超过 25% 就另起一类）；不足 3 个会话的一组并入最近的一类，最多保留 4 个配置。每个配置以容量和相数命名（`ev-77kwh-3p`），取其会话的中位数，并列出会话数和容量的 p10 到 p90；如果推导出了使用模型，各配置所占的比例作为权重写进使用模型的 `evs`。日志里没有电流时按三相处理，报告里会注明。对模拟器自己 persona 的日志（40 kWh 单相、77 kWh 三相）运行，推导出 41.1 和 73.3 kWh，功率和相数完全一致。不推导：`targetSoc`、`taperSoc` 和 `communication`。
 - `ocpp-mimic calibrate <log>... [--station <id>]... [--name <id>] [--extends <persona>] [-o <persona.yaml>] [--report <report.md>]` 写出 persona（默认继承 generic-1.6），文件头注明来源。
 - 测试通过场景 runner 用一个参数有明显特征的 persona（两个连接器、2 秒间隔、11 kW、300 毫秒动作延迟、800 毫秒启动延迟、一个故障、一个使用模型）录下日志，校准结果在 10% 或 150 毫秒以内还原这些值；结果可以作为 persona 加载。
 
@@ -1759,7 +1759,7 @@ M10 之后确定：M11 不开新的功能方向，而是从 M4 到 M7 留下的 
 
 行为变化会写进 changelog：回放默认先 boot（T137）；超过 200 个桩时 `serve` 每个桩保留的记录变少（T140）；能量倍率下 `departureMinutes` 按模拟时间计（T134）。
 
-以后再做：从日志校准 EV 配置（#127），安全方面的 follow-up（#92 到 #96、#177、#178），以及规模和维护方面的（#133、#176）。
+以后再做：安全方面的 follow-up（#92 到 #96、#177、#178），以及规模和维护方面的（#176）。
 
 **验收通过（M11）**
 
