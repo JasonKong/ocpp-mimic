@@ -1003,6 +1003,8 @@ ocpp-mimic replay incident.jsonl --station SIM-0042 --csms ws://127.0.0.1:8081 -
 
 `ocpp-mimic calibrate <log>...` derives a persona from logs of stations of one model: boot fields, connectors, configuration or Device Model values, intervals, measurands, offered power, timing, faults, EV profiles and the usage model. Each value comes with its sample count; values with fewer than 3 samples are reported as not derived.
 
+EV profiles need transactions whose meter values carry the `SoC` measurand (at least two samples a transaction), and give a better result with `Energy.Active.Import.Register`, `Power.Active.Import` and `Current.Import` as well. For each transaction `calibrate` works out the initial SoC, the capacity (the energy delivered over the SoC change), the maximum power and the phases, then groups the cars into at most four profiles named for their capacity and phases (`ev-77kwh-3p`), each with its session count, and writes their shares as the usage model's `evs` weights. SoC is reported in whole percents, so a capacity is good to a few percent, and the initial SoC is the first sample, a little above the car's real one. A log without currents gets three phases, and the report says so. `targetSoc`, `taperSoc` and `communication` are not derived.
+
 ```bash
 ocpp-mimic calibrate masked.jsonl --name vendorx-ac7 -o vendorx-ac7.yaml --report calibration.md
 ```

@@ -7,6 +7,7 @@ Every user-visible change to ocpp-mimic is listed here, newest first. The format
 ### Added
 
 - **ISO15118Ctrlr variables on 2.1 stations**: NotificationMaxDelay (default 30 s), ServiceRenegotiationSupport, SupportedProviders, MaxPriceElements and ProtocolSupported.
+- **`ocpp-mimic calibrate` derives EV profiles**: from the transactions of a log with at least two `SoC` samples it works out each car's initial SoC, capacity (the energy delivered over the SoC change), maximum power and phases, groups the cars into at most four profiles (named like `ev-77kwh-3p`, each with its session count) and writes their shares as the usage model's `evs` weights. Before, the persona's `evs` were left as they were.
 
 ### Changed
 

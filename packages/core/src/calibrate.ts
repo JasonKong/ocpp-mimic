@@ -6,6 +6,7 @@
  * extends generic-2.0.1, with Device Model values instead of configuration
  * keys (from the station's NotifyReport, when the log has one).
  */
+import { clusterEvs, evOfSession, type MeterEntry } from './calibrate-evs.js';
 import { createConfig, STANDARD_CONFIG_KEYS } from './config.js';
 import { logVersions, type LogLine, type LogOcppVersion } from './log-format.js';
 import { ChargePointErrorCodeSchema } from './ocpp16-messages.js';
@@ -542,9 +543,9 @@ export function calibrate(lines: readonly LogLine[], options: CalibrateOptions =
       const stop = stops.find(
         (s) => s.station === start.station && transactionOf(s) === tx && s.at > start.at,
       );
-      return stop === undefined ? undefined : { start, stop, ms: stop.at - start.at };
+      return stop === undefined ? undefined : { start, stop, tx, ms: stop.at - start.at };
     })
-    .filter((s): s is { start: Event; stop: Event; ms: number } => s !== undefined);
+    .filter((s): s is { start: Event; stop: Event; tx: unknown; ms: number } => s !== undefined);
   const durations = sessions.map((s) => s.ms);
   if (durations.length >= MIN_SAMPLES && events.length > 1) {
     const connectors = Math.max(1, Number(persona.connectors ?? 1));
@@ -606,6 +607,63 @@ export function calibrate(lines: readonly LogLine[], options: CalibrateOptions =
       samples: authorizations.length,
     });
     if (persona.usage !== undefined) set('usage.idTags.unknownShare', share);
+  }
+
+  // EV profiles: what each session's SoC, energy, power and current samples say about its car.
+  const meterEntriesOf = (session: { start: Event; stop: Event; tx: unknown }): MeterEntry[] => {
+    const entryOf = (e: Event, meterValue: unknown): MeterEntry[] =>
+      ((meterValue ?? []) as { timestamp?: string; sampledValue?: Payload[] }[]).map((v) => ({
+        at: Date.parse(v.timestamp ?? '') || e.at,
+        values: v.sampledValue ?? [],
+      }));
+    const station = session.start.station;
+    if (is201) {
+      return callsFrom('cp-to-csms', 'TransactionEvent')
+        .filter((e) => e.station === station && transactionOf(e) === session.tx)
+        .flatMap((e) => entryOf(e, payload(e).meterValue));
+    }
+    return [
+      ...callsFrom('cp-to-csms', 'MeterValues')
+        .filter((e) => e.station === station && payload(e).transactionId === session.tx)
+        .flatMap((e) => entryOf(e, payload(e).meterValue)),
+      ...entryOf(session.stop, payload(session.stop).transactionData),
+    ];
+  };
+  const carSessions = sessions
+    .map((session) => evOfSession(meterEntriesOf(session)))
+    .filter((ev) => ev !== undefined);
+  const evClusters = clusterEvs(carSessions, MIN_SAMPLES);
+  if (evClusters === undefined) {
+    derived.push({
+      name: 'evs',
+      samples: carSessions.length,
+      note: 'too few sessions with SoC, energy and power samples',
+    });
+  } else {
+    const profiles = Object.fromEntries(evClusters.clusters.map((c) => [c.name, c.profile]));
+    set('evs', profiles);
+    for (const cluster of evClusters.clusters) {
+      derived.push({
+        name: `evs.${cluster.name}`,
+        value: cluster.profile,
+        samples: cluster.sessions,
+        spread: cluster.capacitySpread,
+        note:
+          `weight ${cluster.weight}; spread is the capacity in kWh` +
+          (evClusters.assumedPhases ? '; phases assumed 3 where the log has no currents' : ''),
+      });
+    }
+    if (persona.usage !== undefined) {
+      const weights = Object.fromEntries(evClusters.clusters.map((c) => [c.name, c.weight]));
+      derived.push({ name: 'usage.evs', value: weights, samples: evClusters.describable });
+      set('usage.evs', weights);
+    } else {
+      derived.push({
+        name: 'usage.evs',
+        samples: evClusters.describable,
+        note: 'no usage model derived, so the profiles have no weights',
+      });
+    }
   }
 
   const bootBlock = persona.boot as Payload | undefined;

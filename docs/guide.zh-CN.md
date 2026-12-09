@@ -1005,6 +1005,8 @@ ocpp-mimic replay incident.jsonl --station SIM-0042 --csms ws://127.0.0.1:8081 -
 
 `ocpp-mimic calibrate <日志>...` 从同一型号桩的日志推导出 persona：启动字段、连接器、配置或 Device Model 取值、各种间隔、测量项、提供功率、时序、故障、EV 配置和使用模型。每个值都附带样本数；样本少于 3 个的值标为未推导。
 
+EV 配置要求交易的电表值里有 `SoC` 测量项（每笔交易至少两个样本），再加上 `Energy.Active.Import.Register`、`Power.Active.Import` 和 `Current.Import` 效果更好。`calibrate` 对每笔交易推导初始 SoC、容量（电量除以 SoC 变化）、最大功率和相数，再把车分成最多四类，以容量和相数命名（`ev-77kwh-3p`），各自附上会话数，并把它们的占比写成使用模型的 `evs` 权重。SoC 上报的是整数百分比，所以容量只能准到几个百分点；初始 SoC 取第一个样本，比车的真实值略高。日志里没有电流时按三相处理，报告里会注明。`targetSoc`、`taperSoc` 和 `communication` 不推导。
+
 ```bash
 ocpp-mimic calibrate masked.jsonl --name vendorx-ac7 -o vendorx-ac7.yaml --report calibration.md
 ```

@@ -201,6 +201,94 @@ describe('calibration', () => {
       );
     },
   );
+  it(
+    'gives back the EVs of the persona a log was recorded from (#127)',
+    { timeout: 120_000 },
+    async () => {
+      const dir = await mkdtemp(join(tmpdir(), 'ocpp-mimic-calibrate-evs-'));
+      dirs.push(dir);
+      // Two kinds of car, as many of one as of the other.
+      await writeFile(
+        join(dir, 'calib-evs-1.6.yaml'),
+        `persona: calib-evs-1.6
+extends: generic-1.6
+connectors: 2
+power: { offeredW: 22000 }
+config:
+  MeterValueSampleInterval: 2
+  MeterValuesSampledData: SoC,Energy.Active.Import.Register,Power.Active.Import,Current.Import
+evs:
+  small: { capacityKWh: 40, initialSoc: 20, maxPowerW: 7400, phases: 1 }
+  large: { capacityKWh: 77, initialSoc: 30, maxPowerW: 11000, phases: 3 }
+usage:
+  sessionsPerHour: 1200
+  stay: { min: 7s, max: 9s }
+  steps: { min: 200ms, max: 400ms }
+  evs: { small: 1, large: 1 }
+  stopBy: { card: 1, unplug: 0 }
+  idTags: { unknownShare: 0 }
+`,
+      );
+      const parsed = parseScenario(
+        {
+          name: 'EVs to calibrate',
+          csms: 'builtin',
+          station: {
+            id: 'CAL-EV',
+            persona: 'calib-evs-1.6',
+            usage: true,
+            seed: 3,
+            energyMultiplier: 300,
+          },
+          steps: [{ wait: '60s' }],
+        },
+        'source',
+      );
+      if (!parsed.ok) throw new Error(parsed.errors.join('; '));
+      const logDir = join(dir, 'logs');
+      const result = await runScenario(parsed.scenario, 'source', { personaDirs: [dir], logDir });
+      expect(result.status).toBe('passed');
+      const log = parseLog(await readFile(join(logDir, 'source.jsonl'), 'utf8'));
+
+      const calibration = calibrate(log.lines, { name: 'calibrated-evs' });
+      const p = calibration.persona as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+      const profiles = Object.entries(p.evs as Record<string, any>); // eslint-disable-line @typescript-eslint/no-explicit-any
+      expect(profiles).toHaveLength(2);
+      const near = (value: number, truth: number, share = 0.1) =>
+        Math.abs(value - truth) / truth <= share;
+      const small = profiles.find(([, ev]) => ev.phases === 1)?.[1];
+      const large = profiles.find(([, ev]) => ev.phases === 3)?.[1];
+      expect(near(small.capacityKWh, 40)).toBe(true);
+      expect(near(small.maxPowerW, 7400)).toBe(true);
+      expect(near(large.capacityKWh, 77)).toBe(true);
+      expect(near(large.maxPowerW, 11_000)).toBe(true);
+      // The first SoC sample is a little above the initial SoC, after the first interval.
+      expect(small.initialSoc).toBeGreaterThanOrEqual(20);
+      expect(large.initialSoc).toBeGreaterThanOrEqual(30);
+      // Weights go to the usage model and add up to 1; both kinds are about as common.
+      const weights = Object.values(p.usage.evs as Record<string, number>);
+      expect(weights).toHaveLength(2);
+      expect(weights.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 1);
+      for (const weight of weights) expect(weight).toBeGreaterThan(0.25);
+
+      // Each profile is in the report with its sessions, and the result is a persona ocpp-mimic accepts.
+      expect(calibrationReport(calibration)).toMatch(/\| evs\.ev-\d+kwh-[13]p \|/);
+      const resolved = resolvePersonas([
+        {
+          source: 'generic',
+          data: parse(
+            await readFile(
+              fileURLToPath(new URL('../personas/generic-1.6.yaml', import.meta.url)),
+              'utf8',
+            ),
+          ),
+        },
+        { source: 'calibrated', data: calibration.persona },
+      ]);
+      expect(resolved.errors).toEqual([]);
+    },
+  );
+
   it('gives back the generic 2.0.1 persona from the 2.0.1 sample log', async () => {
     const log = parseLog(await readFile(join(LOGS, 'ocpp201-sessions.yaml-1.jsonl'), 'utf8'));
     const { persona } = calibrate(log.lines);
