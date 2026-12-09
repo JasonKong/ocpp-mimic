@@ -358,6 +358,11 @@ interface Transaction201 {
   /** The reservation it used went to the CSMS. */
   reservationSent?: boolean;
   limitReached?: boolean;
+  /** 2.1: an ISO 15118-20 EV in scheduled control waits for the profile the CSMS promised (K18.FR.03). */
+  profileWait?: boolean;
+  /** 2.1: a TxProfile for the transaction was installed, so there is nothing left to wait for. */
+  profileSeen?: boolean;
+  profileTimer?: TimerHandle | undefined;
   periodicTimer?: TimerHandle | undefined;
   endedTimer?: TimerHandle | undefined;
   limitTimer?: TimerHandle | undefined;
@@ -1067,6 +1072,7 @@ export function createChargePoint201(options: ChargePoint201Options): ChargePoin
       transactions.get(connectorId)?.limitReached !== true &&
       transactions.get(connectorId)?.limitHit === undefined &&
       transactions.get(connectorId)?.resumeHold !== true &&
+      transactions.get(connectorId)?.profileWait !== true &&
       !lockFailed.has(connectorId) &&
       !poweredDown &&
       !evsesDown.has(connectorId)
@@ -2299,6 +2305,7 @@ export function createChargePoint201(options: ChargePoint201Options): ChargePoin
       tx.periodicTimer,
       tx.endedTimer,
       tx.limitTimer,
+      tx.profileTimer,
       tx.transactionLimitTimer,
       tx.costTimer,
       tx.costReportTimer,
@@ -2484,7 +2491,49 @@ export function createChargePoint201(options: ChargePoint201Options): ChargePoin
         log(`EVSE ${connectorId}: the CSMS refused the energy transfer`);
         endTransaction(connectorId, 'AbnormalCondition', 'ReqEnergyTransferRejected');
       }
+      if (status === 'Accepted' || status === 'Processing') waitForProfile(connectorId);
     });
+  }
+
+  /**
+   * In scheduled control the EV gets its schedule from the CSMS's profile: after
+   * Accepted or Processing the station holds the EV back until the TxProfile
+   * arrives (K18.FR.03, .05, .08), or ISO15118Ctrlr.NotificationMaxDelay has
+   * passed, when it charges with the limits in force.
+   */
+  function waitForProfile(connectorId: number): void {
+    const tx = transactions.get(connectorId);
+    const ev = energy.ev(connectorId);
+    if (tx === undefined || tx.profileSeen === true || tx.profileWait === true) return;
+    if (ev === undefined || ev.state.profile.communication !== 'iso15118-20') return;
+    if ((ev.state.profile.controlMode ?? 'ScheduledControl') !== 'ScheduledControl') return;
+    const maxDelay = dmInt('ISO15118Ctrlr', 'NotificationMaxDelay');
+    tx.profileWait = true;
+    log(`EVSE ${connectorId}: waiting for the charging profile (up to ${maxDelay} s)`);
+    tx.profileTimer = later(maxDelay * 1000, () => {
+      tx.profileTimer = undefined;
+      if (tx.profileWait !== true) return;
+      tx.profileWait = false;
+      log(
+        `EVSE ${connectorId}: no charging profile in ${maxDelay} s; charging with the limits in force`,
+      );
+      updatePower(connectorId);
+      changed();
+    });
+    updatePower(connectorId);
+    changed();
+  }
+
+  /** A TxProfile arrived for the transaction: the EV may charge by it. */
+  function profileArrived(connectorId: number): void {
+    const tx = transactions.get(connectorId);
+    if (tx === undefined) return;
+    tx.profileSeen = true;
+    if (tx.profileWait !== true) return;
+    tx.profileWait = false;
+    stopTimer(tx.profileTimer);
+    tx.profileTimer = undefined;
+    log(`EVSE ${connectorId}: the charging profile arrived`);
   }
 
   /** The token of the session ends (card, CSMS, timeout); the stop points decide whether the transaction ends. */
@@ -3273,6 +3322,9 @@ export function createChargePoint201(options: ChargePoint201Options): ChargePoin
         };
       }
       chargingProfiles = result.profiles;
+      if (v21 && request.chargingProfile.chargingProfilePurpose === 'TxProfile') {
+        profileArrived(request.evseId);
+      }
       // The collection is evaluated again (K01.FR.07), after the answer.
       later(0, () => {
         updateAllPowers();

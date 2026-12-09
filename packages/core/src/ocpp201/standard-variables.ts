@@ -233,6 +233,18 @@ export function standardVariables(input: StandardVariablesInput): VariableDefini
   if (input.ocpp === '2.1') {
     // The station's time zone: tariff conditions are in local time (I07.FR.17).
     out.push(variable(clock, 'TimeZone', 'string', rw(''), { maxLimit: 64 }));
+    // ISO 15118-20 (K18, K19): how long the station waits for the charging profile the CSMS
+    // promised before it lets the EV charge with the limits in force, and what it supports.
+    const iso: ComponentType = { name: 'ISO15118Ctrlr' };
+    out.push(
+      variable(iso, 'NotificationMaxDelay', 'integer', rw('30'), { unit: 's', minLimit: 0 }),
+      variable(iso, 'ServiceRenegotiationSupport', 'boolean', ro('false')),
+      variable(iso, 'SupportedProviders', 'string', ro(''), { maxLimit: 512 }),
+      variable(iso, 'MaxPriceElements', 'integer', ro('8')),
+      variable(iso, 'ProtocolSupported', 'MemberList', ro('ISO 15118-20'), {
+        valuesList: 'ISO 15118-2,ISO 15118-20',
+      }),
+    );
   }
 
   if (input.ocpp === '2.1' && input.features.includes('TariffAndCost')) {

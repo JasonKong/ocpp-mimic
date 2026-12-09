@@ -1311,7 +1311,7 @@ M7 确定（#221）。M7 在同一个引擎里、在 1.6J 和 2.0.1 旁边加上
 - 对 ISO 15118-20 的 EV，测量量变量里列出时，Display.\* 和 EnergyRequest.\* 从 EV 模型采样（R-EV-4）；有 Display.RemainingTimeToTargetSOC 和 Display.BatteryEnergyCapacity 时，会话估算直接用它们。
 - NotifyAllowedEnergyTransfer 接受并记录；只充不放时没有什么可切换的。
 - 不做：ISO 15118 证书和 Plug & Charge（同 M5）、NotifyEVChargingSchedule 和发给 EV 的价格表、放电。
-- 已实现（T105）：EV profile 支持 `communication: iso15118-20`、`controlMode`（ScheduledControl 或 DynamicControl）和 `minimumSoc`。`core/src/ocpp21/iso15118-20.ts` 生成 -20 的充电需求：availableEnergyTransfer、controlMode、mobilityNeedsMode EVCC，以及 v2xChargingParameters（最小/最大充电功率，DC 还有电流和电压；目标、最大、最小能量需求和 targetSoC）。它还生成 EV 的 Display.\* 和 EnergyRequest.\* 数值；因为模型里的车充到目标就停，最大 SoC 取目标值；剩余时间用 `msUntilSoc`，按仿真时间计算。2.1 桩在 EV 插着且得到授权后发送 -20 需求；离线时先存着，之后带上 EV 给出需求的时间发送。Rejected 结束事务（AbnormalCondition，ReqEnergyTransferRejected），NoChargingProfile 记日志。需求发出前针对该事务的 TxProfile 以 InvalidMessageSeq 拒绝；这是附录里的码，K18 正文写的 InvalidMessageSequence 超过 20 个字符的长度限制。NotifyAllowedEnergyTransfer 对已知事务回 Accepted（只充电的桩），否则回 Rejected 和 TxNotFound。`changeEvNeeds`（API `POST /api/stations/:id/connectors/:n/ev-needs`、场景步骤）修改目标、离开时间或最低 SoC，并重新发送需求（K20）。车辆 measurand 列在 2.1 的 measurand 变量里，只对 -20 的车采样。2.0.1 桩把 -20 的车当作 ISO 15118-2 上报。会话保存上报的数值；估算采用 Display.BatteryEnergyCapacity、Display.TargetSOC 和 Display.RemainingTimeToTargetSOC（`etaFrom: display`），车辆卡片把它们显示为上报值。暂未实现：ISO15118Ctrlr 的 2.1 变量；收到 Accepted 或 Processing 后桩不等待曲线。`scenarios/regression/ocpp21-vehicle.yaml`（persona `iso15118-20-2.1`）覆盖 K18、K19、K20 和这些 measurand。
+- 已实现（T105）：EV profile 支持 `communication: iso15118-20`、`controlMode`（ScheduledControl 或 DynamicControl）和 `minimumSoc`。`core/src/ocpp21/iso15118-20.ts` 生成 -20 的充电需求：availableEnergyTransfer、controlMode、mobilityNeedsMode EVCC，以及 v2xChargingParameters（最小/最大充电功率，DC 还有电流和电压；目标、最大、最小能量需求和 targetSoC）。它还生成 EV 的 Display.\* 和 EnergyRequest.\* 数值；因为模型里的车充到目标就停，最大 SoC 取目标值；剩余时间用 `msUntilSoc`，按仿真时间计算。2.1 桩在 EV 插着且得到授权后发送 -20 需求；离线时先存着，之后带上 EV 给出需求的时间发送。Rejected 结束事务（AbnormalCondition，ReqEnergyTransferRejected），NoChargingProfile 记日志。需求发出前针对该事务的 TxProfile 以 InvalidMessageSeq 拒绝；这是附录里的码，K18 正文写的 InvalidMessageSequence 超过 20 个字符的长度限制。NotifyAllowedEnergyTransfer 对已知事务回 Accepted（只充电的桩），否则回 Rejected 和 TxNotFound。`changeEvNeeds`（API `POST /api/stations/:id/connectors/:n/ev-needs`、场景步骤）修改目标、离开时间或最低 SoC，并重新发送需求（K20）。车辆 measurand 列在 2.1 的 measurand 变量里，只对 -20 的车采样。2.0.1 桩把 -20 的车当作 ISO 15118-2 上报。会话保存上报的数值；估算采用 Display.BatteryEnergyCapacity、Display.TargetSOC 和 Display.RemainingTimeToTargetSOC（`etaFrom: display`），车辆卡片把它们显示为上报值。等待曲线（#262）：收到 Accepted 或 Processing 后，计划控制（ScheduledControl）下的 ISO 15118-20 车辆要等到 CSMS 为该交易发来的 TxProfile 装好才充电（K18.FR.03、.05、.08），或等到 ISO15118Ctrlr.NotificationMaxDelay（默认 30 秒）过去，之后按当前生效的限制充电；曲线先到、NoChargingProfile、Rejected 和 DynamicControl 都不用等。内置 CSMS 兑现承诺：对计划控制的 -20 车辆回 Accepted 或 Processing 后，发一个按车辆最大充电功率的 TxProfile（id 为 8000 加 EVSE 号，stack level 为 0，所以站点负载管理的 level 1 限制优先）。2.1 桩有 ISO15118Ctrlr 变量 NotificationMaxDelay（可写）、ServiceRenegotiationSupport（false）、SupportedProviders（空）、MaxPriceElements（8）和 ProtocolSupported（ISO 15118-20），后四个只读；它们的数据类型和取值是本项目自己的选择，没有对照附录原文核对。`scenarios/regression/ocpp21-vehicle.yaml`（persona `iso15118-20-2.1`）覆盖 K18、K19、K20 和这些 measurand。
 
 **安全、配置和诊断（A、B、L、N 块）**
 
@@ -1411,7 +1411,6 @@ M7 的出口标准 G7 在 main（664cb3a）上达成：
   - ISO 15118-20 车辆的车辆卡片，Display 值和预计完成时间显示为上报值。
 - **后续工作**（不属于任何里程碑）：
   - [#261](https://github.com/JasonKong/ocpp-mimic/issues/261)：参考价格和桩共用一套计费。
-  - [#262](https://github.com/JasonKong/ocpp-mimic/issues/262)：ISO 15118-20 等待充电曲线，以及 ISO15118Ctrlr 的 2.1 变量。
   - [#263](https://github.com/JasonKong/ocpp-mimic/issues/263)：离线时把 NotifySettlement 放进队列、RoamingEvseId、恢复的事务的计价。
   - [#264](https://github.com/JasonKong/ocpp-mimic/issues/264)：对 CitrineOS 失败的场景要约 15 分钟才结束。
   - [#265](https://github.com/JasonKong/ocpp-mimic/issues/265)：CitrineOS v2.1.0 在 2.1 上的缺口。
@@ -1760,7 +1759,7 @@ M10 之后确定：M11 不开新的功能方向，而是从 M4 到 M7 留下的 
 
 行为变化会写进 changelog：回放默认先 boot（T137）；超过 200 个桩时 `serve` 每个桩保留的记录变少（T140）；能量倍率下 `departureMinutes` 按模拟时间计（T134）。
 
-以后再做：从日志校准 EV 配置（#127），ISO 15118-20 计划控制下的等待和 ISO15118Ctrlr 的 2.1 变量（#262），安全方面的 follow-up（#92 到 #96、#177、#178），以及规模和维护方面的（#133、#176、#180）。
+以后再做：从日志校准 EV 配置（#127），安全方面的 follow-up（#92 到 #96、#177、#178），以及规模和维护方面的（#133、#176、#180）。
 
 **验收通过（M11）**
 

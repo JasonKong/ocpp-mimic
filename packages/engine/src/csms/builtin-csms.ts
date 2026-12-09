@@ -1386,6 +1386,7 @@ export async function startBuiltinCsms(options: BuiltinCsmsOptions = {}): Promis
    */
   const answered: ConnectionContext['answered'] = (connection, action, payload, reply) => {
     siteLoad.observe(connection.chargeBoxId, action, payload, reply);
+    scheduleProfile(connection, action, payload, reply);
     const token = autoStarts.get(connection.chargeBoxId);
     const plugged = connection.ocpp === '1.6' ? 'Preparing' : 'Occupied';
     for (const { id, status } of reportedStatuses(connection.ocpp, action, payload)) {
@@ -1402,6 +1403,62 @@ export async function startBuiltinCsms(options: BuiltinCsmsOptions = {}): Promis
       ).unref();
     }
   };
+  /** The transaction on each EVSE of a 2.x station, to address the profile of its EV's needs. */
+  const transactionOn = new Map<string, string>();
+  /**
+   * An ISO 15118-20 EV in scheduled control waits for the profile the CSMS promised after
+   * Accepted or Processing (K18.FR.03, .05, .08): the built-in CSMS keeps it, sending the
+   * EV's own maximum power as a TxProfile one stack level under a site manager's limits.
+   */
+  function scheduleProfile(
+    connection: BuiltinCsmsConnection,
+    action: string,
+    payload: JsonObject,
+    reply: JsonObject,
+  ): void {
+    if (connection.ocpp === '1.6') return;
+    if (action === 'TransactionEvent') {
+      const evse = (payload.evse as JsonObject | undefined)?.id;
+      const id = (payload.transactionInfo as JsonObject | undefined)?.transactionId;
+      if (typeof evse !== 'number' || typeof id !== 'string') return;
+      const key = `${connection.chargeBoxId} ${evse}`;
+      if (payload.eventType === 'Ended') transactionOn.delete(key);
+      else transactionOn.set(key, id);
+      return;
+    }
+    if (action !== 'NotifyEVChargingNeeds' || connection.ocpp !== '2.1') return;
+    if (reply.status !== 'Accepted' && reply.status !== 'Processing') return;
+    const evseId = payload.evseId;
+    const needs = payload.chargingNeeds as JsonObject | undefined;
+    const maxW = (needs?.v2xChargingParameters as JsonObject | undefined)?.maxChargePower;
+    const transactionId = transactionOn.get(`${connection.chargeBoxId} ${String(evseId)}`);
+    if (needs?.controlMode !== 'ScheduledControl' || typeof maxW !== 'number') return;
+    if (typeof evseId !== 'number' || transactionId === undefined) return;
+    const id = 8000 + evseId;
+    setTimeout(
+      () =>
+        void connection
+          .call('SetChargingProfile', {
+            evseId,
+            chargingProfile: {
+              id,
+              stackLevel: 0,
+              chargingProfilePurpose: 'TxProfile',
+              chargingProfileKind: 'Relative',
+              transactionId,
+              chargingSchedule: [
+                {
+                  id,
+                  chargingRateUnit: 'W',
+                  chargingSchedulePeriod: [{ startPeriod: 0, limit: maxW }],
+                },
+              ],
+            },
+          })
+          .catch(() => undefined),
+      (options.responseDelay?.maxMs ?? 0) + 50,
+    ).unref();
+  }
   const only21 = (connection: BuiltinCsmsConnection): ControlAnswer => [
     404,
     { error: `${connection.chargeBoxId} speaks OCPP ${connection.ocpp}, not 2.1` },

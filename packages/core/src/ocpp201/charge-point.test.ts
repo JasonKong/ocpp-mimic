@@ -4230,6 +4230,91 @@ describe('a 2.1 station: ISO 15118-20 vehicle data (K18 to K20, R-EV-4)', () => 
     expect(valid21(h)).toBe(true);
   });
 
+  describe('waiting for the charging profile (K18.FR.03, .05, .08)', () => {
+    const power = (h: ReturnType<typeof setup>) => h.cp.snapshot().connectors[0]?.powerW ?? 0;
+    const txProfile = (h: ReturnType<typeof setup>) => ({
+      evseId: 1,
+      chargingProfile: {
+        id: 7,
+        stackLevel: 0,
+        chargingProfilePurpose: 'TxProfile',
+        chargingProfileKind: 'Relative',
+        transactionId: String(
+          (h.calls('TransactionEvent')[0]?.payload.transactionInfo as JsonObject).transactionId,
+        ),
+        chargingSchedule: [
+          {
+            id: 1,
+            chargingRateUnit: 'W',
+            chargingSchedulePeriod: [{ startPeriod: 0, limit: 7000 }],
+          },
+        ],
+      },
+    });
+    const start = async (
+      status: string,
+      profile: typeof ISO20 | (typeof ISO20 & { controlMode: 'DynamicControl' }) = ISO20,
+    ) => {
+      const h = station(status, {}, ['Core', 'SmartCharging']);
+      await h.boot();
+      await h.present(1, 'TAG-1');
+      h.cp.plugIn(1, { profile });
+      await h.advance(2000);
+      return h;
+    };
+
+    it.each(['Accepted', 'Processing'])(
+      'holds the EV after %s until the TxProfile arrives, then charges by it',
+      async (status) => {
+        const h = await start(status);
+        expect(power(h)).toBe(0);
+        expect(h.cp.snapshot().connectors[0]?.chargingState).not.toBe('Charging');
+        expect(await h.csmsCall('SetChargingProfile', txProfile(h))).toEqual({
+          status: 'Accepted',
+        });
+        await h.advance(2000);
+        expect(power(h)).toBe(7000);
+      },
+    );
+
+    it('charges with the limits in force once NotificationMaxDelay has passed', async () => {
+      const h = await start('Accepted');
+      expect(power(h)).toBe(0);
+      await h.advance(25_000);
+      expect(power(h)).toBe(0);
+      await h.advance(6000);
+      expect(power(h)).toBeGreaterThan(0);
+    });
+
+    it('does not wait on NoChargingProfile, Rejected-free dynamic control, or a profile that came first', async () => {
+      expect(power(await start('NoChargingProfile'))).toBeGreaterThan(0);
+      expect(
+        power(await start('Accepted', { ...ISO20, controlMode: 'DynamicControl' })),
+      ).toBeGreaterThan(0);
+    });
+
+    it('has the ISO15118Ctrlr variables of 2.1', async () => {
+      const h = station();
+      await h.boot();
+      const names = [
+        'NotificationMaxDelay',
+        'ServiceRenegotiationSupport',
+        'SupportedProviders',
+        'MaxPriceElements',
+        'ProtocolSupported',
+      ];
+      const answer = (await h.csmsCall('GetVariables', {
+        getVariableData: names.map((name) => ({
+          component: { name: 'ISO15118Ctrlr' },
+          variable: { name },
+        })),
+      })) as { getVariableResult: { attributeStatus: string }[] };
+      expect(answer.getVariableResult.map((r) => r.attributeStatus)).toEqual(
+        names.map(() => 'Accepted'),
+      );
+    });
+  });
+
   it('sends changed needs again (K20), takes NotifyAllowedEnergyTransfer, and speaks -2 on 2.0.1', async () => {
     const h = station();
     await h.boot();
