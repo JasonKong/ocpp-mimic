@@ -16,11 +16,13 @@ import {
   DEFAULT_FIRMWARE_SETTINGS,
   firmwareVersionFrom,
   isHttpLocation,
-  logUploadUrl,
   type FileTransfer,
   type FirmwareSettings,
 } from '../firmware.js';
 import type { RpcOutcome } from '../rpc.js';
+import { createCsrFlow } from '../csr-flow.js';
+import { createLogUpload, withRetries as retryTransfer } from '../transfer-flows.js';
+import { planInstall } from '../trust-store.js';
 import {
   SECURITY_LOG_LENGTH,
   securityLogContent,
@@ -33,7 +35,6 @@ import type {
   InstallCertificateUseEnumType,
   Ocpp21RequestOf,
   Ocpp21ResponseOf,
-  UploadLogStatusEnumType,
 } from '../ocpp21/messages.js';
 import { NETWORK_SLOTS } from './standard-variables.js';
 
@@ -291,10 +292,8 @@ export function createSecurity201(options: Security201Options): Security201 {
   let fallbackRoot: string | undefined = restored?.fallbackRoot;
   /** The next connection verifies the CSMS with the fallback root, after the new one failed (M05.FR.14). */
   let usingFallbackRoot = false;
-  let pendingCsr: { csr: string; privateKey: string; requestId?: number } | undefined;
   /** 2.1: the requestId of the last CSR (A02.FR.24); persisted with the other security state. */
   let csrRequestId = restored?.csrRequestId ?? 0;
-  let csrTimer: ReturnType<StationTimers['later']> | undefined;
 
   const rootsOf = (type: RootCertificateType) =>
     installed.filter((c) => c.certificateType === type).map((c) => c.certificate);
@@ -309,18 +308,15 @@ export function createSecurity201(options: Security201Options): Security201 {
   };
   const certificateCount = () => installed.length + (own === undefined ? 0 : 1);
 
-  function stopCsrTimer(): void {
-    timers.stop(csrTimer);
-    csrTimer = undefined;
-  }
-
-  /** Sends SignCertificate with a CSR, again with back-off until CertificateSigned (A02.FR.17 to .19). */
-  function requestCertificate(attempt: number): void {
-    stopCsrTimer();
-    if (tools === undefined) return;
-    if (pendingCsr === undefined) {
+  /** The key pair and CSR waiting for CertificateSigned, and the back-off resending it (A02.FR.17 to .19). */
+  const csrFlow = createCsrFlow<ReturnType<StationTimers['later']>>({
+    later,
+    stop: (handle) => timers.stop(handle),
+    create() {
+      if (tools === undefined) throw new Error('no certificate tools');
       const organization = get('SecurityCtrlr', 'OrganizationName') ?? '';
-      pendingCsr = {
+      log('new key pair generated for a ChargingStationCertificate');
+      return {
         ...tools.createCsr({
           commonName: options.commonName,
           ...(organization !== '' && { organization }),
@@ -328,26 +324,26 @@ export function createSecurity201(options: Security201Options): Security201 {
         // 2.1: the CSMS echoes it in CertificateSigned (A02.FR.24, .25); resends keep it.
         ...(options.v21 === true && { requestId: ++csrRequestId }),
       };
-      log('new key pair generated for a ChargingStationCertificate');
-    }
-    const csr = pendingCsr.csr;
-    const { requestId } = pendingCsr;
-    void options
-      .send('SignCertificate', {
-        csr,
-        certificateType: 'ChargingStationCertificate',
-        ...(requestId !== undefined && { requestId }),
-      })
-      ?.then((outcome) => {
-        if (!outcome.ok || outcome.payload.status !== 'Accepted') return;
-        if (pendingCsr?.csr !== csr) return;
-        if (attempt >= int('SecurityCtrlr', 'CertSigningRepeatTimes')) return;
-        const waitMs = int('SecurityCtrlr', 'CertSigningWaitMinimum') * 1000 * 2 ** attempt;
-        csrTimer = later(waitMs, () => {
-          csrTimer = undefined;
-          if (pendingCsr?.csr === csr) requestCertificate(attempt + 1);
-        });
-      });
+    },
+    send(pending) {
+      const { requestId } = pending;
+      return options
+        .send('SignCertificate', {
+          csr: pending.csr,
+          certificateType: 'ChargingStationCertificate',
+          ...(requestId !== undefined && { requestId }),
+        })
+        ?.then((outcome) => outcome.ok && outcome.payload.status === 'Accepted');
+    },
+    repeatTimes: () => int('SecurityCtrlr', 'CertSigningRepeatTimes'),
+    waitMinimumS: () => int('SecurityCtrlr', 'CertSigningWaitMinimum'),
+  });
+  const stopCsrTimer = () => csrFlow.stopTimer();
+
+  function requestCertificate(attempt: number): void {
+    stopCsrTimer();
+    if (tools === undefined) return;
+    csrFlow.request(attempt);
   }
 
   // ---- Network profiles and the Security Profile upgrade (A05, B09, B10) --
@@ -426,17 +422,11 @@ export function createSecurity201(options: Security201Options): Security201 {
     return sent ?? Promise.resolve(undefined);
   }
 
-  async function withRetries(
+  const withRetries = (
     attempt: () => Promise<boolean>,
     retries: number | undefined,
     intervalS: number | undefined,
-  ): Promise<boolean> {
-    for (let n = 0; n <= (retries ?? 0); n++) {
-      if (n > 0) await delay((intervalS ?? 30) * 1000);
-      if (await attempt()) return true;
-    }
-    return false;
-  }
+  ) => retryTransfer(delay, attempt, retries, intervalS);
 
   async function runFirmwareUpdate(request: Ocpp21RequestOf<'UpdateFirmware'>): Promise<void> {
     const current = { requestId: request.requestId, cancelled: false };
@@ -512,40 +502,29 @@ export function createSecurity201(options: Security201Options): Security201 {
 
   // ---- Logs (N01) -----------------------------------------------------------
 
-  let logUpload: { requestId: number; cancelled: boolean } | undefined;
-  let logStatus: UploadLogStatusEnumType = 'Idle';
+  /** The GetLog upload in progress; a newer GetLog cancels it (N01.FR.11). */
+  const logs = createLogUpload({
+    delay,
+    transfer: options.transfer,
+    settings: () => settings,
+    report(status, requestId) {
+      void options.send('LogStatusNotification', { status, requestId });
+      changed();
+    },
+  });
 
-  function reportLog(status: UploadLogStatusEnumType, requestId: number): void {
-    logStatus = status;
-    void options.send('LogStatusNotification', { status, requestId });
-    changed();
-  }
-
-  async function runLogUpload(request: Ocpp21RequestOf<'GetLog'>, fileName: string): Promise<void> {
-    const upload = { requestId: request.requestId, cancelled: false };
-    logUpload = upload;
-    const content =
-      request.logType === 'SecurityLog'
-        ? securityLogContent(securityLog, request.log)
-        : options.diagnostics();
-    reportLog('Uploading', upload.requestId);
-    const location = request.log.remoteLocation;
-    const uploaded = await withRetries(
-      async () => {
-        if (upload.cancelled) return true;
-        if (options.transfer !== undefined && isHttpLocation(location)) {
-          return options.transfer.upload(logUploadUrl(location, fileName), fileName, content);
-        }
-        await delay(settings.uploadMs);
-        return settings.upload === 'succeed';
-      },
-      request.retries,
-      request.retryInterval,
-    );
-    if (upload.cancelled) return;
-    reportLog(uploaded ? 'Uploaded' : 'UploadFailure', upload.requestId);
-    logStatus = 'Idle';
-    logUpload = undefined;
+  function runLogUpload(request: Ocpp21RequestOf<'GetLog'>, fileName: string): Promise<void> {
+    return logs.run({
+      requestId: request.requestId,
+      location: request.log.remoteLocation,
+      fileName,
+      content:
+        request.logType === 'SecurityLog'
+          ? securityLogContent(securityLog, request.log)
+          : options.diagnostics(),
+      retries: request.retries,
+      retryInterval: request.retryInterval,
+    });
   }
 
   // ---- Messages from the CSMS ---------------------------------------------
@@ -561,37 +540,23 @@ export function createSecurity201(options: Security201Options): Security201 {
         return { status: 'Rejected' };
       }
       const entry = { certificateType: type, certificate: request.certificate };
-      const existing = installed.find(
-        (c) => c.certificateType === type && sameAs(info.hashData)(c.certificate),
-      );
-      const csmsRoots = rootsOf('CSMSRootCertificate');
-      if (
-        type === 'CSMSRootCertificate' &&
-        get('SecurityCtrlr', 'AdditionalRootCertificateCheck') === 'true' &&
-        csmsRoots.length > 0 &&
-        existing === undefined
-      ) {
-        // One CSMS root, replaced by one it signed (M05.FR.10, .11); the old one stays
-        // installed as the fallback until the new one verified the CSMS (M05.FR.12, .13).
-        const active = csmsRoots.filter((root) => root !== fallbackRoot);
-        const signer = [...active, ...(fallbackRoot === undefined ? [] : [fallbackRoot])].find(
-          (root) => tools.verifyChain(request.certificate, [root], now()),
-        );
-        if (signer === undefined) return { status: 'Rejected' };
-        fallbackRoot = signer;
-        usingFallbackRoot = false;
-        installed = [
-          ...installed.filter((c) => c.certificateType !== type),
-          { certificateType: type, certificate: signer },
-          entry,
-        ];
-      } else if (existing !== undefined) {
-        // Already there: replaced (M05.FR.17).
-        installed = installed.map((c) => (c === existing ? entry : c));
-      } else {
+      const plan = planInstall({
+        installed,
+        entry,
+        hash: info.hashData,
+        sameAs: (certificate, hash) => sameAs(hash)(certificate),
+        rootType: 'CSMSRootCertificate',
+        additionalRootCheck: get('SecurityCtrlr', 'AdditionalRootCertificateCheck') === 'true',
+        fallbackRoot,
+        verifyChain: (chain, roots) => tools.verifyChain(chain, roots, now()),
         // CertificateEntries.maxLimit (M05.FR.06).
-        if (certificateCount() >= options.maxCertificates) return { status: 'Rejected' };
-        installed = [...installed, entry];
+        full: certificateCount() >= options.maxCertificates,
+      });
+      if (plan.status === 'Rejected') return { status: 'Rejected' };
+      installed = plan.installed;
+      if (plan.newFallbackRoot !== undefined) {
+        fallbackRoot = plan.newFallbackRoot;
+        usingFallbackRoot = false;
       }
       log(`${type} installed`);
       changed();
@@ -645,8 +610,7 @@ export function createSecurity201(options: Security201Options): Security201 {
       const reject = (reason: string) => {
         log(`CertificateSigned rejected: ${reason}`);
         // No retry until the CSMS triggers one (A02.FR.20).
-        pendingCsr = undefined;
-        stopCsrTimer();
+        csrFlow.clear();
         securityEvent('InvalidChargingStationCertificate', reason);
         return { status: 'Rejected' as const };
       };
@@ -661,6 +625,7 @@ export function createSecurity201(options: Security201Options): Security201 {
       if (limit > 0 && request.certificateChain.length > limit) {
         return reject(`certificate chain longer than ${limit}`);
       }
+      const pendingCsr = csrFlow.pending();
       if (pendingCsr === undefined) return reject('no CSR pending');
       // 2.1: a certificate for another request is refused (A02.FR.26, A03.FR.22).
       if (request.requestId !== undefined && request.requestId !== pendingCsr.requestId) {
@@ -674,8 +639,7 @@ export function createSecurity201(options: Security201Options): Security201 {
       }
       previousOwn = own;
       own = { certificate: request.certificateChain, privateKey: pendingCsr.privateKey };
-      pendingCsr = undefined;
-      stopCsrTimer();
+      csrFlow.clear();
       log('new ChargingStationCertificate installed');
       securityEvent('ReconfigurationOfSecurityParameters', 'ChargingStationCertificate renewed');
       // In use on profile 3: switch to it by reconnecting (A02.FR.08).
@@ -771,8 +735,7 @@ export function createSecurity201(options: Security201Options): Security201 {
       const stamp = new Date(now()).toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
       const fileName = `${kind}-${stamp}.log`;
       // A new request cancels the upload in progress (N01.FR.12).
-      const cancelled = logUpload !== undefined;
-      if (logUpload !== undefined) logUpload.cancelled = true;
+      const cancelled = logs.cancel();
       void runLogUpload(request, fileName);
       return { status: cancelled ? 'AcceptedCanceled' : 'Accepted', filename: fileName };
     },
@@ -992,12 +955,14 @@ export function createSecurity201(options: Security201Options): Security201 {
       },
       LogStatusNotification: () =>
         void options.send('LogStatusNotification', {
-          status: logUpload === undefined ? 'Idle' : logStatus,
-          ...(logUpload !== undefined && { requestId: logUpload.requestId }),
+          ...((upload) =>
+            upload === undefined
+              ? { status: 'Idle' as const }
+              : { status: logs.status(), requestId: upload.requestId })(logs.active()),
         }),
       ...(tools !== undefined && {
         SignChargingStationCertificate: () => {
-          pendingCsr = undefined;
+          csrFlow.clear();
           requestCertificate(0);
         },
       }),
@@ -1007,7 +972,7 @@ export function createSecurity201(options: Security201Options): Security201 {
 
     snapshot: () => ({
       firmwareStatus,
-      logStatus,
+      logStatus: logs.status(),
       certificates: {
         centralSystemRoots: rootsOf('CSMSRootCertificate').length,
         manufacturerRoots: rootsOf('ManufacturerRootCertificate').length,

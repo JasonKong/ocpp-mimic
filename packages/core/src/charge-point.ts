@@ -61,12 +61,14 @@ import {
   DEFAULT_FIRMWARE_SETTINGS,
   diagnosticsFileName,
   diagnosticsUploadUrl,
-  logUploadUrl,
   firmwareVersionFrom,
   isHttpLocation,
   type FileTransfer,
   type FirmwareSettings,
 } from './firmware.js';
+import { createCsrFlow } from './csr-flow.js';
+import { createLogUpload, withRetries as retryTransfer } from './transfer-flows.js';
+import { planInstall } from './trust-store.js';
 import {
   sameCertificate,
   type CertificateTools,
@@ -699,17 +701,11 @@ export function createChargePoint(options: ChargePointOptions): ChargePoint16 {
   }
 
   /** Tries a transfer up to 1 + retries times, retryInterval seconds apart. */
-  async function withRetries(
+  const withRetries = (
     attempt: () => Promise<boolean>,
     retries: number | undefined,
     retryIntervalS: number | undefined,
-  ): Promise<boolean> {
-    for (let n = 0; n <= (retries ?? 0); n++) {
-      if (n > 0) await delay((retryIntervalS ?? 30) * 1000);
-      if (await attempt()) return true;
-    }
-    return false;
-  }
+  ) => retryTransfer(delay, attempt, retries, retryIntervalS);
 
   /**
    * Strict whitepaper (L01.FR.07): while an update waits for the transactions to end,
@@ -834,20 +830,18 @@ export function createChargePoint(options: ChargePointOptions): ChargePoint16 {
     changed();
   }
 
-  type LogStatus = RequestOf<'LogStatusNotification'>['status'];
   /** The GetLog upload in progress; a newer GetLog cancels it (N01.FR.11). */
-  let logUpload: { requestId: number; cancelled: boolean } | undefined;
-  let logStatus: LogStatus = 'Idle';
+  const logs = createLogUpload({
+    delay,
+    transfer: options.transfer,
+    settings: () => firmwareSettings,
+    report(status, requestId) {
+      void sendIfOnline('LogStatusNotification', { status, requestId });
+      changed();
+    },
+  });
 
-  function reportLog(status: LogStatus, requestId: number): void {
-    logStatus = status;
-    void sendIfOnline('LogStatusNotification', { status, requestId });
-    changed();
-  }
-
-  async function runLogUpload(request: RequestOf<'GetLog'>, fileName: string): Promise<void> {
-    const upload = { requestId: request.requestId, cancelled: false };
-    logUpload = upload;
+  function runLogUpload(request: RequestOf<'GetLog'>, fileName: string): Promise<void> {
     const content =
       request.logType === 'SecurityLog'
         ? securityLogContent(securityLog, request.log)
@@ -860,25 +854,14 @@ export function createChargePoint(options: ChargePointOptions): ChargePoint16 {
               stopTime: request.log.latestTimestamp,
             }),
           });
-    reportLog('Uploading', upload.requestId);
-    const location = request.log.remoteLocation;
-    const uploaded = await withRetries(
-      async () => {
-        if (upload.cancelled) return true;
-        if (options.transfer !== undefined && isHttpLocation(location)) {
-          return options.transfer.upload(logUploadUrl(location, fileName), fileName, content);
-        }
-        await delay(firmwareSettings.uploadMs);
-        return firmwareSettings.upload === 'succeed';
-      },
-      request.retries,
-      request.retryInterval,
-    );
-    // A cancelled upload stops quietly: the newer GetLog reports for itself.
-    if (upload.cancelled) return;
-    reportLog(uploaded ? 'Uploaded' : 'UploadFailure', upload.requestId);
-    logStatus = 'Idle';
-    logUpload = undefined;
+    return logs.run({
+      requestId: request.requestId,
+      location: request.log.remoteLocation,
+      fileName,
+      content,
+      retries: request.retries,
+      retryInterval: request.retryInterval,
+    });
   }
 
   /**
@@ -933,9 +916,10 @@ export function createChargePoint(options: ChargePointOptions): ChargePoint16 {
       LogStatusNotification: () =>
         void sendIfOnline(
           'LogStatusNotification',
-          logUpload === undefined
-            ? { status: 'Idle' }
-            : { status: logStatus, requestId: logUpload.requestId },
+          ((upload) =>
+            upload === undefined
+              ? { status: 'Idle' as const }
+              : { status: logs.status(), requestId: upload.requestId })(logs.active()),
         ),
       SignedFirmwareStatusNotification: () =>
         void sendIfOnline(
@@ -947,7 +931,7 @@ export function createChargePoint(options: ChargePointOptions): ChargePoint16 {
       // A new key pair and CSR (A02.FR.02); without X.509 support it cannot be done.
       ...(tools !== undefined && {
         SignChargePointCertificate: () => {
-          pendingCsr = undefined;
+          csrFlow.clear();
           requestCertificate(0);
         },
       }),
@@ -990,10 +974,6 @@ export function createChargePoint(options: ChargePointOptions): ChargePoint16 {
   let fallbackCentralSystemRoot: string | undefined = options.restore?.certificates?.fallbackRoot;
   /** The next connection verifies the central system with the fallback root (M05.FR.14). */
   let usingFallbackRoot = false;
-  /** The key pair and CSR waiting for CertificateSigned. */
-  let pendingCsr: { csr: string; privateKey: string } | undefined;
-  let csrTimer: TimerHandle | undefined;
-
   const rootsOf = (type: CertificateUse) =>
     installed.filter((c) => c.certificateType === type).map((c) => c.certificate);
   const hashOf = (certificate: string) =>
@@ -1002,14 +982,14 @@ export function createChargePoint(options: ChargePointOptions): ChargePoint16 {
       installed.map((c) => c.certificate),
     )?.hashData;
 
-  /** Sends SignCertificate with a CSR, resending with back-off until CertificateSigned (A02.FR.17 to .19). */
-  function requestCertificate(attempt: number): void {
-    stopTimer(csrTimer);
-    csrTimer = undefined;
-    if (tools === undefined) return;
-    if (pendingCsr === undefined) {
+  /** The key pair and CSR waiting for CertificateSigned, and the back-off resending it (A02.FR.17 to .19). */
+  const csrFlow = createCsrFlow<TimerHandle>({
+    later,
+    stop: stopTimer,
+    create() {
+      if (tools === undefined) throw new Error('no certificate tools');
       const cpoName = configValue(config, 'CpoName') ?? '';
-      pendingCsr = tools.createCsr({
+      const created = tools.createCsr({
         commonName:
           options.serialNumber ??
           options.boot.chargePointSerialNumber ??
@@ -1018,20 +998,22 @@ export function createChargePoint(options: ChargePointOptions): ChargePoint16 {
         ...(cpoName !== '' && { organization: cpoName }),
       });
       log('new key pair generated for a ChargePointCertificate');
-    }
-    const csr = pendingCsr.csr;
-    void sendIfOnline('SignCertificate', { csr })?.then((outcome) => {
-      if (!outcome.ok || outcome.payload.status !== 'Accepted') {
+      return created;
+    },
+    send: (pending) =>
+      sendIfOnline('SignCertificate', { csr: pending.csr })?.then((outcome) => {
+        if (outcome.ok && outcome.payload.status === 'Accepted') return true;
         log(`SignCertificate ${outcome.ok ? outcome.payload.status : outcome.failure.kind}`);
-        return;
-      }
-      if (pendingCsr?.csr !== csr || attempt >= configInt(config, 'CertSigningRepeatTimes')) return;
-      const waitMs = configInt(config, 'CertSigningWaitMinimum') * 1000 * 2 ** attempt;
-      csrTimer = later(waitMs, () => {
-        csrTimer = undefined;
-        if (pendingCsr?.csr === csr) requestCertificate(attempt + 1);
-      });
-    });
+        return false;
+      }),
+    repeatTimes: () => configInt(config, 'CertSigningRepeatTimes'),
+    waitMinimumS: () => configInt(config, 'CertSigningWaitMinimum'),
+  });
+
+  function requestCertificate(attempt: number): void {
+    csrFlow.stopTimer();
+    if (tools === undefined) return;
+    csrFlow.request(attempt);
   }
 
   function certificateSigned(chain: string): 'Accepted' | 'Rejected' {
@@ -1039,10 +1021,10 @@ export function createChargePoint(options: ChargePointOptions): ChargePoint16 {
       log(`CertificateSigned rejected: ${reason}`);
       securityEvent('InvalidChargePointCertificate', reason);
       // No back-off resending until the CSMS asks again (A02.FR.20).
-      stopTimer(csrTimer);
-      csrTimer = undefined;
+      csrFlow.stopTimer();
       return 'Rejected' as const;
     };
+    const pendingCsr = csrFlow.pending();
     if (tools === undefined || pendingCsr === undefined) return reject('no CSR pending');
     if (chain.length > configInt(config, 'CertificateSignedMaxChainSize'))
       return reject('certificate chain too long');
@@ -1052,9 +1034,7 @@ export function createChargePoint(options: ChargePointOptions): ChargePoint16 {
       return reject('not for the key of the CSR');
     previousChargePointCertificate = chargePointCertificate;
     chargePointCertificate = { certificate: chain, privateKey: pendingCsr.privateKey };
-    pendingCsr = undefined;
-    stopTimer(csrTimer);
-    csrTimer = undefined;
+    csrFlow.clear();
     log('new ChargePointCertificate installed');
     securityEvent('ReconfigurationOfSecurityParameters', 'ChargePointCertificate renewed');
     // Switch to it by reconnecting when it is in use (A02.FR.08).
@@ -1071,40 +1051,26 @@ export function createChargePoint(options: ChargePointOptions): ChargePoint16 {
     if (tools === undefined) return 'Failed';
     const info = tools.inspect(request.certificate);
     if (info === undefined || now() < info.validFrom || now() > info.validTo) return 'Rejected';
-    const sameType = installed.filter((c) => c.certificateType === request.certificateType);
-    const existing = sameType.find((c) => {
-      const hash = hashOf(c.certificate);
-      return hash !== undefined && sameCertificate(hash, info.hashData);
-    });
     const entry = { certificateType: request.certificateType, certificate: request.certificate };
-    if (existing !== undefined) {
-      // Already there: replace it (M05.FR.14).
-      installed = installed.map((c) => (c === existing ? entry : c));
-    } else if (
-      request.certificateType === 'CentralSystemRootCertificate' &&
-      configBool(config, 'AdditionalRootCertificateCheck') &&
-      sameType.length > 0
-    ) {
-      // Only one root, and the new one must be signed by the old one (M05.FR.09, .10).
-      const roots = sameType.map((c) => c.certificate);
-      const active = roots.filter((root) => root !== fallbackCentralSystemRoot);
-      const signer = [
-        ...active,
-        ...(fallbackCentralSystemRoot === undefined ? [] : [fallbackCentralSystemRoot]),
-      ].find((root) => tools.verifyChain(request.certificate, [root], now()));
-      if (signer === undefined) return 'Rejected';
-      // The old one stays installed as the fallback until the new one verified the
-      // central system (M05.FR.11 to .13).
-      fallbackCentralSystemRoot = signer;
+    const plan = planInstall({
+      installed,
+      entry,
+      hash: info.hashData,
+      sameAs: (certificate, hash) => {
+        const known = hashOf(certificate);
+        return known !== undefined && sameCertificate(known, hash);
+      },
+      rootType: 'CentralSystemRootCertificate',
+      additionalRootCheck: configBool(config, 'AdditionalRootCertificateCheck'),
+      fallbackRoot: fallbackCentralSystemRoot,
+      verifyChain: (chain, roots) => tools.verifyChain(chain, roots, now()),
+      full: installed.length >= configInt(config, 'CertificateStoreMaxLength'),
+    });
+    if (plan.status === 'Rejected') return 'Rejected';
+    installed = plan.installed;
+    if (plan.newFallbackRoot !== undefined) {
+      fallbackCentralSystemRoot = plan.newFallbackRoot;
       usingFallbackRoot = false;
-      installed = [
-        ...installed.filter((c) => c.certificateType !== request.certificateType),
-        { certificateType: request.certificateType, certificate: signer },
-        entry,
-      ];
-    } else {
-      if (installed.length >= configInt(config, 'CertificateStoreMaxLength')) return 'Rejected';
-      installed = [...installed, entry];
     }
     log(`${request.certificateType} installed`);
     changed();
@@ -2123,8 +2089,7 @@ export function createChargePoint(options: ChargePointOptions): ChargePoint16 {
 
     GetLog(request) {
       if (behaviour.refuseLogs) return { status: 'Rejected' };
-      const cancelled = logUpload !== undefined;
-      if (logUpload !== undefined) logUpload.cancelled = true;
+      const cancelled = logs.cancel();
       const filename = diagnosticsFileName(
         now(),
         request.logType === 'SecurityLog' ? 'security' : 'diagnostics',
@@ -2492,7 +2457,7 @@ export function createChargePoint(options: ChargePointOptions): ChargePoint16 {
         ...(firmwareVersion !== undefined && { firmwareVersion }),
         firmwareStatus,
         diagnosticsStatus,
-        logStatus,
+        logStatus: logs.status(),
         signedFirmwareStatus,
         certificates: {
           centralSystemRoots: rootsOf('CentralSystemRootCertificate').length,
