@@ -4,6 +4,8 @@ Every user-visible change to ocpp-mimic is listed here, newest first. The format
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-10
+
 ### Added
 
 - **ISO15118Ctrlr variables on 2.1 stations**: NotificationMaxDelay (default 30 s), ServiceRenegotiationSupport, SupportedProviders, MaxPriceElements and ProtocolSupported.
