@@ -412,7 +412,7 @@ faults:
 | `targetSoc` | 车辆停止充电的 SoC（默认 100） |
 | `communication` | `basic`（不上报 SoC）、`dc`、`iso15118`（2.x：发送 NotifyEVChargingNeeds）或 `iso15118-20`（2.1：ISO 15118-20 需求和 Display 值）。不设置时，配置了 SoC 测量项就上报 SoC |
 | `departureMinutes` | ISO 15118：出发时间，单位是插枪后的分钟数（有能量倍率时按模拟分钟计） |
-| `controlMode` | ISO 15118-20：`ScheduledControl`（默认）或 `DynamicControl` |
+| `controlMode` | ISO 15118-20：`ScheduledControl`（默认）或 `DynamicControl`。计划控制下，CSMS 回 Accepted 或 Processing 后，充电桩会让车等着，直到收到 CSMS 的 TxProfile，或超过 `ISO15118Ctrlr.NotificationMaxDelay`（默认 30 秒）；内置 CSMS 会按车的最大功率发一个 |
 | `minimumSoc` | ISO 15118-20：司机需要的最低 SoC |
 | `evccid` | 车的 MAC 地址，12 位十六进制数字，即车通过 DIN 70121 或 ISO 15118 告诉桩的值：打开 **Autocharge** 开关的桩用它识别车 |
 

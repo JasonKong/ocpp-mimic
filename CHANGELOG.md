@@ -4,6 +4,14 @@ Every user-visible change to ocpp-mimic is listed here, newest first. The format
 
 ## [Unreleased]
 
+### Added
+
+- **ISO15118Ctrlr variables on 2.1 stations**: NotificationMaxDelay (default 30 s), ServiceRenegotiationSupport, SupportedProviders, MaxPriceElements and ProtocolSupported.
+
+### Changed
+
+- An ISO 15118-20 EV in scheduled control now waits for the CSMS's charging profile: after NotifyEVChargingNeeds is answered with Accepted or Processing, the station holds the EV back until a TxProfile for the transaction arrives, or ISO15118Ctrlr.NotificationMaxDelay has passed and it charges with the limits in force (K18.FR.03, .05, .08). The built-in CSMS sends that profile, at the EV's maximum power; a CSMS under test that answers Accepted and sends none now delays the charge by NotificationMaxDelay.
+
 ## [0.6.0] - 2026-11-30
 
 Milestone M13: conformance. [docs/conformance.md](docs/conformance.md) measures how much of OCPP ocpp-mimic covers, by OCA's test cases for OCPP 2.0.1 (the five certification profiles it implements, as a station and against a CSMS), by use case for 2.1 and by operation for 1.6, and CI keeps it in step with the scenarios. New scenarios close most of the gaps, and the faults they found in the stations are fixed. `ocpp-mimic precert` rehearses OCA's CSMS test cases against any CSMS, through a driver for its API or with a person doing the CSMS's part. The security follow-ups from M12 are done: security profiles against CitrineOS, a Security panel in the Web UI, and stricter firmware and client certificate checks.

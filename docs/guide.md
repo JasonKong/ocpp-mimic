@@ -410,7 +410,7 @@ Fields every persona can have:
 | `targetSoc` | SoC where the EV stops (default 100) |
 | `communication` | `basic` (reports no SoC), `dc`, `iso15118` (2.x: sends NotifyEVChargingNeeds) or `iso15118-20` (2.1: the ISO 15118-20 needs and Display values). Without it, SoC is reported when the SoC measurand is configured |
 | `departureMinutes` | ISO 15118: departure time, in minutes after plugging in (simulated minutes under an energy multiplier) |
-| `controlMode` | ISO 15118-20: `ScheduledControl` (default) or `DynamicControl` |
+| `controlMode` | ISO 15118-20: `ScheduledControl` (default) or `DynamicControl`. In scheduled control the station holds the EV back after Accepted or Processing until the CSMS's TxProfile arrives, or `ISO15118Ctrlr.NotificationMaxDelay` (default 30 s) has passed; the built-in CSMS sends one at the EV's maximum power |
 | `minimumSoc` | ISO 15118-20: the minimum SoC the driver needs |
 | `evccid` | The EV's MAC address, 12 hexadecimal digits, as it tells it over DIN 70121 or ISO 15118: a station with the **Autocharge** switch on identifies the EV by it |
 
