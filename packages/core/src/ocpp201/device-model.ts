@@ -38,6 +38,11 @@ export interface AttributeDefinition {
   constant: boolean;
   /** The initial value; undefined leaves the attribute unset. */
   value?: string;
+  /**
+   * The value came from a persona's overrides, not from the standard definitions. It is
+   * always saved, so a restart keeps it even when the persona changes (see persistentValues).
+   */
+  overridden?: boolean;
 }
 
 export interface VariableDefinition {
@@ -215,6 +220,7 @@ export function applyOverrides(
             constant: false,
           }),
           value: String(override),
+          overridden: true,
         };
         const problem = valueProblem(existing, String(override));
         if (problem !== undefined) problems.push(`${at}: ${problem}`);
@@ -249,8 +255,11 @@ export function applyOverrides(
           persistent: override.persistent ?? next.attributes[type]?.persistent ?? true,
           constant: next.attributes[type]?.constant ?? false,
           ...(value !== undefined
-            ? { value: String(value) }
-            : next.attributes[type]?.value !== undefined && { value: next.attributes[type].value }),
+            ? { value: String(value), overridden: true }
+            : next.attributes[type]?.value !== undefined && {
+                value: next.attributes[type].value,
+                ...(next.attributes[type].overridden === true && { overridden: true }),
+              }),
         };
         if (value !== undefined) {
           const problem = valueProblem(next, String(value));
@@ -532,7 +541,11 @@ export function createDeviceModel(options: DeviceModelOptions): DeviceModel {
         if (entry.definition.dynamic === true) continue;
         for (const [type, value] of entry.values) {
           const attribute = entry.definition.attributes[type];
-          if (attribute?.persistent === true && !attribute.constant) out[`${key}/${type}`] = value;
+          if (attribute?.persistent !== true || attribute.constant) continue;
+          // A value still at the standard default is not saved: the definitions give it again
+          // (#180). One a persona set is saved, as before: saved values win over the persona's.
+          if (value === attribute.value && attribute.overridden !== true) continue;
+          out[`${key}/${type}`] = value;
         }
       }
       return out;

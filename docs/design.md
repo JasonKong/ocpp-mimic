@@ -1024,7 +1024,7 @@ Follow-ups, outside any milestone:
 - #177: Unavailable EVSEs while a 2.0.1 installation waits, and refusing unsigned updates.
 - #178: the security-profile test cases against CitrineOS.
 - #179: behaviour switches for the failures some CSMS tests need.
-- #180: the 2.0.1 event-loop spike on the reference machine.
+- #180: the 2.0.1 event-loop spike on the reference machine. Done (T163): the spike did not come back in three 3-minute local runs of 1,000 stations with `--store` (steady loop delay at most 36 ms for 2.0.1, 108 ms for 1.6), and one station's Device Model values take 0.023 ms to serialise, so the periodic save was not the cause; the cause stays unknown. The heap difference did reproduce (floor 140 MB against 65 MB for 1.6), and the proposal's second half cut it: stations of one persona share one set of Device Model definitions (`sharedDefinitions`; a station keeps only its values), and a value still at the standard default is not saved (one a persona set still is, so saved values keep winning over the persona's). With both, the same run showed a heap floor of 109 MB, a state database of 4.3 MB instead of 7.8 MB and a mean CPU of 4.5 % instead of 7.8 %.
 
 ## M6 charging sessions
 
@@ -1760,7 +1760,7 @@ Each task is checked where its problem showed, with a test or scenario that fail
 
 Changed behaviour, listed in the changelog: replays boot first by default (T137); `serve` keeps fewer records per station above 200 stations (T140); `departureMinutes` is simulated time under a multiplier (T134).
 
-Left for later: calibrating EV profiles from logs (#127), the security follow-ups (#92 to #96, #177, #178) and the scale and maintenance ones (#133, #176, #180).
+Left for later: calibrating EV profiles from logs (#127), the security follow-ups (#92 to #96, #177, #178) and the scale and maintenance ones (#133, #176).
 
 **Accepted (M11)**
 
